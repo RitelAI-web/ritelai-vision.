@@ -922,6 +922,29 @@ table{border-color:var(--rv-border)}
     </div>
    </div>
   </div>
+
+<div id="smcWorkbench" class="glass rounded-2xl p-4 md:p-5 mt-4">
+ <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><button id="smcRunBtn" class="btn primary" type="button" onclick="runSMCWorkbench()"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe</button></div>
+ <div class="grid sm:grid-cols-3 gap-2 mt-4">
+  <div><label class="text-[10px] muted block mb-1">Instrumen</label><select id="smcSymbol" class="field" onchange="syncSMCSymbol()"><option>XAUUSD</option><option>BTCUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>US30</option><option>ETHUSD</option><option>SOLUSD</option></select></div>
+  <div><label class="text-[10px] muted block mb-1">Timeframe utama</label><select id="smcTimeframe" class="field"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
+  <div><label class="text-[10px] muted block mb-1">Mode strategi</label><select id="smcMode" class="field"><option>Scalping</option><option selected>Intraday</option><option>Swing</option></select></div>
+ </div>
+ <div id="smcStatus" class="muted text-[11px] mt-3">Belum ada analisis. Tekan tombol untuk membaca 7 timeframe.</div>
+ <div class="grid sm:grid-cols-3 gap-2 mt-3">
+  <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Konsensus multi-TF</div><b id="smcConsensus" class="block mt-1 text-lg">—</b></div>
+  <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Harga candle terakhir</div><b id="smcPrice" class="block mt-1 text-lg">—</b></div>
+  <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Timeframe tersedia</div><b id="smcReady" class="block mt-1 text-lg">0 / 7</b></div>
+ </div>
+ <div class="mt-4"><b class="text-xs">Peta arah timeframe</b><div id="smcTimeframeGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mt-2"><div class="muted text-[10px]">Menunggu data...</div></div></div>
+ <div class="grid lg:grid-cols-2 gap-3 mt-4">
+  <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><b class="text-xs">Struktur & likuiditas</b><div id="smcStructure" class="mt-2 text-xs muted">Belum dianalisis.</div></div>
+  <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><b class="text-xs">FVG aktif & area perhatian</b><div id="smcFvg" class="mt-2 text-xs muted">Belum dianalisis.</div></div>
+ </div>
+ <div class="rounded-xl border border-cyan-900/50 bg-cyan-950/10 p-3 mt-3"><b class="text-xs">Panduan keputusan</b><p id="smcGuidance" class="text-xs muted mt-2">Tunggu data valid. Bias timeframe bukan sinyal entry otomatis; konfirmasi price action sebelum mengambil posisi.</p></div>
+ <p id="smcDisclaimer" class="text-[10px] muted mt-3">Sumber: BiQuote OHLC · candle tertutup. Proyeksi teknikal tidak menjamin hasil trading.</p>
+</div>
+
 <div id="tab-market" class="market-embedded-panel mt-4">
   <div class="glass rounded-2xl p-5">
    <div class="flex flex-wrap justify-between items-center gap-3"><div><h2 class="font-bold text-lg">Market Live · MT5 Style</h2><p class="muted text-xs mt-1">Pantau chart dan harga berjalan dalam menu terpisah dari News & Kalender.</p></div><button id="refreshMarketBtn" class="btn primary" onclick="loadMarketIntelligence()"><i class="fa-solid fa-rotate mr-1"></i>Perbarui harga</button></div>
@@ -2649,6 +2672,43 @@ async function loadAdminOpsCenter(){
   if(errs.length)set('opsUpdatedAt','Sebagian data tidak dapat diakses: '+errs.map(x=>x.error.message).join(' · '));else set('opsUpdatedAt','Diperbarui '+new Date().toLocaleString('id-ID')+' · '+(losses)+' trade rugi tercatat.');
  }catch(e){set('opsSecurityStatus','GAGAL MEMUAT');set('opsSecurityDetail',e.message||'Tidak dapat memuat ringkasan.');set('opsUpdatedAt','Periksa izin akses admin dan koneksi Supabase.');}
 }
+</script>
+
+
+<script>
+function syncSMCSymbol(){const a=document.getElementById('asset'),s=document.getElementById('smcSymbol');if(a&&s){const v=String(a.value||'XAUUSD').split(/[—–-]/)[0].trim().toUpperCase();if(Array.from(s.options).some(o=>o.value===v))s.value=v;}}
+async function runSMCWorkbench(){
+ const btn=document.getElementById('smcRunBtn'),status=document.getElementById('smcStatus');
+ if(!supabaseClient){status.textContent='Koneksi Supabase belum siap.';return;}
+ const {data:{session},error:se}=await supabaseClient.auth.getSession();
+ if(se||!session){status.textContent='Silakan login untuk menjalankan analisis multi-timeframe.';if(typeof openModal==='function')openModal('accountModal');return;}
+ const symbol=document.getElementById('smcSymbol').value,timeframe=document.getElementById('smcTimeframe').value;
+ btn.disabled=true;btn.textContent='Membaca 7 timeframe...';status.textContent='Mengambil candle tertutup dan menghitung struktur pasar...';
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});
+  if(error)throw new Error(data?.error||error.message||'Market engine tidak merespons.');
+  if(data?.error)throw new Error(data.error);
+  const fmt=v=>Number.isFinite(Number(v))?Number(v).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=Array.isArray(data.timeframes)?data.timeframes:[];
+  const valid=rows.filter(x=>x.status==='ok');
+  document.getElementById('smcConsensus').textContent=data.consensus||'MIXED';
+  document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
+  document.getElementById('smcReady').textContent=valid.length+' / 7';
+  document.getElementById('smcTimeframeGrid').innerHTML=rows.map(x=>'<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><b class="block text-[10px]">'+safe(x.timeframe)+'</b><span class="text-[10px] '+(x.trend==='BULLISH'?'text-emerald-300':x.trend==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+safe(x.trend||x.status)+'</span><small class="block muted text-[9px] mt-1">'+safe(x.structure||x.candle_count+' candles')+'</small></div>').join('');
+  const focus=rows.find(x=>x.timeframe===timeframe);
+  const events=focus?.events||[];
+  document.getElementById('smcStructure').innerHTML=focus?'<p><b>'+safe(focus.structure||'Struktur terbentuk')+'</b></p><p class="mt-2">Swing high: '+fmt(focus.nearest_swing_high)+'<br> Swing low: '+fmt(focus.nearest_swing_low)+'</p>'+(events.length?events.map(e=>'<div class="mt-2 rounded-lg bg-slate-900 p-2"><b>'+safe(e.type)+'</b><p class="muted mt-1">'+safe(e.detail)+'</p></div>').join(''):'<p class="muted mt-2">Belum ada sweep/BOS baru yang terkonfirmasi pada candle terakhir.</p>'):'Data timeframe utama belum cukup.';
+  const gaps=focus?.fvg||[];
+  document.getElementById('smcFvg').innerHTML=gaps.length?gaps.map(z=>'<div class="rounded-lg bg-slate-900 p-2 mb-2"><b>'+safe(z.type)+'</b><p class="muted mt-1">'+fmt(z.low)+' – '+fmt(z.high)+'</p><small class="muted">'+safe(z.formed_at)+'</small></div>').join(''):'Belum ditemukan FVG aktif pada rentang candle yang diperiksa.';
+  const bull=valid.filter(x=>x.trend==='BULLISH').length,bear=valid.filter(x=>x.trend==='BEARISH').length;
+  document.getElementById('smcGuidance').textContent=data.consensus==='BULLISH'?'Mayoritas timeframe bullish ('+bull+'/'+valid.length+'). Prioritaskan mencari konfirmasi buy di pullback; hindari mengejar candle impulsif.':data.consensus==='BEARISH'?'Mayoritas timeframe bearish ('+bear+'/'+valid.length+'). Prioritaskan mencari konfirmasi sell saat retracement; perhatikan area demand.':'Timeframe belum searah. Tunggu struktur lebih jelas atau gunakan mode menunggu; jangan memaksakan entry.';
+  document.getElementById('smcDisclaimer').textContent=data.disclaimer||'Analisis estimasi berbasis candle tertutup.';
+  status.textContent='Diperbarui '+new Date(data.generated_at).toLocaleString('id-ID')+' · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
+ }catch(e){status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');}
+ finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
+}
+document.addEventListener('DOMContentLoaded',syncSMCSymbol);
 </script>
 
 </body>
