@@ -44,7 +44,7 @@ main>section.relative.overflow-hidden [aria-hidden="true"]{pointer-events:none!i
 .glass{background:rgba(15,29,48,.88);border:1px solid rgba(148,163,184,.13);box-shadow:0 18px 55px rgba(0,0,0,.18)}
 .muted{color:#91a3b9}.cyan{color:#56d8ed}.btn{border-radius:12px;padding:10px 14px;font-weight:700;font-size:12px;transition:.2s}.primary{background:linear-gradient(110deg,#06b6d4,#2563eb);color:white}.primary:hover{filter:brightness(1.12)}
 .field{width:100%;background:#081321;border:1px solid #24364b;border-radius:11px;padding:11px 12px;color:#e5edf7;font-size:12px;outline:none}.field:focus{border-color:#22c5df}
-.nav-menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}.navbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:11px 8px;border-radius:12px;color:#9fb0c5;font-size:12px;font-weight:700;white-space:nowrap}.navbtn i{font-size:14px}.navbtn.active{background:#123047;color:#67e8f9;box-shadow:inset 0 0 0 1px rgba(34,211,238,.16)}
+.nav-menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}.nav-group-label{grid-column:1/-1;padding:7px 9px 2px;color:#7890a9;font-size:9px;font-weight:800;letter-spacing:.14em}.nav-group-label:not(:first-child){border-top:1px solid rgba(148,163,184,.12);margin-top:4px;padding-top:11px}.navbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:11px 8px;border-radius:12px;color:#9fb0c5;font-size:12px;font-weight:700;white-space:nowrap}.navbtn i{font-size:14px}.navbtn.active{background:#123047;color:#67e8f9;box-shadow:inset 0 0 0 1px rgba(34,211,238,.16)}
 .pill{font-size:10px;padding:5px 8px;border-radius:99px;background:#123047;color:#67e8f9;font-weight:700}
 .panel{display:none}.panel.active{display:block}
 .signal{background:linear-gradient(145deg,rgba(8,145,178,.12),rgba(37,99,235,.07));border:1px solid rgba(34,211,238,.18)}
@@ -854,14 +854,32 @@ table{border-color:var(--rv-border)}
   <div class="glass rounded-2xl p-4"><div class="muted text-[10px]">LAYANAN ANALISIS AI</div><div class="mt-2 font-bold text-sm">Server-side</div><div class="text-[10px] text-cyan-300 mt-1">Permintaan diproses melalui layanan backend</div></div>
   <div class="glass rounded-2xl p-4"><div class="muted text-[10px]">RIWAYAT ANALISIS</div><div id="historyCount" class="mt-2 font-bold text-sm">0 analisis</div><div class="text-[10px] muted mt-1">Riwayat akun akan dimuat setelah login</div></div>
  </div>
+ <section id="workspaceLauncher" class="glass rounded-2xl p-4 md:p-5 mb-5 border border-cyan-900/40">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><div class="text-[10px] tracking-widest font-bold text-cyan-300">PUSAT FITUR</div><h2 class="font-bold text-base mt-1">Mulai dari kebutuhanmu</h2><p class="muted text-[11px] mt-1">Semua alat utama dikelompokkan agar lebih mudah ditemukan.</p></div><span class="pill">Workspace RitelAI</span></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+   <button type="button" class="rounded-xl border border-cyan-700/50 bg-cyan-950/25 p-3 text-left hover:border-cyan-400" onclick="openWorkspaceSection('chartFile')"><i class="fa-solid fa-cloud-arrow-up text-cyan-300"></i><b class="block text-xs mt-2">Upload & Analisis</b><span class="muted text-[10px]">Scan chart dengan AI</span></button>
+   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick text-emerald-300"></i><b class="block text-xs mt-2">Market Live</b><span class="muted text-[10px]">Chart & harga pasar</span></button>
+   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('news')"><i class="fa-regular fa-calendar text-amber-300"></i><b class="block text-xs mt-2">News & Kalender</b><span class="muted text-[10px]">Agenda dan dampak berita</span></button>
+   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('guide')"><i class="fa-solid fa-graduation-cap text-violet-300"></i><b class="block text-xs mt-2">Akademi</b><span class="muted text-[10px]">Belajar trading bertahap</span></button>
+  </div>
+  <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-800">
+   <button type="button" class="btn border border-slate-700 text-slate-300" onclick="openWorkspaceTab('history')"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Riwayat</button>
+   <button type="button" class="btn border border-slate-700 text-slate-300" onclick="openWorkspaceTab('journal')"><i class="fa-solid fa-book mr-1"></i>Jurnal</button>
+   <button type="button" class="btn border border-slate-700 text-slate-300" onclick="openWorkspaceTab('mt5')"><i class="fa-solid fa-plug mr-1"></i>MT5</button>
+  </div>
+ </section>
  <div class="flex items-center justify-between gap-3 mb-2"><div class="text-[10px] muted font-bold tracking-widest">NAVIGASI WORKSPACE</div><button id="navMenuToggle" type="button" class="btn secondary border border-cyan-800/60 bg-slate-900/80" aria-expanded="false" aria-controls="mainNavMenu" onclick="toggleMainNav()"><i class="fa-solid fa-bars mr-2"></i><span id="navMenuToggleText">Buka menu</span></button></div>
- <div id="mainNavMenu" class="nav-menu glass rounded-2xl p-2 mb-5 hidden">
-  <button class="navbtn active" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-chart-line"></i><span>Analisis</span></button>
+ <div id="mainNavMenu" class="nav-menu glass rounded-2xl p-3 mb-5 hidden">
+  <div class="nav-group-label">TRADING & MARKET</div>
+  <button class="navbtn active" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-chart-line"></i><span>Analisis AI</span></button>
+  <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Market Live</span></button>
   <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender</span></button>
+  <div class="nav-group-label">CATATAN & PEMBELAJARAN</div>
   <button class="navbtn" data-tab="history" onclick="showTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></button>
-  <button class="navbtn" data-tab="journal" onclick="showTab('journal',this);loadTradeJournal()"><i class="fa-solid fa-book"></i><span>Jurnal</span></button>
-  <button class="navbtn" data-tab="guide" onclick="showTab('guide',this)"><i class="fa-solid fa-book-open"></i><span>Panduan</span></button>
-  <button class="navbtn" data-tab="mt5" onclick="showTab('mt5',this);refreshMT5Access()"><i class="fa-solid fa-plug"></i><span>MT5 Demo</span></button>
+  <button class="navbtn" data-tab="journal" onclick="showTab('journal',this)"><i class="fa-solid fa-book"></i><span>Jurnal Trading</span></button>
+  <button class="navbtn" data-tab="guide" onclick="showTab('guide',this)"><i class="fa-solid fa-book-open"></i><span>Akademi</span></button>
+  <div class="nav-group-label">KONEKSI</div>
+  <button class="navbtn" data-tab="mt5" onclick="showTab('mt5',this)"><i class="fa-solid fa-plug"></i><span>MT5 Demo</span></button>
  </div>
  <section id="tab-mt5" class="panel">
   <div class="glass rounded-2xl p-4 md:p-5 mb-4">
@@ -1453,6 +1471,8 @@ let supabaseClient = null;
 let history=[];
 let currentRole='customer';
 let currentUser=null;
+async function openWorkspaceTab(name){const button=document.querySelector('#mainNavMenu [data-tab="'+name+'"]');await showTab(name,button||null);if(name==='analyze')document.getElementById('tab-analyze')?.scrollIntoView({behavior:'smooth',block:'start'});}
+async function openWorkspaceSection(id){await showTab('analyze',document.querySelector('#mainNavMenu [data-tab="analyze"]'));const target=document.getElementById(id);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});const focus=target.matches('input,select,button')?target:target.querySelector('input,select,button');if(focus&&id==='chartFile')focus.focus({preventScroll:true});}}
 function toggleMainNav(force){const menu=document.getElementById('mainNavMenu'),button=document.getElementById('navMenuToggle'),label=document.getElementById('navMenuToggleText');if(!menu||!button)return;const open=typeof force==='boolean'?force:menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);button.setAttribute('aria-expanded',String(open));if(label)label.textContent=open?'Tutup menu':'Buka menu';const icon=button.querySelector('i');if(icon)icon.className=open?'fa-solid fa-xmark mr-2':'fa-solid fa-bars mr-2';}
 
 /* Market terminal: authenticated candle-context polling + lazy TradingView embed. */
