@@ -2263,7 +2263,7 @@ function renderAnalysisResult(r,imageUrl){
  const confidenceLabel=validScores.length?(confidence>=75?'TINGGI':confidence>=55?'MENENGAH':'RENDAH'):'BELUM ADA SETUP VALID';
  const confidenceColor=validScores.length?(confidence>=75?'text-emerald-200':confidence>=55?'text-amber-200':'text-rose-200'):'text-amber-200';
  const confidenceHtml='<section class="rounded-2xl border border-cyan-800/50 bg-slate-950/70 p-4 mt-4 text-left"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="muted text-[10px] tracking-wider">CONFIDENCE SETUP</div><b class="text-2xl '+confidenceColor+'">'+(confidence===null?'—':Math.round(Math.max(0,Math.min(100,confidence)))+'%')+'</b></div><span class="pill">'+confidenceLabel+'</span></div>'+(confidence===null?'': '<div class="h-2 rounded-full bg-slate-800 overflow-hidden mt-3"><div class="h-full rounded-full '+(validScores.length?'bg-emerald-400':'bg-amber-400')+'" style="width:'+Math.max(0,Math.min(100,confidence))+'%"></div></div>')+'<p class="muted text-[10px] mt-2">'+(validScores.length?'Skor setup valid tertinggi dari BUY/SELL LIMIT.':'Belum ada setup valid; skor tertinggi hanya indikasi awal dan bukan konfirmasi entry.')+' Skor teknikal, bukan probabilitas profit atau win rate.</p></section>';
- const uploadShadowMarkup='<section class="rounded-2xl border border-cyan-800/50 bg-slate-950/70 p-4 mt-4 text-left"><div class="flex flex-wrap justify-between items-center gap-2"><b class="text-xs">BAYANGAN ARAH MARKET · MULTI-TIMEFRAME</b><span id="analysisSMCBadge" class="pill">Mengambil data pasar…</span></div><p class="muted text-[10px] mt-1">Candlestick dari data pasar dan garis putus-putus sebagai skenario arah berdasarkan tren.</p><div id="analysisSMCChart" class="mt-3 rounded-lg bg-[#07111f] h-[190px] sm:h-[230px] overflow-hidden flex items-center justify-center"><p class="muted text-xs p-5">Memuat candle pasar…</p></div><p id="analysisSMCText" class="muted text-[10px] mt-2">Proyeksi akan tampil setelah data pasar tersedia. <b class="text-amber-200">CATATAN: Bayangan hanya ilustrasi kemungkinan pergerakan, jangan dijadikan acuan atau sinyal untuk entry trading.</b></p></section>';
+ const uploadShadowMarkup='<section class="rounded-2xl border border-cyan-800/50 bg-slate-950/70 p-4 mt-4 text-left"><div class="flex flex-wrap justify-between items-center gap-2"><b class="text-xs">MARKET VIEW · STRUKTUR DARI CHART UPLOAD</b><span id="analysisSMCBadge" class="pill">Membaca anotasi chart…</span></div><p class="muted text-[10px] mt-1">Overlay zona dan level dipetakan pada screenshot yang sama. Tidak memakai harga feed eksternal.</p><div id="analysisSMCChart" class="mt-3 rounded-lg bg-[#07111f] overflow-hidden flex items-center justify-center"><p class="muted text-xs p-5">Menyiapkan visual chart…</p></div><p id="analysisSMCText" class="muted text-[10px] mt-2">Level hanya ditampilkan jika koordinat dan harga dapat dibaca dari screenshot. Proyeksi skenario bersifat simulasi, bukan harga pasar live.</p></section>';
  const matrix=Array.isArray(r.timeframe_matrix)?r.timeframe_matrix:[];
  const matrixHtml=matrix.length?'<div class="mt-4 rounded-xl border border-cyan-800/50 bg-slate-950/60 p-3 text-left"><b class="text-xs">ARAH TREND MULTI-TIMEFRAME</b><p class="muted text-[10px] mt-1">Arah setiap timeframe berdasarkan candle tertutup; data yang tidak tersedia tidak ditebak.</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">'+matrix.map(x=>'<div class="rounded-lg border border-slate-700 p-2"><div class="muted text-[10px]">'+esc(String(x.timeframe||'').toUpperCase())+'</div><b class="text-xs '+(x.trend==='UPTREND'?'text-emerald-300':x.trend==='DOWNTREND'?'text-rose-300':'text-amber-200')+'">'+esc(x.status==='AVAILABLE'?x.trend:'DATA TIDAK ADA')+'</b></div>').join('')+'</div></div>':'';
  const annotations=r.chart_annotations||{};
@@ -2299,6 +2299,7 @@ function renderAnalysisResult(r,imageUrl){
  };
  box.innerHTML='<div class="text-[10px] tracking-widest muted">HASIL PEMBACAAN CHART</div>'+imageMarkup+'<div class="text-3xl font-extrabold '+tone+' mt-3">'+esc(signal)+'</div><p class="text-sm mt-2">'+fmt(r.summary)+'</p>'+confidenceHtml+matrixHtml+uploadShadowMarkup+'<div class="mt-3 rounded-lg border border-slate-700 bg-slate-950/60 p-3 text-left"><div class="flex flex-wrap justify-between gap-2 text-xs"><b>BIAS ARAH PASAR: '+fmt(r.directional_bias||signal)+'</b><b>'+fmt(r.trend)+'</b></div><div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs"><div class="rounded bg-emerald-950/50 p-2"><b class="text-emerald-300">'+fmt(r.buy_score_pct)+'%</b><div>BUY</div></div><div class="rounded bg-rose-950/50 p-2"><b class="text-rose-300">'+fmt(r.sell_score_pct)+'%</b><div>SELL</div></div><div class="rounded bg-amber-950/50 p-2"><b class="text-amber-300">'+fmt(r.wait_score_pct)+'%</b><div>WAIT</div></div></div><p class="muted text-[10px] mt-2">Bobot skenario teknikal, bukan probabilitas profit atau win rate.</p><p class="text-xs mt-2"><b>Kesiapan entry:</b> '+fmt(r.entry_readiness)+'</p></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-left">'+scenario('BUY · RENCANA BERSYARAT',sb,'text-emerald-200')+scenario('SELL · RENCANA BERSYARAT',ss,'text-rose-200')+'</div>'+cautionHtml+'<div class="mt-4 text-left"><div class="text-xs tracking-wide muted mb-3">PENDING ORDER · BUY LIMIT / SELL LIMIT</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">'+pendingCard('BUY LIMIT',buy,'bg-emerald-400')+pendingCard('SELL LIMIT',sell,'bg-rose-400')+'</div><p class="muted text-[10px] mt-3">'+fmt(pending.no_trade_reason)+'</p></div><div class="mt-4 rounded-xl border border-slate-700 bg-slate-950/60 p-4 text-left"><b class="text-xs">ANALISIS TEKNIKAL</b><div class="grid grid-cols-2 gap-3 mt-3 text-xs"><div><span class="muted">Support / Resistance</span><b class="block">'+fmt(r.support_resistance)+'</b></div><div><span class="muted">RSI</span><b class="block">'+fmt(r.rsi)+'</b></div><div><span class="muted">MACD</span><b class="block">'+fmt(r.macd)+'</b></div><div><span class="muted">Volume / Volatilitas</span><b class="block">'+fmt(r.volume)+' / '+fmt(r.volatility)+'</b></div><div><span class="muted">Skor kualitas setup</span><b class="block">'+fmt(r.setup_quality_score)+'/100 · '+fmt(r.setup_quality_label)+'</b></div><div><span class="muted">Confidence pembacaan</span><b class="block">'+fmt(r.confidence)+'%</b></div></div><div class="mt-3"><b class="text-xs">ZONA BUY / SELL · DEMAND / SUPPLY · SUPPORT / RESISTANCE</b>'+zoneHtml+'</div><div class="mt-3"><b class="text-xs">LEVEL ENTRY / STOP LOSS / TAKE PROFIT</b>'+levelHtml+'</div><p class="text-xs mt-3"><b>Alasan analisis:</b> '+fmt(r.reasoning||r.summary)+'</p><p class="muted text-[10px] mt-3">'+fmt(r.disclaimer)+'</p></div>';
  
+ renderUploadChartOverlay(imageUrl,r);
  const tc=r.timeframe_commentary||{};
  if(tc&&tc.timeframe){
   const pctText=v=>v===null||v===undefined?'—':String(v)+'%';
@@ -2358,6 +2359,30 @@ function renderAnalysisResult(r,imageUrl){
  if(resultPill)resultPill.textContent='Analisis selesai · '+(r.entry_readiness||'WAIT_CONFIRMATION');
  if(typeof updateAutoRiskCard==='function')updateAutoRiskCard();
 }
+
+function renderUploadChartOverlay(imageUrl,result){
+ const host=document.getElementById('analysisSMCChart'),badge=document.getElementById('analysisSMCBadge'),desc=document.getElementById('analysisSMCText');
+ if(!host)return;
+ const ann=result?.chart_annotations||{},zones=Array.isArray(ann.zones)?ann.zones:[],levels=Array.isArray(ann.levels)?ann.levels:[];
+ if(!imageUrl){host.innerHTML='<p class="muted text-xs p-5">Screenshot sumber tidak tersedia.</p>';return;}
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const color=t=>/SELL|SUPPLY|RESISTANCE/.test(String(t).toUpperCase())?'#fb7185':/BUY|DEMAND|SUPPORT/.test(String(t).toUpperCase())?'#34d399':/FVG/.test(String(t).toUpperCase())?'#a78bfa':'#fbbf24';
+ let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">';
+ zones.forEach(z=>{
+  const x=Number(z.x_pct??ann.plot_area?.x_pct??0),w=Number(z.width_pct??ann.plot_area?.width_pct??100),top=Number(z.y_top_pct),bottom=Number(z.y_bottom_pct);
+  if(![x,w,top,bottom].every(Number.isFinite)||w<=0||top<0||bottom>100||bottom<=top)return;
+  const c=color(z.type);svg+='<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+(bottom-top)+'" fill="'+c+'" fill-opacity=".16" stroke="'+c+'" stroke-opacity=".9" stroke-dasharray="1.2 0.8" stroke-width=".35"/><text x="'+(x+1)+'" y="'+Math.max(2,top+3)+'" fill="'+c+'" stroke="#07111f" stroke-width=".35" paint-order="stroke" font-size="2.1" font-weight="700">'+esc(z.label||z.type)+' '+(z.price_low!=null&&z.price_high!=null?esc(z.price_low)+'–'+esc(z.price_high):'')+'</text>';
+ });
+ levels.forEach(l=>{
+  const y=Number(l.y_pct);if(!Number.isFinite(y)||y<0||y>100)return;
+  const c=color(l.type);svg+='<line x1="'+Number(ann.plot_area?.x_pct??0)+'" y1="'+y+'" x2="'+(Number(ann.plot_area?.x_pct??0)+Number(ann.plot_area?.width_pct??100))+'" y2="'+y+'" stroke="'+c+'" stroke-width=".38" stroke-dasharray="1.4 .8"/><text x="'+(Number(ann.plot_area?.x_pct??0)+1)+'" y="'+Math.max(2,y-1)+'" fill="'+c+'" stroke="#07111f" stroke-width=".35" paint-order="stroke" font-size="2.1" font-weight="700">'+esc(l.label||l.type)+' '+(l.price!=null?esc(l.price):'')+'</text>';
+ });
+ svg+='</svg>';
+ host.innerHTML='<div style="position:relative;width:100%;line-height:0"><img src="'+imageUrl+'" alt="Chart upload dengan overlay analisis AI" style="display:block;width:100%;height:auto;max-height:560px;object-fit:contain;background:#07111f">'+svg+'</div>';
+ if(badge)badge.textContent=ann.status==='AVAILABLE'?'OVERLAY TERPETAKAN':ann.status==='PARTIAL'?'OVERLAY SEBAGIAN':'KOORDINAT TIDAK CUKUP';
+ if(desc)desc.textContent=zones.length||levels.length?'Overlay '+zones.length+' zona dan '+levels.length+' level berdasarkan koordinat screenshot. Zona/level tanpa koordinat valid sengaja tidak digambar agar tidak salah posisi.':'AI belum dapat memetakan zona/level secara visual dengan yakin. Tidak ada overlay yang direkayasa.';
+}
+
 function previewChartFile(input){
  const file=input?.files?.[0],preview=document.getElementById('preview'),img=document.getElementById('previewImage');
  if(!file){if(preview)preview.classList.add('hidden');return;}
@@ -2395,7 +2420,7 @@ async function requestAnalysis(){
   const result=data?.result||data;
   if(!result||typeof result!=='object')throw new Error('Respons analisis kosong. Coba ulangi dengan screenshot yang lebih jelas.');
   renderAnalysisResult(result,image);
-  void loadUploadSMCShadow(instrument,timeframe);
+  // Visual hasil scan dirender dari screenshot dan koordinat anotasi AI, bukan feed eksternal.
   armEntryAlerts(result,{instrument,timeframe,strategyMode:document.getElementById("strategyMode")?.value||"INTRADAY"});
   if(uploadId)await supabaseClient.from('chart_uploads').update({status:'success',completed_at:new Date().toISOString(),error_message:null}).eq('id',uploadId);
   window.currentChartUploadId=null;
