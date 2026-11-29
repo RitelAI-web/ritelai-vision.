@@ -932,7 +932,7 @@ table{border-color:var(--rv-border)}
   <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><b class="text-xs">FVG aktif & area perhatian</b><div id="smcFvg" class="mt-2 text-xs muted">Belum dianalisis.</div></div>
  </div>
  <div class="rounded-xl border border-cyan-900/50 bg-cyan-950/10 p-3 mt-3"><b class="text-xs">Panduan keputusan</b><p id="smcGuidance" class="text-xs muted mt-2">Tunggu data valid. Bias timeframe bukan sinyal entry otomatis; konfirmasi price action sebelum mengambil posisi.</p></div>
- <p id="smcDisclaimer" class="text-[10px] muted mt-3">Sumber: BiQuote OHLC · candle tertutup. Proyeksi teknikal tidak menjamin hasil trading.</p>
+ <p id="smcDisclaimer" class="text-[10px] muted mt-3">Sumber: BiQuote OHLC referensi, bukan feed live broker. Cocokkan harga dengan MT5 sebelum eksekusi.</p>
 </div>
 
   <div class="grid lg:grid-cols-5 gap-4">
@@ -1428,7 +1428,7 @@ table{border-color:var(--rv-border)}
    </div>
    <p id="opsUpdatedAt" class="muted text-[9px] mt-3">Belum diperbarui.</p>
   </div>
-  <div class="glass rounded-2xl p-4 mt-4"><h3 class="font-bold text-sm">Status layanan &amp; integrasi</h3><p class="muted text-xs mt-2">Status berikut berasal dari inventaris backend. Aktif berarti fungsi terpasang di Supabase, bukan jaminan provider selalu merespons; validasi runtime tetap dilakukan saat permintaan berjalan.</p><div class="grid sm:grid-cols-3 gap-2 mt-3 text-xs"><div class="bg-slate-950/60 rounded-lg p-3">AI chart · quick-handler<br><b class="text-emerald-300">Edge Function aktif · v93</b><small class="muted block mt-1">Ketersediaan API key dan respons AI perlu diuji saat analisis.</small></div><div class="bg-slate-950/60 rounded-lg p-3">Market data · market-engine<br><b class="text-emerald-300">Edge Function aktif · v4</b><small class="muted block mt-1">OHLC memakai BiQuote; status harga live mengikuti tick dan timestamp.</small></div><div class="bg-slate-950/60 rounded-lg p-3">QRIS DANA<br><b class="text-amber-300">Verifikasi pembayaran manual</b><small class="muted block mt-1">Aktivasi paket tetap menunggu persetujuan admin.</small></div></div></div>
+  <div class="glass rounded-2xl p-4 mt-4"><h3 class="font-bold text-sm">Status layanan &amp; integrasi</h3><p class="muted text-xs mt-2">Status berikut berasal dari inventaris backend. Aktif berarti fungsi terpasang di Supabase, bukan jaminan provider selalu merespons; validasi runtime tetap dilakukan saat permintaan berjalan.</p><div class="grid sm:grid-cols-3 gap-2 mt-3 text-xs"><div class="bg-slate-950/60 rounded-lg p-3">AI chart · quick-handler<br><b class="text-emerald-300">Edge Function aktif · v93</b><small class="muted block mt-1">Ketersediaan API key dan respons AI perlu diuji saat analisis.</small></div><div class="bg-slate-950/60 rounded-lg p-3">Market data · market-engine<br><b class="text-emerald-300">Edge Function aktif · v4</b><small class="muted block mt-1">OHLC referensi BiQuote; belum terhubung ke tick broker MT5.</small></div><div class="bg-slate-950/60 rounded-lg p-3">QRIS DANA<br><b class="text-amber-300">Verifikasi pembayaran manual</b><small class="muted block mt-1">Aktivasi paket tetap menunggu persetujuan admin.</small></div></div></div>
  </section>
  <section class="mt-5 grid md:grid-cols-3 gap-3">
   <div class="glass rounded-2xl p-4"><i class="fa-solid fa-lock text-cyan-300 mb-3"></i><h3 class="font-bold text-xs">Keamanan akun</h3><p class="muted text-[11px] mt-2">Autentikasi dan hak akses akan ditangani di server melalui Supabase, bukan password di browser.</p></div>
