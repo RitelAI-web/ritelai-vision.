@@ -917,6 +917,7 @@ table{border-color:var(--rv-border)}
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Konsensus multi-TF</div><b id="smcConsensus" class="block mt-1 text-lg">—</b></div>
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Harga candle terakhir</div><b id="smcPrice" class="block mt-1 text-lg">—</b></div>
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Timeframe tersedia</div><b id="smcReady" class="block mt-1 text-lg">0 / 7</b></div>
+  <div class="rounded-xl bg-slate-950/70 border border-cyan-800/60 p-3 sm:col-span-3"><div class="flex items-center justify-between gap-2"><div class="muted text-[10px]">HARGA LIVE BROKER MT5</div><b id="smcBrokerStatus" class="pill">Memeriksa terminal…</b></div><b id="smcBrokerPrice" class="block mt-1 text-xl">—</b><div id="smcBrokerMeta" class="muted text-[10px] mt-1">Menunggu tick Exness / Versus Trade.</div></div>
  </div>
  <div class="rounded-xl border border-cyan-900/50 bg-slate-950/80 p-3 mt-4"><div class="flex flex-wrap justify-between items-center gap-2"><div><b class="text-xs">TradingView Live · Chart Interaktif</b><p class="muted text-[10px] mt-1">Chart resmi TradingView dengan zoom, geser, dan pilihan timeframe.</p></div><span class="pill text-emerald-200">LIVE</span></div><div id="smcLiveTradingView" class="mt-2 rounded-lg overflow-hidden bg-[#07111f]" style="height:390px;min-height:320px"><p class="muted text-xs p-6 text-center">Memuat chart TradingView…</p></div></div><div class="rounded-xl border border-amber-700/40 bg-slate-950/80 p-3 mt-4">
  <b class="text-sm text-amber-100">Analisa SMC 1–6 · Pada chart candle aktual</b>
@@ -2879,6 +2880,28 @@ function renderSMCAllTimeframeCharts(rows){
  }).join('');
 }
 
+
+let ritelBrokerQuoteTimer=null,ritelBrokerQuoteBusy=false;
+async function refreshSMCBrokerQuote(){
+ if(ritelBrokerQuoteBusy||!supabaseClient||document.hidden)return;
+ const symbol=document.getElementById('smcSymbol')?.value||'XAUUSD';
+ ritelBrokerQuoteBusy=true;
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'broker_quote',symbol}});
+  if(error||data?.error)throw new Error(data?.error||error?.message||'Status broker tidak tersedia.');
+  const q=data.broker_quote||{},status=document.getElementById('smcBrokerStatus'),price=document.getElementById('smcBrokerPrice'),meta=document.getElementById('smcBrokerMeta');
+  if(status)status.textContent=q.status==='LIVE'?'LIVE':q.status==='STALE'?'TICK TERLAMBAT':'MT5 OFFLINE';
+  if(status)status.className='pill '+(q.status==='LIVE'?'text-emerald-200': 'text-amber-200');
+  if(price)price.textContent=q.status==='LIVE'?'BID '+Number(q.bid).toLocaleString('en-US',{maximumFractionDigits:8})+' · ASK '+Number(q.ask).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+  if(meta)meta.textContent=q.status==='LIVE'?(q.broker||'MT5')+' · '+(q.symbol||symbol)+' · '+(q.is_demo?'DEMO':'REAL')+' · Tick '+new Date(q.last_tick_at).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}):((q.broker||'Exness / Versus Trade')+' · '+(q.reason||'Belum menerima tick broker.'));
+ }catch(err){const status=document.getElementById('smcBrokerStatus'),price=document.getElementById('smcBrokerPrice'),meta=document.getElementById('smcBrokerMeta');if(status)status.textContent='TIDAK TERSEDIA';if(price)price.textContent='—';if(meta)meta.textContent=err?.message||'Tidak dapat membaca tick MT5.';}
+ finally{ritelBrokerQuoteBusy=false;}
+}
+function startSMCBrokerQuoteRefresh(){
+ if(ritelBrokerQuoteTimer)clearInterval(ritelBrokerQuoteTimer);
+ refreshSMCBrokerQuote();
+ ritelBrokerQuoteTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();},5000);
+}
 async function runSMCWorkbench(){
  const btn=document.getElementById('smcRunBtn'),status=document.getElementById('smcStatus');
  if(!supabaseClient){status.textContent='Koneksi Supabase belum siap.';return;}
@@ -2902,6 +2925,7 @@ async function runSMCWorkbench(){
   renderSMCAllTimeframeCharts(rows);
   renderSMCShadowChart(data);
   loadSMCLiveTradingView(symbol,timeframe);
+  startSMCBrokerQuoteRefresh();
   const focus=rows.find(x=>x.timeframe===timeframe);
   const events=focus?.events||[];
   document.getElementById('smcStructure').innerHTML=focus?'<p><b>'+safe(focus.structure||'Struktur terbentuk')+'</b></p><p class="mt-2">Swing high: '+fmt(focus.nearest_swing_high)+'<br> Swing low: '+fmt(focus.nearest_swing_low)+'</p>'+(events.length?events.map(e=>'<div class="mt-2 rounded-lg bg-slate-900 p-2"><b>'+safe(e.type)+'</b><p class="muted mt-1">'+safe(e.detail)+'</p></div>').join(''):'<p class="muted mt-2">Belum ada sweep/BOS baru yang terkonfirmasi pada candle terakhir.</p>'):'Data timeframe utama belum cukup.';
