@@ -12,9 +12,9 @@ input string InpPairingCode="";
 input string InpBroker="VERSUS_TRADE";
 input RITELAI_REAL_PROFILE InpAccountProfile=REAL_STANDARD;
 input string InpPreferredSymbol="XAUUSD.s";
-input int InpPollSeconds=60;
+input int InpPollSeconds=10;
 
-string g_profile="",g_symbol="",g_token="",g_status="Starting";
+string g_profile="",g_symbol="",g_token="",g_status="Starting";\ndatetime g_lastCandlePush=0;
 string Esc(string s){StringReplace(s,"\\","\\\\");StringReplace(s,"\"","\\\"");StringReplace(s,"\r","\\r");StringReplace(s,"\n","\\n");return s;}
 string S(string k,string v){return "\""+k+"\":\""+Esc(v)+"\"";}
 string N(string k,double v){return "\""+k+"\":"+DoubleToString(v,8);}
@@ -87,7 +87,7 @@ void SendCandles(){
  }
  payload+="]}";
  string r;int c;
- if(Post(payload,r,c))g_status="REAL quote + broker OHLC feed OK; monitor-only.";
+ if(Post(payload,r,c)){g_lastCandlePush=TimeCurrent();g_status="REAL quote + broker OHLC feed OK; monitor-only."; }
  else g_status="Candle upload HTTP "+(string)c+": "+r;
 }
 void Heartbeat(){
