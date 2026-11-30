@@ -819,7 +819,7 @@ table{border-color:var(--rv-border)}
     <div class="rounded-lg bg-slate-900 p-2"><span class="muted text-[9px]">STOP LOSS</span><b id="ownerEntrySL" class="block mt-1 text-xs text-rose-300">—</b></div>
     <div class="rounded-lg bg-slate-900 p-2"><span class="muted text-[9px]">TAKE PROFIT</span><b id="ownerEntryTP" class="block mt-1 text-xs text-emerald-300">—</b></div>
    </div>
-   <p id="ownerEntryReason" class="muted text-[10px] mt-2">Rencana bersyarat dihitung dari zona timeframe utama, ATR, dan bias multi-timeframe. Tunggu konfirmasi sebelum entry.</p>
+   <p id="ownerEntryReason" class="muted text-[10px] mt-2">Rencana bersyarat dihitung dari zona timeframe utama, ATR, dan bias multi-timeframe. Tunggu konfirmasi sebelum entry.</p><div class="flex flex-wrap items-center gap-2 mt-3"><button id="ownerSMCNotifyBtn" type="button" class="btn border border-cyan-700/60 text-xs" onclick="enableOwnerSMCNotifications()"><i class="fa-solid fa-bell mr-1"></i>Aktifkan notifikasi SMC Owner</button><span id="ownerSMCNotifyStatus" class="muted text-[10px]">Alert zona entry · cek setiap pembaruan SMC 60 detik</span></div>
   </div><p id="ownerAutoBiasUpdated" class="muted text-[10px] mt-3">Bias dihitung otomatis dari candle market tertutup, terpisah dari upload chart.</p>
  </details>
  <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
@@ -2891,6 +2891,30 @@ async function runSMCWorkbench(options={}){
   if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
  }
 }
+window.enableOwnerSMCNotifications=async function(){
+ const status=document.getElementById('ownerSMCNotifyStatus');
+ if(!('Notification' in window)){if(status)status.textContent='Browser tidak mendukung notifikasi sistem. Alert hanya dapat ditampilkan di halaman.';return;}
+ try{const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(status)status.textContent=p==='granted'?'Notifikasi SMC Owner aktif di perangkat ini.':'Izin notifikasi belum diberikan.';
+  const btn=document.getElementById('ownerSMCNotifyBtn');if(btn&&p==='granted')btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Notifikasi SMC aktif';
+ }catch(e){if(status)status.textContent='Gagal meminta izin notifikasi: '+(e.message||'coba lagi');}
+};
+function notifyOwnerSMCEntry(data,symbol,timeframe,direction,zone,spot,inside){
+ const status=document.getElementById('ownerSMCNotifyStatus');
+ if(!inside||!zone||!['BUY','SELL'].includes(direction))return;
+ const key='ritelai_owner_smc_alert_'+[symbol,timeframe,direction,Number(zone.low).toPrecision(10),Number(zone.high).toPrecision(10)].join('_');
+ try{if(localStorage.getItem(key)==='sent')return;}catch(e){}
+ const body=direction+' '+symbol+' '+timeframe+' · harga candle referensi '+spot+' memasuki zona '+zone.low+'–'+zone.high+'. Verifikasi candle konfirmasi, spread, dan harga broker sebelum entry.';
+ if('Notification' in window&&Notification.permission==='granted'){
+  try{const tag='ritelai-owner-smc-'+symbol+'-'+timeframe+'-'+direction;
+   if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).pathname).then(reg=>{if(reg)reg.showNotification('RitelAI · Zona entry '+direction,{body,tag,data:{url:'./'}});else new Notification('RitelAI · Zona entry '+direction,{body,tag});}).catch(()=>new Notification('RitelAI · Zona entry '+direction,{body,tag}));}
+   else new Notification('RitelAI · Zona entry '+direction,{body,tag});
+   try{localStorage.setItem(key,'sent');}catch(e){}
+   if(status)status='Notifikasi terkirim: '+direction+' '+symbol+' '+timeframe;
+   const el=document.getElementById('ownerSMCNotifyStatus');if(el)el.textContent='Notifikasi terkirim · '+direction+' '+symbol+' '+timeframe+' · '+new Date().toLocaleTimeString('id-ID');
+  }catch(e){console.warn('Owner SMC notification',e);}
+ }else if(status)status.textContent='Harga memasuki zona '+direction+'. Aktifkan izin notifikasi untuk menerima peringatan sistem.';
+}
 function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok'),selected=valid.find(x=>x.timeframe===timeframe)||valid[0];
  const consensus=String(data?.consensus||'MIXED').toUpperCase(),direction=consensus==='BULLISH'?'BUY':consensus==='BEARISH'?'SELL':'WAIT';
@@ -2909,7 +2933,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  }else{
   const low=Math.min(+entryZone.low,+entryZone.high),high=Math.max(+entryZone.low,+entryZone.high),buffer=atr*.25;
   const entryLow=low,entryHigh=high,entryMid=(low+high)/2,sl=direction==='BUY'?low-buffer:high+buffer,risk=Math.abs(entryMid-sl),tp1=direction==='BUY'?entryMid+risk*1.5:entryMid-risk*1.5,tp2=direction==='BUY'?entryMid+risk*2:entryMid-risk*2;
-  const spot=Number(selected.last_price),inside=spot>=low&&spot<=high;
+  const spot=Number(selected.last_price),inside=spot>=low&&spot<=high;notifyOwnerSMCEntry(data,symbol,timeframe,direction,{low,high},spot,inside);
   setPlan('ownerEntryStatus',inside?'ZONA ENTRY':'TUNGGU RETEST');setPlan('ownerEntrySide',direction);const side=document.getElementById('ownerEntrySide');if(side)side.className='block mt-1 text-sm '+tone;
   setPlan('ownerEntryPrice',formatPrice(entryLow)+' – '+formatPrice(entryHigh));setPlan('ownerEntrySL',formatPrice(sl));setPlan('ownerEntryTP','TP1 '+formatPrice(tp1)+' · TP2 '+formatPrice(tp2));
   setPlan('ownerEntryReason',(inside?'Harga berada di zona rencana.':'Tunggu harga retest ke zona entry.')+' SL di luar zona + buffer 0,25 ATR; TP1=1,5R dan TP2=2R dari titik tengah zona. Wajib tunggu konfirmasi candle dan cek spread broker.');
