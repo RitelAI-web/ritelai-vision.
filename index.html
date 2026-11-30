@@ -2076,6 +2076,7 @@ function setAuthUI(user, role='customer'){
  currentUser=user||null; currentRole=role||'customer';
  const ownerPanel=document.getElementById('ownerAutoBiasPanel');if(ownerPanel)ownerPanel.classList.toggle('hidden',!user||String(currentRole).toLowerCase()!=='owner');
  const compactLabel=document.getElementById('smcCompactBiasLabel');if(compactLabel)compactLabel.textContent=String(currentRole).toLowerCase()==='owner'?'OWNER AUTO BIAS':'BIAS SMC';
+ if(user&&typeof scheduleSMCAutoRefresh==='function')setTimeout(()=>scheduleSMCAutoRefresh(true),700);
  document.getElementById('adminTopBtn').classList.toggle('hidden',!user||!['owner','super_admin'].includes(currentRole));
  const out=document.getElementById('authSignedOut'), inside=document.getElementById('authSignedIn'), recovery=document.getElementById('authRecoveryPanel');
  if(recovery&&!recovery.classList.contains('hidden')){out.classList.add('hidden');inside.classList.add('hidden');return;}
