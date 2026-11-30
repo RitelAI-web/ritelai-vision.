@@ -908,11 +908,11 @@ table{border-color:var(--rv-border)}
 <div id="smcWorkbench" class="glass rounded-2xl p-4 md:p-5 mt-4">
  <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><button id="smcRunBtn" class="btn primary" type="button" onclick="runSMCWorkbench()"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe</button></div>
  <div class="grid sm:grid-cols-3 gap-2 mt-4">
-  <div><label class="text-[10px] muted block mb-1">Instrumen</label><select id="smcSymbol" class="field" onchange="syncSMCSymbol()"><option>XAUUSD</option><option>BTCUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>US30</option><option>ETHUSD</option><option>SOLUSD</option></select></div>
-  <div><label class="text-[10px] muted block mb-1">Timeframe utama</label><select id="smcTimeframe" class="field"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
+  <div><label class="text-[10px] muted block mb-1">Instrumen</label><select id="smcSymbol" class="field" onchange="syncSMCSymbol();scheduleSMCAutoRefresh(true)"><option>XAUUSD</option><option>BTCUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>US30</option><option>ETHUSD</option><option>SOLUSD</option></select></div>
+  <div><label class="text-[10px] muted block mb-1">Timeframe utama</label><select id="smcTimeframe" class="field" onchange="scheduleSMCAutoRefresh(true)"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
   <div><label class="text-[10px] muted block mb-1">Mode strategi</label><select id="smcMode" class="field"><option>Scalping</option><option selected>Intraday</option><option>Swing</option></select></div>
  </div>
- <div id="smcStatus" class="muted text-[11px] mt-3">Belum ada analisis. Tekan tombol untuk membaca 7 timeframe.</div>
+ <div id="smcStatus" class="muted text-[11px] mt-3">Analisis SMC otomatis akan dimuat dari data market setelah login.</div>
  <div class="grid sm:grid-cols-3 gap-2 mt-3">
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Konsensus multi-TF</div><b id="smcConsensus" class="block mt-1 text-lg">—</b></div>
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Harga candle terakhir</div><b id="smcPrice" class="block mt-1 text-lg">—</b></div>
@@ -1406,8 +1406,8 @@ table{border-color:var(--rv-border)}
   <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">AREA TERBATAS</div><h2 class="text-xl font-extrabold">Dashboard Super Admin</h2><p class="muted text-xs mt-1">Data dibaca dari Supabase sesuai kebijakan akses akun.</p></div><button class="btn primary" onclick="loadAdminData()"><i class="fa-solid fa-rotate mr-1"></i>Muat ulang</button></div>
   <div id="adminNotice" class="rounded-xl border border-amber-800/60 bg-amber-950/20 text-amber-200 p-3 text-xs mb-4">Memeriksa hak akses...</div>
   <section id="ownerBiasSettingsCard" class="hidden glass rounded-2xl p-4 mb-4 border border-amber-700/50">
-   <div class="flex flex-wrap justify-between items-center gap-2"><div><div class="text-[10px] tracking-widest text-amber-300 font-bold">OWNER ONLY · AUTO MARKET BIAS</div><h3 class="font-bold text-base mt-1">Bias Harga Otomatis</h3><p class="muted text-[11px] mt-1">Tidak perlu mengetik simbol atau memilih BUY/SELL. Arah bias dihitung otomatis setiap kali Owner scan/upload chart berdasarkan struktur harga, indikator, dan data candle yang tersedia.</p></div><span class="pill">OTOMATIS SAAT SCAN</span></div>
-   <div class="rounded-xl border border-cyan-800/50 bg-slate-950/60 p-3 mt-4 text-xs"><b class="text-cyan-200">Cara menggunakan</b><p class="muted mt-1">Pilih instrumen dan timeframe dari dropdown di halaman Analisis, unggah chart, lalu jalankan analisis. Hasil scan akan menampilkan bias BUY, SELL, atau NEUTRAL beserta skor dan alasan teknikal.</p></div>
+   <div class="flex flex-wrap justify-between items-center gap-2"><div><div class="text-[10px] tracking-widest text-amber-300 font-bold">OWNER ONLY · AUTO MARKET BIAS</div><h3 class="font-bold text-base mt-1">Bias Harga Otomatis</h3><p class="muted text-[11px] mt-1">Tidak perlu mengetik simbol atau memilih BUY/SELL. Arah bias dihitung otomatis setiap kali Owner scan/upload chart berdasarkan struktur harga, indikator, dan data candle yang tersedia.</p></div><span class="pill">AUTO MARKET</span></div>
+   <div class="rounded-xl border border-cyan-800/50 bg-slate-950/60 p-3 mt-4 text-xs"><b class="text-cyan-200">Bias market otomatis</b><p id="ownerBiasLive" class="muted mt-1">Menunggu data candle market. Bias akan mengikuti instrumen aktif dan diperbarui otomatis.</p></div>
    <p id="ownerBiasStatus" class="muted text-xs mt-3" role="status">Mode bias otomatis siap digunakan.</p><div id="ownerBiasRows" class="muted text-xs mt-2">Bias manual dinonaktifkan. Setiap hasil analisis menggunakan kondisi chart terbaru yang berhasil dibaca.</div>
    <p class="muted text-[10px] mt-3">Jika data candle tidak tersedia, timeframe bertentangan, atau bukti belum cukup, sistem dapat memberi NEUTRAL/WAIT. Bias bukan jaminan profit.</p>
   </section>
@@ -2902,13 +2902,13 @@ function startSMCBrokerQuoteRefresh(){
  refreshSMCBrokerQuote();
  ritelBrokerQuoteTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();},5000);
 }
-async function runSMCWorkbench(){
+async function runSMCWorkbench(options={}){
  const btn=document.getElementById('smcRunBtn'),status=document.getElementById('smcStatus');
  if(!supabaseClient){status.textContent='Koneksi Supabase belum siap.';return;}
  const {data:{session},error:se}=await supabaseClient.auth.getSession();
  if(se||!session){status.textContent='Silakan login untuk menjalankan analisis multi-timeframe.';if(typeof openModal==='function')openModal('accountModal');return;}
  const symbol=document.getElementById('smcSymbol').value,timeframe=document.getElementById('smcTimeframe').value;
- btn.disabled=true;btn.textContent='Membaca 7 timeframe...';status.textContent='Mengambil candle tertutup dan menghitung struktur pasar...';
+ btn.disabled=true;btn.textContent='Membaca 7 timeframe...';status.textContent=options.auto?'Memperbarui bias market dan SMC otomatis dari candle terbaru...':'Mengambil candle tertutup dan menghitung struktur pasar...';
  try{
   const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});
   if(error)throw new Error(data?.error||error.message||'Market engine tidak merespons.');
@@ -2918,6 +2918,7 @@ async function runSMCWorkbench(){
   const rows=Array.isArray(data.timeframes)?data.timeframes:[];
   const valid=rows.filter(x=>x.status==='ok');
   document.getElementById('smcConsensus').textContent=data.consensus||'MIXED';
+  const ownerBias=document.getElementById('ownerBiasLive');if(ownerBias&&currentRole==='owner')ownerBias.textContent='Bias otomatis '+(data.consensus||'MIXED')+' · '+symbol+' · '+fmt(rows.find(x=>x.timeframe===timeframe)?.last_price)+' · diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID')+'. Bersumber dari candle market, bukan gambar upload.';
   document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   document.getElementById('smcReady').textContent=valid.length+' / 7';
   document.getElementById('smcTimeframeGrid').innerHTML=rows.map(x=>'<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><b class="block text-[10px]">'+safe(x.timeframe)+'</b><span class="text-[10px] '+(x.trend==='BULLISH'?'text-emerald-300':x.trend==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+safe(x.trend||x.status)+'</span><small class="block muted text-[9px] mt-1">'+safe(x.structure||x.candle_count+' candles')+'</small></div>').join('');
@@ -2938,7 +2939,19 @@ async function runSMCWorkbench(){
  }catch(e){status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');}
  finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
 }
-document.addEventListener('DOMContentLoaded',syncSMCSymbol);
+let smcAutoTimer=null,smcAutoBusy=false;
+function scheduleSMCAutoRefresh(immediate=false){
+ if(smcAutoTimer)clearTimeout(smcAutoTimer);
+ smcAutoTimer=setTimeout(()=>runSMCWorkbench({auto:true}),immediate?250:1200);
+}
+function startSMCAutoRefresh(){
+ syncSMCSymbol();
+ // Beri waktu autentikasi Supabase selesai dipulihkan sebelum analisis otomatis pertama.
+ setTimeout(()=>runSMCWorkbench({auto:true}),3500);
+ if(window.smcAutoInterval)clearInterval(window.smcAutoInterval);
+ window.smcAutoInterval=setInterval(()=>{if(document.visibilityState==='visible')runSMCWorkbench({auto:true});},60000);
+}
+document.addEventListener('DOMContentLoaded',()=>{syncSMCSymbol();startSMCAutoRefresh();});
 </script>
 
 </body>
