@@ -1850,7 +1850,7 @@ async function loadAdminUsage(){
 
 async function loadOwnerBiasSettings(){
  const card=document.getElementById('ownerBiasSettingsCard');if(!card)return;
- if(currentRole!=='owner'){card.classList.add('hidden');return;}
+ if(!isOwnerRole(currentRole)){card.classList.add('hidden');return;}
  card.classList.remove('hidden');
  const status=document.getElementById('ownerBiasStatus'),host=document.getElementById('ownerBiasRows');
  if(status)status.textContent='Mode otomatis aktif. Bias ditentukan saat chart dianalisis.';
@@ -2090,10 +2090,11 @@ async function cancelPasswordRecovery(){
  setAuthUI(null,'customer');
  authMessage('Pemulihan password dibatalkan.');
 }
+function isOwnerRole(role=currentRole){return ['owner','super_admin'].includes(String(role||'').toLowerCase().trim().replace(/[\\s-]+/g,'_'));}
 function setAuthUI(user, role='customer'){
  currentUser=user||null; currentRole=role||'customer';
- const ownerPanel=document.getElementById('ownerAutoBiasPanel');if(ownerPanel)ownerPanel.classList.toggle('hidden',!user||String(currentRole).toLowerCase()!=='owner');
- const compactLabel=document.getElementById('smcCompactBiasLabel');if(compactLabel)compactLabel.textContent=String(currentRole).toLowerCase()==='owner'?'OWNER AUTO BIAS':'BIAS SMC';
+ const ownerPanel=document.getElementById('ownerAutoBiasPanel');if(ownerPanel)ownerPanel.classList.toggle('hidden',!user||!isOwnerRole(currentRole));
+ const compactLabel=document.getElementById('smcCompactBiasLabel');if(compactLabel)compactLabel.textContent=isOwnerRole(currentRole)?'OWNER AUTO BIAS':'BIAS SMC';
  if(user&&typeof scheduleSMCAutoRefresh==='function')setTimeout(()=>scheduleSMCAutoRefresh(true),700);
  document.getElementById('adminTopBtn').classList.toggle('hidden',!user||!['owner','super_admin'].includes(currentRole));
  const out=document.getElementById('authSignedOut'), inside=document.getElementById('authSignedIn'), recovery=document.getElementById('authRecoveryPanel');
@@ -2894,8 +2895,8 @@ async function runSMCWorkbench(options={}){
   if(compactBias){const ownerView=String(currentRole).toLowerCase()==='owner',compactValue=ownerView?(data.consensus==='BULLISH'?'BUY':data.consensus==='BEARISH'?'SELL':'WAIT'):(data.consensus||'NEUTRAL');compactBias.textContent=compactValue;compactBias.className='block mt-1 text-sm '+(compactValue==='BUY'||compactValue==='BULLISH'?'text-emerald-300':compactValue==='SELL'||compactValue==='BEARISH'?'text-rose-300':'text-amber-200');}
   if(compactPrice)compactPrice.textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   if(compactStatus)compactStatus.textContent=valid.length+'/'+rows.length+' TF · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
-  if(String(currentRole).toLowerCase()==='owner')updateOwnerAutoBias(data,symbol,timeframe,fmt);
-  const ownerBias=document.getElementById('ownerBiasLive');if(ownerBias&&currentRole==='owner')ownerBias.textContent='Bias otomatis '+(data.consensus||'MIXED')+' · '+symbol+' · '+fmt(rows.find(x=>x.timeframe===timeframe)?.last_price)+' · diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID')+'. Bersumber dari candle market, bukan gambar upload.';
+  if(isOwnerRole(currentRole))updateOwnerAutoBias(data,symbol,timeframe,fmt);
+  const ownerBias=document.getElementById('ownerBiasLive');if(ownerBias&&isOwnerRole(currentRole))ownerBias.textContent='Bias otomatis '+(data.consensus||'MIXED')+' · '+symbol+' · '+fmt(rows.find(x=>x.timeframe===timeframe)?.last_price)+' · diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID')+'. Bersumber dari candle market, bukan gambar upload.';
   document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   document.getElementById('smcReady').textContent=valid.length+' / 7';
   document.getElementById('smcTimeframeGrid').innerHTML=rows.map(x=>'<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><b class="block text-[10px]">'+safe(x.timeframe)+'</b><span class="text-[10px] '+(x.trend==='BULLISH'?'text-emerald-300':x.trend==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+safe(x.trend||x.status)+'</span><small class="block muted text-[9px] mt-1">'+safe(x.structure||x.candle_count+' candles')+'</small></div>').join('');
