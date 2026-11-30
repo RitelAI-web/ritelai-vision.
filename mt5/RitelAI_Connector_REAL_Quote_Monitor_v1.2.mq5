@@ -48,6 +48,7 @@ string GetJsonString(string j,string key){
  int e=StringFind(j,"\"",p);if(e<0)return "";return StringSubstr(j,p,e-p);
 }
 string ResolveSymbol(){
+ if(_Symbol!="" && SymbolSelect(_Symbol,true))return _Symbol;
  if(SymbolSelect(InpPreferredSymbol,true))return InpPreferredSymbol;
  for(int i=0;i<SymbolsTotal(false);i++){string s=SymbolName(i,false),u=s;StringToUpper(u);if(StringFind(u,"XAUUSD")==0&&SymbolSelect(s,true))return s;}
  return "";
@@ -66,7 +67,7 @@ string IsoBarTime(datetime t){
  StringReplace(v,".","-"); StringReplace(v," ","T"); return v;
 }
 string BuildTfBars(ENUM_TIMEFRAMES tf,string label){
- string out="["+S("timeframe",label)+",\"bars\":[";
+ string out="{"+S("timeframe",label)+",\"bars\":[";
  int total=Bars(g_symbol,tf),count=MathMin(120,total-1);
  if(count<0)count=0;
  for(int shift=count;shift>=1;shift--){
@@ -82,7 +83,7 @@ void SendCandles(){
  string labels[8]={"M1","M5","M15","M30","H1","H4","D1","W1"};
  for(int i=0;i<8;i++){
   if(i>0)payload+=",";
-  payload+="{"+S("timeframe",labels[i])+",\"bars\":"+StringSubstr(BuildTfBars(tfs[i],labels[i]),StringFind(BuildTfBars(tfs[i],labels[i]),"\"bars\":")+7);
+  payload+=BuildTfBars(tfs[i],labels[i]);
  }
  payload+="]}";
  string r;int c;
