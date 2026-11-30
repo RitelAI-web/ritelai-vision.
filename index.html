@@ -821,6 +821,15 @@ table{border-color:var(--rv-border)}
     <div class="rounded-lg bg-slate-900 p-2"><span class="muted text-[9px]">TAKE PROFIT</span><b id="ownerEntryTP" class="block mt-1 text-xs text-emerald-300">—</b></div>
    </div>
    <p id="ownerEntryReason" class="muted text-[10px] mt-2">Rencana bersyarat dihitung dari zona timeframe utama, ATR, dan bias multi-timeframe. Tunggu konfirmasi sebelum entry.</p>
+   <div class="rounded-xl border border-cyan-700/50 bg-cyan-950/20 p-3 mt-3">
+    <div class="flex items-center justify-between gap-2"><b class="text-xs text-cyan-100">JAM & TIMER OWNER</b><span class="pill text-cyan-200">WIB · LIVE</span></div>
+    <div class="grid grid-cols-2 gap-2 mt-2">
+     <div class="rounded-lg bg-slate-950/80 p-3"><span class="muted text-[9px]">SCAN ULANG DALAM</span><b id="ownerEntryCountdown" class="block text-2xl text-cyan-200 tabular-nums mt-1">01:00</b></div>
+     <div class="rounded-lg bg-slate-950/80 p-3"><span class="muted text-[9px]">JAM SEKARANG</span><b id="ownerEntryClock" class="block text-2xl text-white tabular-nums mt-1">--:--:--</b></div>
+    </div>
+    <p id="ownerEntryTime" class="muted text-[10px] mt-2">Analisis terakhir: menunggu data · WIB</p>
+   </div>
+   <div class="mt-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-xs text-amber-100">PELUANG ENTRY SEMUA TIMEFRAME</b><span class="pill">M1 · M5 · M15 · M30 · H1 · H4 · D1 · W1</span></div><p class="muted text-[10px] mt-1">BUY dan SELL dinilai terpisah pada tiap TF. TF yang datanya belum valid tetap ditampilkan sebagai WAIT.</p><div id="ownerEntryAllTf" class="grid sm:grid-cols-2 gap-2 mt-2"><p class="muted text-[10px]">Menunggu analisis seluruh timeframe...</p></div></div>
    <p id="ownerEntryTime" class="muted text-[10px] mt-1">Waktu analisis: menunggu data otomatis · WIB</p><div class="grid grid-cols-2 gap-2 mt-2"><div class="rounded-lg border border-cyan-900/50 bg-slate-950/70 p-2"><span class="muted text-[9px]">HITUNG MUNDUR PEMERIKSAAN</span><b id="ownerEntryCountdown" class="block text-lg text-cyan-200 tabular-nums mt-1">01:00</b><span class="muted text-[9px]">Pembaruan bias otomatis</span></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><span class="muted text-[9px]">JAM SEKARANG</span><b id="ownerEntryClock" class="block text-lg text-white tabular-nums mt-1">--:--:--</b><span class="muted text-[9px]">Waktu Indonesia Barat · WIB</span></div></div><div class="flex flex-wrap items-center gap-2 mt-3"><button id="ownerSMCNotifyBtn" type="button" class="btn border border-cyan-700/60 text-xs" onclick="enableOwnerSMCNotifications()"><i class="fa-solid fa-bell mr-1"></i>Aktifkan notifikasi SMC Owner</button><span id="ownerSMCNotifyStatus" class="muted text-[10px]">Alert zona entry · cek setiap pembaruan SMC 60 detik</span></div>
   </div><p id="ownerAutoBiasUpdated" class="muted text-[10px] mt-3">Bias dihitung otomatis dari candle market tertutup, terpisah dari upload chart.</p>
  </details>
@@ -2940,11 +2949,30 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  set('ownerAutoBiasReason',reason);
  set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID')+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID')+'. Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
  window.ownerBiasNextRefreshAt=Date.now()+60000;
- set('ownerEntryTime','Waktu analisis terakhir: '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · bias & entry diperiksa ulang otomatis setiap 60 detik.');
+ set('ownerEntryTime','Analisis terakhir: '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · pemindaian otomatis setiap 60 detik.');
  const compact=document.getElementById('smcCompactBias');if(compact){compact.textContent=direction;compact.className='block mt-1 text-sm '+tone;}
  const host=document.getElementById('ownerAutoBiasRows');
  if(host)host.innerHTML=rows.map(x=>{const t=String(x.trend||'WAIT').toUpperCase(),c=t==='BULLISH'?'text-emerald-300':t==='BEARISH'?'text-rose-300':'text-amber-200',zone=z=>z&&Number.isFinite(+z.low)&&Number.isFinite(+z.high)?formatPrice(z.low)+' – '+formatPrice(z.high):'Belum terpetakan';return '<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+safeText(x.timeframe||'')+'</b><b class="text-xs '+c+'">'+t+'</b></div><p class="muted text-[10px] mt-1">'+safeText(x.structure||x.status||'Struktur belum terbaca')+'</p><p class="text-[10px] text-cyan-200 mt-2">DEMAND: '+zone(x.demand)+'</p><p class="text-[10px] text-orange-200">SUPPLY: '+zone(x.supply)+'</p><p class="text-[10px] text-emerald-200">BUY zone: '+zone(x.buy_zone)+'</p><p class="text-[10px] text-rose-200">SELL zone: '+zone(x.sell_zone)+'</p><p class="text-[10px] text-violet-200">FVG: '+safeText((x.fvg||[]).map(g=>g.type).join(', ')||'Belum valid')+'</p></div>';}).join('');
  const setPlan=(id,v)=>set(id,v);
+ const allTfHost=document.getElementById('ownerEntryAllTf');
+ if(allTfHost){
+  const tfOrder=['M1','M5','M15','M30','H1','H4','D1','W1'];
+  const cards=tfOrder.map(tf=>{
+   const x=rows.find(r=>r.timeframe===tf),trend=String(x?.trend||'WAIT').toUpperCase();
+   if(!x||x.status!=='ok')return '<div class="rounded-lg border border-slate-800 bg-slate-950/80 p-3"><div class="flex justify-between"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT</b></div><p class="muted text-[10px] mt-2">'+safeText(x?.status||'Feed belum tersedia')+'</p><p class="muted text-[10px]">Zona entry belum dapat divalidasi.</p></div>';
+   const side=trend==='BULLISH'?'BUY':trend==='BEARISH'?'SELL':'WAIT';
+   const zone=side==='BUY'?x.buy_zone:side==='SELL'?x.sell_zone:null;
+   const candles=Array.isArray(x.chart_candles)?x.chart_candles:[];
+   const tr=candles.slice(-15).map(b=>Math.max(+b.high-+b.low,Math.abs(+b.high-(+b.close)),Math.abs(+b.low-(+b.close)))).filter(Number.isFinite);
+   const a=tr.length?tr.reduce((p,q)=>p+q,0)/tr.length:0;
+   if(side==='WAIT'||!zone||!Number.isFinite(+zone.low)||!Number.isFinite(+zone.high)||a<=0)return '<div class="rounded-lg border border-slate-800 bg-slate-950/80 p-3"><div class="flex justify-between"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT</b></div><p class="muted text-[10px] mt-2">'+safeText(x.structure||'Arah belum konklusif')+'</p><p class="muted text-[10px]">Zona/ATR belum valid · jangan entry.</p></div>';
+   const lo=Math.min(+zone.low,+zone.high),hi=Math.max(+zone.low,+zone.high),mid=(lo+hi)/2,sl=side==='BUY'?lo-a*.25:hi+a*.25,risk=Math.abs(mid-sl),tp1=side==='BUY'?mid+risk*1.5:mid-risk*1.5,tp2=side==='BUY'?mid+risk*2:mid-risk*2,spot=Number(x.last_price),inside=Number.isFinite(spot)&&spot>=lo&&spot<=hi;
+   notifyOwnerSMCEntry(data,symbol,tf,side,{low:lo,high:hi},spot,inside);
+   const color=side==='BUY'?'text-emerald-300':'text-rose-300';
+   return '<div class="rounded-lg border border-slate-700 bg-slate-950/80 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs '+color+'">'+side+(inside?' · ZONA TERSENTUH':' · PANTAU')+'</b></div><p class="text-[10px] mt-2">ENTRY: <b>'+formatPrice(lo)+' – '+formatPrice(hi)+'</b></p><p class="text-[10px] text-rose-200">SL: '+formatPrice(sl)+'</p><p class="text-[10px] text-emerald-200">TP1: '+formatPrice(tp1)+' · TP2: '+formatPrice(tp2)+'</p><p class="muted text-[9px] mt-1">'+(inside?'Harga candle terakhir berada di zona. Konfirmasi sebelum eksekusi.':'Menunggu harga masuk zona dan konfirmasi candle.')+'</p></div>';
+  });
+  allTfHost.innerHTML=cards.join('');
+ }
  const entryZone=direction==='BUY'?selected?.buy_zone:direction==='SELL'?selected?.sell_zone:null;
  const bars=Array.isArray(selected?.chart_candles)?selected.chart_candles:[];
  const ranges=bars.slice(-15).map(b=>Math.max(+b.high-+b.low,Math.abs(+b.high-(+b.close)),Math.abs(+b.low-(+b.close)))).filter(Number.isFinite);
