@@ -26,3 +26,12 @@
 - Broker/profile checks use terminal company/server text plus the selected profile; MT5 cannot independently prove the Standard Cent / Standard subtype.
 - This build does NOT execute, modify, or close trades. Semi-Auto approval and Auto execution remain disabled.
 - Before execution is enabled, harden pairing atomicity, signal claiming/idempotency, entitlement schema verification, risk limits, daily loss lockout, stale-signal checks, emergency stop, and demo execution tests.
+
+
+## REAL connector 1.3 — broker candle feed
+- The REAL monitor connector now uploads the last 120 **closed** OHLC candles for M1, M5, M15, M30, H1, H4, D1, and W1 on the chart symbol, every 60 seconds.
+- The attached chart symbol is used first. Attach a separate terminal instance/chart for each symbol you want to stream (for example XAUUSD, EURUSD, BTCUSD); each symbol requires its own pairing device.
+- The bridge validates the paired device and writes candles to the private `mt5_market_ohlc_bars` table using the service role. The table has RLS enabled and no anon/authenticated grants.
+- Market Engine uses fresh MT5 candles first, then falls back to BiQuote per timeframe if MT5 candle history is missing or stale.
+- In MetaTrader 5 desktop, compile `RitelAI_Connector_REAL_Quote_Monitor_v1.3.mq5`, allow WebRequest for the Supabase project URL, pair the REAL account, and keep the terminal running.
+- This remains monitor-only. It does not place, modify, or close trades. The EA source has not been compiled in MetaEditor in this environment; compile it in MT5 desktop before use.
