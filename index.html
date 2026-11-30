@@ -751,6 +751,7 @@ table{border-color:var(--rv-border)}
   <div class="min-w-0"><b class="text-xs text-amber-200">PROMO RITELAI</b><p class="muted text-[11px] mt-1">Paket PRO dan ELITE tersedia. Lihat detail harga dan benefit sebelum berlangganan.</p></div>
   <button type="button" class="btn border border-amber-600/50 text-amber-100" onclick="openModal('plansModal')">Lihat paket</button>
  </section>
+ <section id="smcAccessLock" class="rounded-xl border border-amber-700/50 bg-amber-950/20 p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-3"><div><b class="text-sm text-amber-100">SMART MONEY CONCEPTS · KHUSUS PRO & ELITE</b><p class="muted text-xs mt-1">Fitur SMC multi-timeframe, BUY/SELL, Order Block, FVG, Demand/Supply, dan rencana entry otomatis terkunci untuk paket Gratis dan Starter.</p></div><button type="button" class="btn primary" onclick="openModal('plansModal')">Lihat Paket Pro & Elite</button></div></section>
  <section class="mb-3 rounded-2xl border border-cyan-800/35 bg-gradient-to-r from-[#102b43] to-[#101b39] p-3 md:p-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
    <div class="min-w-0"><span class="text-[9px] tracking-widest font-bold text-cyan-300">MARKET WORKSPACE</span><h1 class="text-lg md:text-xl font-extrabold mt-1">RitelAI Chart Vision</h1><p class="muted text-[11px] mt-1">Bias otomatis, SMC, market live, dan kalender ekonomi.</p></div>
@@ -836,7 +837,6 @@ table{border-color:var(--rv-border)}
  <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
  <details id="smcDetails">
   <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3"><div><span class="pill">PRO & ELITE</span><h2 class="font-bold text-base mt-2">Smart Money Concepts</h2><p class="muted text-xs mt-1">Fitur SMC multi-timeframe untuk pelanggan Pro dan Elite aktif.</p></div><span class="btn text-xs">Lihat detail SMC <i class="fa-solid fa-chevron-down ml-1"></i></span></summary>
-  <div id="smcAccessLock" class="rounded-xl border border-amber-700/50 bg-amber-950/20 p-4 mt-4"><b class="text-sm text-amber-100">SMC terkunci · khusus Pro & Elite</b><p class="muted text-xs mt-2">Upgrade ke paket Pro atau Elite aktif untuk membuka analisis Smart Money Concepts, BUY/SELL, Order Block, FVG, Demand/Supply, dan zona entry multi-timeframe.</p><button type="button" class="btn primary mt-3" onclick="openModal('plansModal')">Lihat Paket Pro & Elite</button></div>
   <div id="smcDetailsContent" class="pt-4 hidden">
  <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><span class="pill text-emerald-200">AUTO · 60 DETIK</span></div>
  <div class="grid sm:grid-cols-3 gap-2 mt-4">
@@ -2871,7 +2871,7 @@ async function refreshSMCAccess(force=false){
   smcPlanAccess=allowed;
   const lock=document.getElementById('smcAccessLock'),content=document.getElementById('smcDetailsContent'),status=document.getElementById('smcStatus');
   if(content)content.classList.toggle('hidden',!allowed);
-  if(lock){lock.classList.toggle('hidden',allowed);if(!allowed)lock.innerHTML='<b class="text-sm text-amber-100">SMC terkunci · khusus Pro & Elite</b><p class="muted text-xs mt-2">'+message+' Upgrade untuk membuka analisis multi-timeframe, BUY/SELL, Order Block, FVG, Demand/Supply, dan zona entry.</p><button type="button" class="btn primary mt-3" onclick="openModal(\'plansModal\')">Lihat Paket Pro & Elite</button>';}
+  if(lock){lock.classList.toggle('hidden',allowed);if(!allowed)lock.querySelector('p').textContent=message+' Upgrade untuk membuka analisis multi-timeframe, BUY/SELL, Order Block, FVG, Demand/Supply, dan zona entry.';}
   if(!allowed&&status)status.textContent=message;
   return allowed;
  })();
