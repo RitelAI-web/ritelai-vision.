@@ -747,26 +747,26 @@ table{border-color:var(--rv-border)}
  </div>
 </header>
 <main class="max-w-7xl mx-auto p-4 md:p-6">
- <section id="launchPromoBanner" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-700/40 bg-amber-950/20 px-4 py-3">
+ <section id="launchPromoBanner" class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-700/30 bg-amber-950/15 px-3 py-2">
   <div class="min-w-0"><b class="text-xs text-amber-200">PROMO RITELAI</b><p class="muted text-[11px] mt-1">Paket PRO dan ELITE tersedia. Lihat detail harga dan benefit sebelum berlangganan.</p></div>
   <button type="button" class="btn border border-amber-600/50 text-amber-100" onclick="openModal('plansModal')">Lihat paket</button>
  </section>
- <section class="mb-4 rounded-2xl border border-cyan-800/40 bg-gradient-to-r from-[#102b43] to-[#101b39] p-4 md:p-5">
+ <section class="mb-3 rounded-2xl border border-cyan-800/35 bg-gradient-to-r from-[#102b43] to-[#101b39] p-3 md:p-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
-   <div class="min-w-0"><span class="text-[10px] tracking-widest font-bold text-cyan-300">AI-ASSISTED MARKET WORKSPACE</span><h1 class="text-xl md:text-2xl font-extrabold mt-1">RitelAI Chart Vision</h1><p class="muted text-xs mt-1">Analisis market, SMC otomatis, berita ekonomi, dan jurnal trading dalam satu tempat.</p></div>
-   <div class="flex flex-wrap gap-2"><button class="btn primary" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))">Buka Analisis</button><button class="btn border border-cyan-700/70 text-cyan-100" onclick="showTab('guide',document.querySelector('[data-tab=guide]'))">Akademi</button></div>
+   <div class="min-w-0"><span class="text-[9px] tracking-widest font-bold text-cyan-300">MARKET WORKSPACE</span><h1 class="text-lg md:text-xl font-extrabold mt-1">RitelAI Chart Vision</h1><p class="muted text-[11px] mt-1">Bias otomatis, SMC, market live, dan kalender ekonomi.</p></div>
+   <div class="flex flex-wrap gap-2"><button class="btn primary" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))">Buka Analisis</button></div>
   </div>
  </section>
- <section id="workspaceLauncher" class="glass rounded-2xl p-4 md:p-5 mb-5 border border-cyan-900/40">
-  <div class="mb-3"><div class="text-[10px] tracking-widest font-bold text-cyan-300">WORKSPACE</div><h2 class="font-bold text-base mt-1">Pilih fitur</h2></div>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+ <section id="workspaceLauncher" class="glass rounded-xl p-3 mb-3 border border-cyan-900/30">
+  <div class="flex items-center justify-between gap-2 mb-2"><h2 class="font-bold text-xs">Akses cepat</h2><span class="muted text-[9px]">Pilih fitur</span></div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
    <button type="button" class="rounded-xl border border-cyan-700/50 bg-cyan-950/25 p-3 text-left hover:border-cyan-400" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))"><i class="fa-solid fa-chart-line text-cyan-300"></i><b class="block text-xs mt-2">Analisis AI & SMC</b><span class="muted text-[10px]">Bias dan struktur otomatis</span></button>
    <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick text-emerald-300"></i><b class="block text-xs mt-2">Market Live</b><span class="muted text-[10px]">Chart dan harga pasar</span></button>
    <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('news')"><i class="fa-regular fa-calendar text-amber-300"></i><b class="block text-xs mt-2">News & Kalender</b><span class="muted text-[10px]">Agenda ekonomi</span></button>
    <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('guide')"><i class="fa-solid fa-graduation-cap text-violet-300"></i><b class="block text-xs mt-2">Akademi</b><span class="muted text-[10px]">Belajar trading</span></button>
   </div>
  </section>
- <div class="flex items-center justify-between gap-3 mb-2"><div class="text-[10px] muted font-bold tracking-widest">NAVIGASI WORKSPACE</div><button id="navMenuToggle" type="button" class="btn secondary border border-cyan-800/60 bg-slate-900/80" aria-expanded="false" aria-controls="mainNavMenu" onclick="toggleMainNav()"><i class="fa-solid fa-bars mr-2"></i><span id="navMenuToggleText">Buka menu</span></button></div>
+ <div class="flex justify-end mb-2"><button id="navMenuToggle" type="button" class="btn secondary border border-cyan-800/60 bg-slate-900/80" aria-expanded="false" aria-controls="mainNavMenu" onclick="toggleMainNav()"><i class="fa-solid fa-ellipsis mr-2"></i><span id="navMenuToggleText">Fitur lainnya</span></button></div>
  <div id="mainNavMenu" class="nav-menu glass rounded-2xl p-3 mb-5 hidden">
   <div class="nav-group-label">TRADING & MARKET</div>
   <button class="navbtn active" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-chart-line"></i><span>Analisis AI</span></button>
@@ -811,7 +811,7 @@ table{border-color:var(--rv-border)}
  <details id="smcDetails">
   <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3"><div><span class="pill">AUTO · 7 TIMEFRAME</span><h2 class="font-bold text-base mt-2">Smart Money Concepts</h2><p class="muted text-xs mt-1">Bias dan struktur market diperbarui otomatis. Buka untuk melihat chart, FVG, sweep, dan zona BUY/SELL.</p></div><span class="btn text-xs">Lihat detail SMC <i class="fa-solid fa-chevron-down ml-1"></i></span></summary>
   <div id="smcDetailsContent" class="pt-4">
- <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><button id="smcRunBtn" class="btn primary" type="button" onclick="runSMCWorkbench()"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe</button></div>
+ <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><span class="pill text-emerald-200">AUTO · 60 DETIK</span></div>
  <div class="grid sm:grid-cols-3 gap-2 mt-4">
   <div><label class="text-[10px] muted block mb-1">Instrumen</label><select id="smcSymbol" class="field" onchange="syncSMCSymbol();scheduleSMCAutoRefresh(true)"><option>XAUUSD</option><option>BTCUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>US30</option><option>ETHUSD</option><option>SOLUSD</option></select></div>
   <div><label class="text-[10px] muted block mb-1">Timeframe utama</label><select id="smcTimeframe" class="field" onchange="scheduleSMCAutoRefresh(true)"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
