@@ -1328,12 +1328,6 @@ table{border-color:var(--rv-border)}
  <section id="tab-admin" class="panel">
   <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">AREA TERBATAS</div><h2 class="text-xl font-extrabold">Dashboard Super Admin</h2><p class="muted text-xs mt-1">Data dibaca dari Supabase sesuai kebijakan akses akun.</p></div><button class="btn primary" onclick="loadAdminData()"><i class="fa-solid fa-rotate mr-1"></i>Muat ulang</button></div>
   <div id="adminNotice" class="rounded-xl border border-amber-800/60 bg-amber-950/20 text-amber-200 p-3 text-xs mb-4">Memeriksa hak akses...</div>
-  <section id="ownerBiasSettingsCard" class="hidden glass rounded-2xl p-4 mb-4 border border-amber-700/50">
-   <div class="flex flex-wrap justify-between items-center gap-2"><div><div class="text-[10px] tracking-widest text-amber-300 font-bold">OWNER ONLY · AUTO MARKET BIAS</div><h3 class="font-bold text-base mt-1">Bias Harga Otomatis</h3><p class="muted text-[11px] mt-1">Bias dihitung otomatis dari candle market multi-timeframe, tanpa perlu scan atau upload chart.</p></div><span class="pill">AUTO MARKET</span></div>
-   <div class="rounded-xl border border-cyan-800/50 bg-slate-950/60 p-3 mt-4 text-xs"><b class="text-cyan-200">Bias market otomatis</b><p id="ownerBiasLive" class="muted mt-1">Menunggu data candle market. Bias akan mengikuti instrumen aktif dan diperbarui otomatis.</p></div>
-   <p id="ownerBiasStatus" class="muted text-xs mt-3" role="status">Mode bias otomatis siap digunakan.</p><div id="ownerBiasRows" class="muted text-xs mt-2">Bias manual dinonaktifkan. Setiap hasil analisis menggunakan kondisi chart terbaru yang berhasil dibaca.</div>
-   <p class="muted text-[10px] mt-3">Jika data candle tidak tersedia, timeframe bertentangan, atau bukti belum cukup, sistem dapat memberi NEUTRAL/WAIT. Bias bukan jaminan profit.</p>
-  </section>
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"><div class="glass rounded-xl p-4"><div class="muted text-[10px]">PROFIL</div><b id="admUsers" class="text-xl">—</b></div><div class="glass rounded-xl p-4"><div class="muted text-[10px]">PAKET AKTIF</div><b id="admPlans" class="text-xl">—</b></div><div class="glass rounded-xl p-4"><div class="muted text-[10px]">BUKTI MENUNGGU</div><b id="admPending" class="text-xl">—</b></div><div class="glass rounded-xl p-4"><div class="muted text-[10px]">LANGGANAN AKTIF</div><b id="admSubs" class="text-xl">—</b></div></div>
 <div class="glass rounded-2xl p-4 mt-4"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><div><h3 class="font-bold text-sm">Monitoring perangkat MT5</h3><p class="muted text-[10px] mt-1">Status koneksi terminal Demo/Real berdasarkan heartbeat terakhir.</p></div><button class="btn border border-cyan-700 text-cyan-200" onclick="loadAdminMT5Devices()"><i class="fa-solid fa-rotate mr-1"></i>Refresh perangkat</button></div><div class="grid grid-cols-3 gap-2 mb-3"><div class="bg-slate-950/60 rounded-lg p-3"><div class="muted text-[10px]">ONLINE</div><b id="admMT5Online" class="text-xl text-emerald-300">—</b></div><div class="bg-slate-950/60 rounded-lg p-3"><div class="muted text-[10px]">OFFLINE</div><b id="admMT5Offline" class="text-xl text-amber-300">—</b></div><div class="bg-slate-950/60 rounded-lg p-3"><div class="muted text-[10px]">TOTAL</div><b id="admMT5Total" class="text-xl">—</b></div></div><div id="adminMT5Devices" class="space-y-2"><p class="muted text-xs">Memuat perangkat MT5...</p></div><p class="muted text-[10px] mt-3">Online = heartbeat diterima dalam 90 detik terakhir. Panel ini hanya memantau; tidak mengirim order.</p></div>
   <div class="glass rounded-2xl p-4 mt-4"><div class="flex justify-between items-center gap-2 mb-3"><div><h3 class="font-bold text-sm">Monitoring upload & analisis customer</h3><p class="muted text-[10px] mt-1">Rekap 30 hari terakhir.</p></div><button class="btn border border-cyan-700 text-cyan-200" onclick="loadAdminUsage()">Refresh</button></div><div class="grid grid-cols-3 gap-2 mb-3 text-center"><div class="bg-slate-950/60 rounded-lg p-3"><b id="admUploadTotal" class="text-xl">—</b><div class="muted text-[9px]">Upload</div></div><div class="bg-slate-950/60 rounded-lg p-3"><b id="admAnalysisSuccess" class="text-xl text-emerald-300">—</b><div class="muted text-[9px]">Berhasil</div></div><div class="bg-slate-950/60 rounded-lg p-3"><b id="admAnalysisFailed" class="text-xl text-rose-300">—</b><div class="muted text-[9px]">Gagal</div></div></div><div id="adminUsageRows" class="space-y-2"><p class="muted text-xs">Memuat aktivitas customer...</p></div></div>
@@ -1849,7 +1843,7 @@ async function loadOwnerBiasSettings(){
  if(host)host.textContent='Tidak ada bias manual tersimpan atau diperlukan. Gunakan dropdown Instrumen dan Timeframe di halaman Analisis.';
 }
 async function loadAdminData(){
- try{await adminCheck();await loadOwnerBiasSettings();document.getElementById('adminNotice').textContent='Akses terverifikasi sebagai '+currentRole+'. Data diambil langsung dari Supabase.';
+ try{await adminCheck();document.getElementById('adminNotice').textContent='Akses terverifikasi sebagai '+currentRole+'. Data diambil langsung dari Supabase.';
  const [u,p,pay,sub,ann]=await Promise.all([
   supabaseClient.from('profiles').select('id,username,display_name,role,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(100),
   supabaseClient.from('plans').select('id,code,name,price_idr,duration_days,analysis_quota,is_active').order('price_idr'),
@@ -2284,7 +2278,7 @@ function renderAnalysisResult(r,imageUrl){
  summarySet('summaryIndicators','RSI '+displayValue(r.rsi_detail??r.rsi)+' · MACD '+displayValue(r.macd_detail??r.macd));
  summarySet('summaryVolatility','Volume '+displayValue(r.volume_detail??r.volume)+' · Volatilitas '+displayValue(r.volatility_detail??r.volatility));
  const resultPill=box.parentElement?.querySelector('.flex.justify-between.items-center.mb-4 .pill');
- if(resultPill)resultPill.textContent='Analisis selesai · '+(r.entry_readiness||'WAIT_CONFIRMATION');
+ if(resultPill){const readiness=String(r.entry_readiness||'WAIT_CONFIRMATION').toUpperCase();const statusLabel=readiness==='READY'?'Setup siap ditinjau':readiness.includes('WAIT')||readiness.includes('CONFIRM')?'Menunggu konfirmasi':'Hasil analisis tersedia';resultPill.textContent='Selesai · '+statusLabel;}
  if(typeof updateAutoRiskCard==='function')updateAutoRiskCard();
 }
 
@@ -2358,10 +2352,10 @@ async function requestAnalysis(){
   const sellReady=String(orders.sell_limit?.status||'').toUpperCase()==='VALID_SETUP';
   if(readiness==='READY'&&(buyReady||sellReady)){
    const side=buyReady?'BUY':'SELL';
-   toast('SETUP '+side+' SIAP DIVERIFIKASI — cek harga live, zona entry, SL dan TP di broker sebelum masuk.');
+   toast('Analisis selesai · Setup '+side+' siap ditinjau. Periksa harga live, zona entry, SL, dan TP sebelum mengambil posisi.');
    if('Notification' in window&&Notification.permission==='granted')new Notification('RitelAI · Setup entry siap diverifikasi',{body:side+' · '+instrument+' · '+timeframe+'. Periksa harga live dan risiko sebelum entry.'});
   }else{
-   toast('Analisis selesai. Belum ada entry valid; ikuti status WAIT/konfirmasi pada hasil.');
+   toast('Upload dan analisis selesai. Belum ada setup entry yang valid; tunggu konfirmasi pada hasil analisis.');
   }
   await Promise.allSettled([refreshAnalysisQuota(),loadAnalysisHistory(),refreshUploadStats()]);
  }catch(e){
