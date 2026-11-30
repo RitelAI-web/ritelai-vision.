@@ -3,7 +3,7 @@
 //| Pairs a REAL account and sends heartbeat/status. NO order code.  |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.2"
+#property version   "1.3"
 #property description "RitelAI REAL monitor-only connector. Never places or modifies orders."
 
 enum RITELAI_REAL_PROFILE { REAL_CENT=0, REAL_STANDARD=1, REAL_ZERO=2, REAL_PRO=3, REAL_RAW=4, REAL_ECN=5, REAL_OTHER=6 };
@@ -12,7 +12,7 @@ input string InpPairingCode="";
 input string InpBroker="VERSUS_TRADE";
 input RITELAI_REAL_PROFILE InpAccountProfile=REAL_STANDARD;
 input string InpPreferredSymbol="XAUUSD.s";
-input int InpPollSeconds=10;
+input int InpPollSeconds=60;
 
 string g_profile="",g_symbol="",g_token="",g_status="Starting";
 string Esc(string s){StringReplace(s,"\\","\\\\");StringReplace(s,"\"","\\\"");StringReplace(s,"\r","\\r");StringReplace(s,"\n","\\n");return s;}
@@ -60,6 +60,35 @@ bool Pair(){
  if(!SaveToken(t)){g_status="Token diterima tetapi gagal disimpan lokal.";return false;}
  g_token=t;g_status="REAL paired; monitor-only token saved.";return true;
 }
+
+string IsoBarTime(datetime t){
+ string v=TimeToString(t,TIME_DATE|TIME_SECONDS);
+ StringReplace(v,".","-"); StringReplace(v," ","T"); return v;
+}
+string BuildTfBars(ENUM_TIMEFRAMES tf,string label){
+ string out="["+S("timeframe",label)+",\"bars\":[";
+ int total=Bars(g_symbol,tf),count=MathMin(120,total-1);
+ if(count<0)count=0;
+ for(int shift=count;shift>=1;shift--){
+  datetime bt=iTime(g_symbol,tf,shift); if(bt<=0)continue;
+  if(StringSubstr(out,StringLen(out)-1,1)!="[")out+=",";
+  out+="{"+S("open_time",IsoBarTime(bt))+","+N("open",iOpen(g_symbol,tf,shift))+","+N("high",iHigh(g_symbol,tf,shift))+","+N("low",iLow(g_symbol,tf,shift))+","+N("close",iClose(g_symbol,tf,shift))+","+I("tick_volume",(long)iVolume(g_symbol,tf,shift))+"}";
+ }
+ return out+"]}";
+}
+void SendCandles(){
+ string payload="{"+S("action","candles")+","+S("device_token",g_token)+","+S("symbol",g_symbol)+",\"timeframes\":[";
+ ENUM_TIMEFRAMES tfs[8]={PERIOD_M1,PERIOD_M5,PERIOD_M15,PERIOD_M30,PERIOD_H1,PERIOD_H4,PERIOD_D1,PERIOD_W1};
+ string labels[8]={"M1","M5","M15","M30","H1","H4","D1","W1"};
+ for(int i=0;i<8;i++){
+  if(i>0)payload+=",";
+  payload+="{"+S("timeframe",labels[i])+",\"bars\":"+StringSubstr(BuildTfBars(tfs[i],labels[i]),StringFind(BuildTfBars(tfs[i],labels[i]),"\"bars\":")+7);
+ }
+ payload+="]}";
+ string r;int c;
+ if(Post(payload,r,c))g_status="REAL quote + broker OHLC feed OK; monitor-only.";
+ else g_status="Candle upload HTTP "+(string)c+": "+r;
+}
 void Heartbeat(){
  string body="{"+S("action","heartbeat")+","+S("device_token",g_token)+","+B("is_demo",false)+","+S("symbol",g_symbol)+","+I("digits",SymbolInfoInteger(g_symbol,SYMBOL_DIGITS))+","+N("contract_size",SymbolInfoDouble(g_symbol,SYMBOL_TRADE_CONTRACT_SIZE))+","+N("volume_min",SymbolInfoDouble(g_symbol,SYMBOL_VOLUME_MIN))+","+N("volume_max",SymbolInfoDouble(g_symbol,SYMBOL_VOLUME_MAX))+","+N("volume_step",SymbolInfoDouble(g_symbol,SYMBOL_VOLUME_STEP))+","+S("account_currency",AccountInfoString(ACCOUNT_CURRENCY))+","+N("leverage",(double)AccountInfoInteger(ACCOUNT_LEVERAGE))+","+N("bid",SymbolInfoDouble(g_symbol,SYMBOL_BID))+","+N("ask",SymbolInfoDouble(g_symbol,SYMBOL_ASK))+","+N("spread_points",(double)SymbolInfoInteger(g_symbol,SYMBOL_SPREAD))+","+S("tick_time",TickTime())+"}";
  string r;int c;if(Post(body,r,c))g_status="REAL quote heartbeat OK; monitor-only.";else g_status="Heartbeat HTTP "+(string)c+": "+r;
@@ -89,7 +118,7 @@ int OnInit(){
 }
 void OnTimer(){
  if(AccountInfoInteger(ACCOUNT_TRADE_MODE)!=ACCOUNT_TRADE_MODE_REAL){g_status="Account mode changed; stopped.";EventKillTimer();Panel();return;}
- if(g_token==""){Pair();}else{Heartbeat();Poll();}
+ if(g_token==""){Pair();}else{Heartbeat();SendCandles();Poll();}
  Panel();
 }
 void OnDeinit(const int reason){EventKillTimer();Comment("");}
