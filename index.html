@@ -720,6 +720,8 @@ table{border-color:var(--rv-border)}
 #tab-admin .glass,#tab-admin .grid,#tab-admin .rounded-xl{min-width:0;}
 #tab-admin{overflow-x:clip;}
 @media(max-width:640px){#tab-admin .glass{padding:12px;}#tab-admin .grid{column-gap:8px;row-gap:8px;}#learning-academy .rv-lesson-quiz{padding:12px;}}
+
+#smcDetails>summary::-webkit-details-marker{display:none}#smcDetails[open]>summary{padding-bottom:12px;border-bottom:1px solid rgba(100,116,139,.22)}#smcDetails>summary .btn{white-space:nowrap}#smcDetails[open]>summary .fa-chevron-down{transform:rotate(180deg)}#smcDetailsContent{min-width:0}#smcWorkbench{border-color:rgba(56,189,248,.16)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" defer></script>
 </head>
@@ -800,8 +802,10 @@ table{border-color:var(--rv-border)}
   </div>
  </section>
  <section id="tab-analyze" class="panel active">
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-2"><div><span class="pill">FITUR BARU</span><p class="text-xs muted mt-1">Analisis Smart Money Concepts dan konfirmasi 7 timeframe tersedia di bawah ini.</p></div><a href="#smcWorkbench" class="btn primary text-xs" onclick="document.getElementById('smcWorkbench')?.scrollIntoView({behavior:'smooth',block:'start'});return false;"><i class="fa-solid fa-chart-line mr-1"></i>Buka Analisa AI SMC</a></div>
-<div id="smcWorkbench" class="glass rounded-2xl p-4 md:p-5 mt-4">
+  <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
+ <details id="smcDetails">
+  <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3"><div><span class="pill">AUTO · 7 TIMEFRAME</span><h2 class="font-bold text-base mt-2">Smart Money Concepts</h2><p class="muted text-xs mt-1">Bias dan struktur market diperbarui otomatis. Buka untuk melihat chart, FVG, sweep, dan zona BUY/SELL.</p></div><span class="btn text-xs">Lihat detail SMC <i class="fa-solid fa-chevron-down ml-1"></i></span></summary>
+  <div id="smcDetailsContent" class="pt-4">
  <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><button id="smcRunBtn" class="btn primary" type="button" onclick="runSMCWorkbench()"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe</button></div>
  <div class="grid sm:grid-cols-3 gap-2 mt-4">
   <div><label class="text-[10px] muted block mb-1">Instrumen</label><select id="smcSymbol" class="field" onchange="syncSMCSymbol();scheduleSMCAutoRefresh(true)"><option>XAUUSD</option><option>BTCUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>US30</option><option>ETHUSD</option><option>SOLUSD</option></select></div>
@@ -831,10 +835,13 @@ table{border-color:var(--rv-border)}
  <div class="rounded-xl border border-cyan-900/50 bg-cyan-950/10 p-3 mt-3"><b class="text-xs">Panduan keputusan</b><p id="smcGuidance" class="text-xs muted mt-2">Tunggu data valid. Bias timeframe bukan sinyal entry otomatis; konfirmasi price action sebelum mengambil posisi.</p></div>
  <p id="smcDisclaimer" class="text-[10px] muted mt-3">Sumber: BiQuote OHLC referensi, bukan feed live broker. Cocokkan harga dengan MT5 sebelum eksekusi.</p>
 </div>
+  </div>
+ </details>
+</div>
 
   <div class="grid lg:grid-cols-5 gap-4">
    <div class="lg:col-span-2 glass rounded-2xl p-4 md:p-5">
-    <div class="flex items-center justify-between mb-4"><h2 class="font-bold text-sm">Input analisis</h2><span class="pill">Chart Vision</span></div>
+    <div class="flex items-center justify-between mb-4"><div><h2 class="font-bold text-sm">Analisis chart manual</h2><p class="muted text-[10px] mt-1">Opsional · bias market & SMC tetap berjalan otomatis tanpa upload.</p></div><span class="pill">OPSIONAL</span></div>
     <label class="text-[11px] muted block mb-1.5">Instrumen</label><select id="asset" class="field mb-3"><option>XAUUSD — Gold</option><option>BTCUSD — Bitcoin</option><option>EURUSD — Euro / US Dollar</option><option>GBPUSD — Pound / US Dollar</option><option>USDJPY — US Dollar / Yen</option><option>US30 — Dow Jones</option></select>
     <label class="text-[11px] muted block mb-1.5">Strategi trading</label><select id="strategyMode" class="field mb-3" onchange="applyStrategyMode()"><option value="SCALPING">Scalping · M1–M15</option><option value="INTRADAY" selected>Intraday · M15–H4</option><option value="SWING">Swing · H4–D1</option></select><p class="text-[10px] muted -mt-2 mb-3">Scalping fokus momentum cepat. Intraday mengutamakan tren sesi. Swing fokus struktur H4/D1 dan pergerakan beberapa hari.</p>
 <label class="text-[11px] muted block mb-1.5">Timeframe chart</label><select id="timeframe" class="field mb-3" onchange="validateStrategyTimeframe()"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select>
@@ -862,7 +869,7 @@ table{border-color:var(--rv-border)}
     <div class="flex justify-between items-center mb-4"><h2 class="font-bold text-sm">Hasil & rencana trading</h2><span class="pill">Menunggu data</span></div>
     <div id="analysisResult" class="signal rounded-xl p-5 md:p-7 text-center">
      <div class="w-12 h-12 mx-auto rounded-2xl bg-cyan-400/10 text-cyan-300 flex items-center justify-center text-xl mb-3"><i class="fa-solid fa-chart-simple"></i></div>
-     <h3 class="font-extrabold text-lg">Belum ada hasil analisis</h3><p class="muted text-xs mt-2 max-w-md mx-auto">Login, unggah chart, lalu tekan Siapkan analisis. Jika gambar tidak jelas, sistem akan memilih WAIT.</p>
+     <h3 class="font-extrabold text-lg">Analisis chart manual</h3><p class="muted text-xs mt-2 max-w-md mx-auto">Upload screenshot hanya jika ingin meminta pembacaan visual tambahan. Bias dan SMC otomatis tersedia terpisah.</p>
     </div>
     <div class="grid sm:grid-cols-2 gap-3 mt-4">
      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4"><div class="text-[11px] muted mb-2">Ringkasan level rencana</div><div class="flex justify-between text-xs py-1"><span class="muted">Entry</span><b id="summaryEntry">Menunggu analisis</b></div><div class="flex justify-between text-xs py-1"><span class="muted">Stop Loss</span><b id="summaryStopLoss">Menunggu analisis</b></div><div class="flex justify-between text-xs py-1"><span class="muted">Take Profit</span><b id="summaryTakeProfit">Menunggu analisis</b></div></div>
