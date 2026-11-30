@@ -802,7 +802,12 @@ table{border-color:var(--rv-border)}
   </div>
  </section>
  <section id="tab-analyze" class="panel active">
-  <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
+  <div class="grid grid-cols-3 gap-2 mt-3 mb-2">
+  <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><span class="muted text-[9px]">BIAS MARKET</span><b id="smcCompactBias" class="block mt-1 text-sm">Memuat…</b></div>
+  <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><span class="muted text-[9px]">HARGA TERBARU</span><b id="smcCompactPrice" class="block mt-1 text-sm">—</b></div>
+  <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><span class="muted text-[9px]">STATUS DATA</span><b id="smcCompactStatus" class="block mt-1 text-sm">Menunggu</b></div>
+ </div>
+ <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
  <details id="smcDetails">
   <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3"><div><span class="pill">AUTO · 7 TIMEFRAME</span><h2 class="font-bold text-base mt-2">Smart Money Concepts</h2><p class="muted text-xs mt-1">Bias dan struktur market diperbarui otomatis. Buka untuk melihat chart, FVG, sweep, dan zona BUY/SELL.</p></div><span class="btn text-xs">Lihat detail SMC <i class="fa-solid fa-chevron-down ml-1"></i></span></summary>
   <div id="smcDetailsContent" class="pt-4">
@@ -2822,6 +2827,10 @@ async function runSMCWorkbench(options={}){
   const rows=Array.isArray(data.timeframes)?data.timeframes:[];
   const valid=rows.filter(x=>x.status==='ok');
   document.getElementById('smcConsensus').textContent=data.consensus||'MIXED';
+  const compactBias=document.getElementById('smcCompactBias'),compactPrice=document.getElementById('smcCompactPrice'),compactStatus=document.getElementById('smcCompactStatus');
+  if(compactBias){compactBias.textContent=data.consensus||'NEUTRAL';compactBias.className='block mt-1 text-sm '+(data.consensus==='BULLISH'?'text-emerald-300':data.consensus==='BEARISH'?'text-rose-300':'text-amber-200');}
+  if(compactPrice)compactPrice.textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
+  if(compactStatus)compactStatus.textContent=valid.length+'/7 TF · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
   const ownerBias=document.getElementById('ownerBiasLive');if(ownerBias&&currentRole==='owner')ownerBias.textContent='Bias otomatis '+(data.consensus||'MIXED')+' · '+symbol+' · '+fmt(rows.find(x=>x.timeframe===timeframe)?.last_price)+' · diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID')+'. Bersumber dari candle market, bukan gambar upload.';
   document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   document.getElementById('smcReady').textContent=valid.length+' / 7';
