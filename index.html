@@ -2052,8 +2052,10 @@ async function signIn(){
   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
   if(error)throw error;
   await refreshAuth();
-  authMessage('Berhasil masuk sebagai '+(currentRole==='owner'?'Owner':currentRole==='admin'?'Admin':'Customer')+'.');
-  closeModal('accountModal');
+  authMessage('Berhasil masuk sebagai '+(currentRole==='owner'?'Owner':currentRole==='admin'?'Admin':'Customer')+'. Bagian Hubungkan Telegram tersedia di bawah informasi akun ini.');
+  // Keep account modal open after login so Telegram linking controls are visible.
+  document.getElementById('authSignedOut')?.classList.add('hidden');
+  document.getElementById('authSignedIn')?.classList.remove('hidden');
   if(currentRole==='owner'||currentRole==='admin'){toast('Login berhasil. Hak akses '+currentRole.toUpperCase()+' aktif.');}
  }catch(e){authMessage(e?.message||'Login gagal. Periksa email dan password.',true);}
  finally{buttons.forEach(b=>b.disabled=false);}
