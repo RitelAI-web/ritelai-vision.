@@ -821,7 +821,7 @@ table{border-color:var(--rv-border)}
     <div class="rounded-lg bg-slate-900 p-2"><span class="muted text-[9px]">TAKE PROFIT</span><b id="ownerEntryTP" class="block mt-1 text-xs text-emerald-300">—</b></div>
    </div>
    <p id="ownerEntryReason" class="muted text-[10px] mt-2">Rencana bersyarat dihitung dari zona timeframe utama, ATR, dan bias multi-timeframe. Tunggu konfirmasi sebelum entry.</p>
-   <p id="ownerEntryTime" class="muted text-[10px] mt-1">Waktu sinyal: menunggu analisis otomatis · WIB</p><div class="flex flex-wrap items-center gap-2 mt-3"><button id="ownerSMCNotifyBtn" type="button" class="btn border border-cyan-700/60 text-xs" onclick="enableOwnerSMCNotifications()"><i class="fa-solid fa-bell mr-1"></i>Aktifkan notifikasi SMC Owner</button><span id="ownerSMCNotifyStatus" class="muted text-[10px]">Alert zona entry · cek setiap pembaruan SMC 60 detik</span></div>
+   <p id="ownerEntryTime" class="muted text-[10px] mt-1">Waktu analisis: menunggu data otomatis · WIB</p><div class="grid grid-cols-2 gap-2 mt-2"><div class="rounded-lg border border-cyan-900/50 bg-slate-950/70 p-2"><span class="muted text-[9px]">HITUNG MUNDUR PEMERIKSAAN</span><b id="ownerEntryCountdown" class="block text-lg text-cyan-200 tabular-nums mt-1">01:00</b><span class="muted text-[9px]">Pembaruan bias otomatis</span></div><div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><span class="muted text-[9px]">JAM SEKARANG</span><b id="ownerEntryClock" class="block text-lg text-white tabular-nums mt-1">--:--:--</b><span class="muted text-[9px]">Waktu Indonesia Barat · WIB</span></div></div><div class="flex flex-wrap items-center gap-2 mt-3"><button id="ownerSMCNotifyBtn" type="button" class="btn border border-cyan-700/60 text-xs" onclick="enableOwnerSMCNotifications()"><i class="fa-solid fa-bell mr-1"></i>Aktifkan notifikasi SMC Owner</button><span id="ownerSMCNotifyStatus" class="muted text-[10px]">Alert zona entry · cek setiap pembaruan SMC 60 detik</span></div>
   </div><p id="ownerAutoBiasUpdated" class="muted text-[10px] mt-3">Bias dihitung otomatis dari candle market tertutup, terpisah dari upload chart.</p>
  </details>
  <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
@@ -2939,7 +2939,8 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  'WAIT: arah belum cukup kompak. BUY '+buyPct+'%, SELL '+sellPct+'%, netral '+waitPct+'%. Perlu minimal '+threshold+'% keselarasan satu arah.';
  set('ownerAutoBiasReason',reason);
  set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID')+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID')+'. Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
- set('ownerEntryTime','Waktu analisis: '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · refresh otomatis tiap 60 detik.');
+ window.ownerBiasNextRefreshAt=Date.now()+60000;
+ set('ownerEntryTime','Waktu analisis terakhir: '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · bias & entry diperiksa ulang otomatis setiap 60 detik.');
  const compact=document.getElementById('smcCompactBias');if(compact){compact.textContent=direction;compact.className='block mt-1 text-sm '+tone;}
  const host=document.getElementById('ownerAutoBiasRows');
  if(host)host.innerHTML=rows.map(x=>{const t=String(x.trend||'WAIT').toUpperCase(),c=t==='BULLISH'?'text-emerald-300':t==='BEARISH'?'text-rose-300':'text-amber-200',zone=z=>z&&Number.isFinite(+z.low)&&Number.isFinite(+z.high)?formatPrice(z.low)+' – '+formatPrice(z.high):'Belum terpetakan';return '<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+safeText(x.timeframe||'')+'</b><b class="text-xs '+c+'">'+t+'</b></div><p class="muted text-[10px] mt-1">'+safeText(x.structure||x.status||'Struktur belum terbaca')+'</p><p class="text-[10px] text-cyan-200 mt-2">DEMAND: '+zone(x.demand)+'</p><p class="text-[10px] text-orange-200">SUPPLY: '+zone(x.supply)+'</p><p class="text-[10px] text-emerald-200">BUY zone: '+zone(x.buy_zone)+'</p><p class="text-[10px] text-rose-200">SELL zone: '+zone(x.sell_zone)+'</p><p class="text-[10px] text-violet-200">FVG: '+safeText((x.fvg||[]).map(g=>g.type).join(', ')||'Belum valid')+'</p></div>';}).join('');
@@ -2968,8 +2969,17 @@ function scheduleSMCAutoRefresh(immediate=false){
  if(smcAutoTimer)clearTimeout(smcAutoTimer);
  smcAutoTimer=setTimeout(()=>runSMCWorkbench({auto:true}),immediate?250:1200);
 }
+function updateOwnerEntryClock(){
+ const now=Date.now(),clock=document.getElementById('ownerEntryClock'),countdown=document.getElementById('ownerEntryCountdown');
+ if(clock)clock.textContent=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(now));
+ if(countdown){const remaining=Math.max(0,Math.ceil(((window.ownerBiasNextRefreshAt||now+60000)-now)/1000));countdown.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');countdown.classList.toggle('text-amber-300',remaining<=10);countdown.classList.toggle('text-cyan-200',remaining>10);}
+}
 function startSMCAutoRefresh(){
  syncSMCSymbol();
+ window.ownerBiasNextRefreshAt=Date.now()+60000;
+ updateOwnerEntryClock();
+ if(window.ownerEntryClockInterval)clearInterval(window.ownerEntryClockInterval);
+ window.ownerEntryClockInterval=setInterval(updateOwnerEntryClock,1000);
  // Beri waktu autentikasi Supabase selesai dipulihkan sebelum analisis otomatis pertama.
  setTimeout(()=>runSMCWorkbench({auto:true}),4500);
  if(window.smcAutoInterval)clearInterval(window.smcAutoInterval);
