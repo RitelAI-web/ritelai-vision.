@@ -745,108 +745,14 @@ table{border-color:var(--rv-border)}
  </div>
 </header>
 <main class="max-w-7xl mx-auto p-4 md:p-6">
- <section id="launchPromoBanner" class="mb-5 relative overflow-hidden rounded-2xl border border-amber-400/40 bg-gradient-to-r from-[#10294a] via-[#211b3e] to-[#3b260d] p-4 md:p-5 shadow-lg shadow-amber-950/20">
-  <div class="relative flex flex-col gap-3">
-   <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-    <div><div class="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-[10px] font-extrabold tracking-wider text-amber-200"><i class="fa-solid fa-gift"></i> RITELAI CHART VISION</div><h2 class="text-xl md:text-2xl font-extrabold text-white mt-2">Belajar & analisis market dalam satu platform!</h2><p class="text-amber-100/80 text-xs md:text-sm mt-1">AI Chart Analysis · Market Live · News AI & Kalender Ekonomi · Akademi Trading · Riwayat Analisis</p></div>
-    <button type="button" class="btn shrink-0 bg-amber-300 text-slate-950 hover:bg-amber-200" onclick="openModal('plansModal')"><i class="fa-solid fa-tags mr-1"></i> Lihat paket</button>
-   </div>
-   <div class="grid md:grid-cols-2 gap-3">
-    <div class="rounded-xl border border-cyan-400/40 bg-slate-950/50 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-cyan-200">⭐ PRO · BELI 2 GRATIS 1</b><b class="text-white text-lg">Rp489.900</b></div><p class="text-[11px] text-slate-200 mt-1">90 hari · 300 analisis (100/30 hari) · Bonus 50 upload chart</p></div>
-    <div class="rounded-xl border border-amber-300/40 bg-slate-950/50 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-amber-200">👑 ELITE · BELI 1 GRATIS 1</b><b class="text-white text-lg">Rp599.000</b></div><p class="text-[11px] text-slate-200 mt-1">60 hari · 1.000 analisis (500/30 hari) · Bonus 100 upload chart</p></div>
-   </div>
-  </div>
+ <section id="launchPromoBanner" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-700/40 bg-amber-950/20 px-4 py-3">
+  <div class="min-w-0"><b class="text-xs text-amber-200">PROMO RITELAI</b><p class="muted text-[11px] mt-1">Paket PRO dan ELITE tersedia. Lihat detail harga dan benefit sebelum berlangganan.</p></div>
+  <button type="button" class="btn border border-amber-600/50 text-amber-100" onclick="openModal('plansModal')">Lihat paket</button>
  </section>
- 
- <section class="mb-6 relative overflow-hidden rounded-2xl border border-cyan-800/50 bg-gradient-to-br from-[#102b43] via-[#0b1b30] to-[#101b39] p-5 md:p-7">
-  <div aria-hidden="true" class="absolute -right-10 -top-12 h-52 w-52 rounded-full border border-cyan-300/10 pointer-events-none" style="pointer-events:none"></div><div aria-hidden="true" class="absolute right-8 top-7 h-32 w-32 rounded-full border border-blue-300/10 pointer-events-none" style="pointer-events:none"></div>
-  <div class="grid md:grid-cols-[1.3fr_.7fr] gap-5 items-center relative">
-   <div><span class="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[10px] font-bold tracking-wider text-cyan-200"><i class="fa-solid fa-sparkles"></i> AI-ASSISTED MARKET WORKSPACE</span>
-    <h2 class="text-2xl md:text-3xl font-extrabold leading-tight mt-3">Baca pasar lebih terstruktur.<br><span class="text-cyan-300">Rencanakan risiko dengan disiplin.</span></h2>
-    <p class="muted text-xs md:text-sm mt-3 max-w-xl leading-6">Satukan analisis chart, ringkasan teknikal, agenda ekonomi, dan jurnal hasil dalam satu workspace. Gunakan sebagai alat bantu keputusan—bukan jaminan profit.</p>
-    <div class="flex flex-wrap gap-2 mt-4"><button class="btn primary" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))"><i class="fa-solid fa-chart-line mr-1"></i>Mulai analisis</button><button class="btn border border-cyan-700/70 text-cyan-100" onclick="showTab('guide',document.querySelector('[data-tab=guide]'))"><i class="fa-solid fa-book-open mr-1"></i>Lihat panduan</button></div>
-   </div>
-   <div class="rv-live-stage rounded-2xl border border-cyan-700/30 p-4 md:p-5">
-    <div class="flex justify-between items-center gap-3 text-[10px] muted relative z-10">
-     <span class="flex items-center gap-2 tracking-[.16em] font-extrabold"><span class="rv-live-dot"></span> RITELAI MARKET RADAR</span>
-     <span class="rv-demo-chip">LIVE VISUAL · DEMO</span>
-    </div>
-    <div class="rv-stage-head flex items-end justify-between mt-4 relative z-10">
-     <div><div class="text-[9px] muted tracking-widest">MARKET MOMENTUM</div><div class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Read the <span class="text-cyan-300">Flow.</span></div></div>
-     <div class="rv-signal-orb"><span></span><span></span><span></span></div>
-    </div>
-    <div class="rv-chart-wrap mt-2 relative">
-     <div class="rv-chart-grid" aria-hidden="true"></div>
-     <svg viewBox="0 0 420 210" role="img" aria-label="Animasi ilustrasi candlestick dan aliran tren, bukan harga pasar live" class="rv-market-svg w-full">
-      <defs>
-       <linearGradient id="rvAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".27"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
-       <linearGradient id="rvLineFill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#67e8f9"/><stop offset="1" stop-color="#a5f3fc"/></linearGradient>
-       <filter id="rvLineGlow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-      <g class="rv-candle-set">
-       <g class="rv-wave-candle" data-wave-candle="0" fill="#0891b2" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 0;0 9;0 0;0 -9;0 0"/>
-        <path d="M35 84V156" fill="none" stroke-width="2"/>
-        <rect x="29" y="116" width="12" height="24" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="1" fill="#34d399" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 5;0 8;0 -5;0 -8;0 5"/>
-        <path d="M69 59V128" fill="none" stroke-width="2"/>
-        <rect x="63" y="91" width="12" height="21" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="2" fill="#0891b2" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 8;0 4;0 -8;0 -4;0 8"/>
-        <path d="M103 81V151" fill="none" stroke-width="2"/>
-        <rect x="97" y="113" width="12" height="22" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="3" fill="#34d399" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 9;0 -1;0 -9;0 1;0 9"/>
-        <path d="M137 54V126" fill="none" stroke-width="2"/>
-        <rect x="131" y="86" width="12" height="24" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="4" fill="#0891b2" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 7;0 -5;0 -7;0 5;0 7"/>
-        <path d="M171 73V146" fill="none" stroke-width="2"/>
-        <rect x="165" y="105" width="12" height="25" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="5" fill="#34d399" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 3;0 -8;0 -3;0 8;0 3"/>
-        <path d="M205 41V113" fill="none" stroke-width="2"/>
-        <rect x="199" y="73" width="12" height="24" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="6" fill="#0891b2" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 -1;0 -9;0 1;0 9;0 -1"/>
-        <path d="M239 59V130" fill="none" stroke-width="2"/>
-        <rect x="233" y="91" width="12" height="23" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="7" fill="#34d399" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 -6;0 -7;0 6;0 7;0 -6"/>
-        <path d="M273 32V103" fill="none" stroke-width="2"/>
-        <rect x="267" y="64" width="12" height="23" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="8" fill="#0891b2" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 -9;0 -3;0 9;0 3;0 -9"/>
-        <path d="M307 46V117" fill="none" stroke-width="2"/>
-        <rect x="301" y="78" width="12" height="23" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="9" fill="#34d399" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 -9;0 2;0 9;0 -2;0 -9"/>
-        <path d="M341 15V85" fill="none" stroke-width="2"/>
-        <rect x="335" y="47" width="12" height="22" rx="2" stroke="none"/>
-       </g>
-       <g class="rv-wave-candle" data-wave-candle="10" fill="#0891b2" stroke="#67e8f9" stroke-linecap="round"><animateTransform attributeName="transform" attributeType="XML" type="translate" dur="3.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="0 -6;0 6;0 6;0 -6;0 -6"/>
-        <path d="M375 7V75" fill="none" stroke-width="2"/>
-        <rect x="369" y="39" width="12" height="20" rx="2" stroke="none"/>
-       </g>
-      </g>
-      <path class="rv-chart-area" d="M18 154 C48 147 53 112 82 119 S118 141 143 101 S181 117 207 84 S245 105 274 65 S310 80 339 47 S374 42 402 17 L402 190 L18 190Z" fill="url(#rvAreaFill)"/>
-      <path class="rv-chart-line" d="M18 154 C48 147 53 112 82 119 S118 141 143 101 S181 117 207 84 S245 105 274 65 S310 80 339 47 S374 42 402 17" fill="none" stroke="url(#rvLineFill)" stroke-width="3.5" stroke-linecap="round" filter="url(#rvLineGlow)">
-       <animate attributeName="d" dur="5.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1;.42 0 .58 1" values="M18 154 C48 147 53 112 82 119 S118 141 143 101 S181 117 207 84 S245 105 274 65 S310 80 339 47 S374 42 402 17;M18 148 C48 136 53 126 82 128 S118 126 143 91 S181 125 207 93 S245 92 274 73 S310 65 339 55 S374 31 402 24;M18 157 C48 153 53 105 82 113 S118 147 143 108 S181 108 207 77 S245 116 274 58 S310 91 339 41 S374 49 402 13;M18 146 C48 143 53 119 82 123 S118 132 143 95 S181 122 207 89 S245 98 274 69 S310 72 339 50 S374 36 402 21;M18 154 C48 147 53 112 82 119 S118 141 143 101 S181 117 207 84 S245 105 274 65 S310 80 339 47 S374 42 402 17"/>
-      </path>
-      <path class="rv-candle-scan" d="M0 0V190" stroke="#a5f3fc" stroke-width="1.5" opacity=".0"/>
-      <circle class="rv-chart-point" cx="402" cy="17" r="5" fill="#a5f3fc"/>
-      <path d="M18 180H402" stroke="#27435b" stroke-width="1" stroke-dasharray="3 7"/>
-     </svg>
-     <div class="rv-floating-label rv-label-top"><span class="rv-mini-pulse"></span> TREND FLOW <b>ACTIVE</b></div>
-     <div class="rv-floating-label rv-label-bottom">AI WORKSPACE <b>01 / 03</b></div>
-    </div>
-    <div class="grid grid-cols-3 gap-2 mt-3 relative z-10">
-     <div class="rv-mini-tile"><i class="fa-solid fa-chart-line"></i><span>CHART</span><b>Analyze</b></div>
-     <div class="rv-mini-tile"><i class="fa-regular fa-calendar"></i><span>NEWS</span><b>Monitor</b></div>
-     <div class="rv-mini-tile"><i class="fa-solid fa-shield-halved"></i><span>RISK</span><b>Control</b></div>
-    </div>
-    <p class="text-[9px] muted mt-3 relative z-10">Visual animasi dekoratif · bukan data harga atau sinyal live</p>
-   </div>
+ <section class="mb-4 rounded-2xl border border-cyan-800/40 bg-gradient-to-r from-[#102b43] to-[#101b39] p-4 md:p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+   <div class="min-w-0"><span class="text-[10px] tracking-widest font-bold text-cyan-300">AI-ASSISTED MARKET WORKSPACE</span><h1 class="text-xl md:text-2xl font-extrabold mt-1">RitelAI Chart Vision</h1><p class="muted text-xs mt-1">Analisis market, SMC otomatis, berita ekonomi, dan jurnal trading dalam satu tempat.</p></div>
+   <div class="flex flex-wrap gap-2"><button class="btn primary" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))">Buka Analisis</button><button class="btn border border-cyan-700/70 text-cyan-100" onclick="showTab('guide',document.querySelector('[data-tab=guide]'))">Akademi</button></div>
   </div>
  </section>
  <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
@@ -855,17 +761,12 @@ table{border-color:var(--rv-border)}
   <div class="glass rounded-2xl p-4"><div class="muted text-[10px]">RIWAYAT ANALISIS</div><div id="historyCount" class="mt-2 font-bold text-sm">0 analisis</div><div class="text-[10px] muted mt-1">Riwayat akun akan dimuat setelah login</div></div>
  </div>
  <section id="workspaceLauncher" class="glass rounded-2xl p-4 md:p-5 mb-5 border border-cyan-900/40">
-  <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><div class="text-[10px] tracking-widest font-bold text-cyan-300">PUSAT FITUR</div><h2 class="font-bold text-base mt-1">Mulai dari kebutuhanmu</h2><p class="muted text-[11px] mt-1">Semua alat utama dikelompokkan agar lebih mudah ditemukan.</p></div><span class="pill">Workspace RitelAI</span></div>
+  <div class="mb-3"><div class="text-[10px] tracking-widest font-bold text-cyan-300">WORKSPACE</div><h2 class="font-bold text-base mt-1">Pilih fitur</h2></div>
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-   <button type="button" class="rounded-xl border border-cyan-700/50 bg-cyan-950/25 p-3 text-left hover:border-cyan-400" onclick="openWorkspaceSection('chartFile')"><i class="fa-solid fa-cloud-arrow-up text-cyan-300"></i><b class="block text-xs mt-2">Upload & Analisis</b><span class="muted text-[10px]">Scan chart dengan AI</span></button>
-   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick text-emerald-300"></i><b class="block text-xs mt-2">Market Live</b><span class="muted text-[10px]">Chart & harga pasar</span></button>
-   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('news')"><i class="fa-regular fa-calendar text-amber-300"></i><b class="block text-xs mt-2">News & Kalender</b><span class="muted text-[10px]">Agenda dan dampak berita</span></button>
-   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('guide')"><i class="fa-solid fa-graduation-cap text-violet-300"></i><b class="block text-xs mt-2">Akademi</b><span class="muted text-[10px]">Belajar trading bertahap</span></button>
-  </div>
-  <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-800">
-   <button type="button" class="btn border border-slate-700 text-slate-300" onclick="openWorkspaceTab('history')"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Riwayat</button>
-   <button type="button" class="btn border border-slate-700 text-slate-300" onclick="openWorkspaceTab('journal')"><i class="fa-solid fa-book mr-1"></i>Jurnal</button>
-   <button type="button" class="btn border border-slate-700 text-slate-300" onclick="openWorkspaceTab('mt5')"><i class="fa-solid fa-plug mr-1"></i>MT5</button>
+   <button type="button" class="rounded-xl border border-cyan-700/50 bg-cyan-950/25 p-3 text-left hover:border-cyan-400" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))"><i class="fa-solid fa-chart-line text-cyan-300"></i><b class="block text-xs mt-2">Analisis AI & SMC</b><span class="muted text-[10px]">Bias dan struktur otomatis</span></button>
+   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick text-emerald-300"></i><b class="block text-xs mt-2">Market Live</b><span class="muted text-[10px]">Chart dan harga pasar</span></button>
+   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('news')"><i class="fa-regular fa-calendar text-amber-300"></i><b class="block text-xs mt-2">News & Kalender</b><span class="muted text-[10px]">Agenda ekonomi</span></button>
+   <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('guide')"><i class="fa-solid fa-graduation-cap text-violet-300"></i><b class="block text-xs mt-2">Akademi</b><span class="muted text-[10px]">Belajar trading</span></button>
   </div>
  </section>
  <div class="flex items-center justify-between gap-3 mb-2"><div class="text-[10px] muted font-bold tracking-widest">NAVIGASI WORKSPACE</div><button id="navMenuToggle" type="button" class="btn secondary border border-cyan-800/60 bg-slate-900/80" aria-expanded="false" aria-controls="mainNavMenu" onclick="toggleMainNav()"><i class="fa-solid fa-bars mr-2"></i><span id="navMenuToggleText">Buka menu</span></button></div>
