@@ -14,7 +14,8 @@ input RITELAI_REAL_PROFILE InpAccountProfile=REAL_STANDARD;
 input string InpPreferredSymbol="XAUUSD.s";
 input int InpPollSeconds=10;
 
-string g_profile="",g_symbol="",g_token="",g_status="Starting";\ndatetime g_lastCandlePush=0;
+string g_profile="",g_symbol="",g_token="",g_status="Starting";
+datetime g_lastCandlePush=0;
 string Esc(string s){StringReplace(s,"\\","\\\\");StringReplace(s,"\"","\\\"");StringReplace(s,"\r","\\r");StringReplace(s,"\n","\\n");return s;}
 string S(string k,string v){return "\""+k+"\":\""+Esc(v)+"\"";}
 string N(string k,double v){return "\""+k+"\":"+DoubleToString(v,8);}
@@ -78,6 +79,7 @@ string BuildTfBars(ENUM_TIMEFRAMES tf,string label){
  return out+"]}";
 }
 void SendCandles(){
+ if(g_lastCandlePush>0 && TimeCurrent()-g_lastCandlePush<60)return;
  string payload="{"+S("action","candles")+","+S("device_token",g_token)+","+S("symbol",g_symbol)+",\"timeframes\":[";
  ENUM_TIMEFRAMES tfs[8]={PERIOD_M1,PERIOD_M5,PERIOD_M15,PERIOD_M30,PERIOD_H1,PERIOD_H4,PERIOD_D1,PERIOD_W1};
  string labels[8]={"M1","M5","M15","M30","H1","H4","D1","W1"};
