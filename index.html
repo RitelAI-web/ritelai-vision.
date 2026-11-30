@@ -2837,7 +2837,7 @@ async function runSMCWorkbench(options={}){
   const valid=rows.filter(x=>x.status==='ok');
   document.getElementById('smcConsensus').textContent=data.consensus||'MIXED';
   const compactBias=document.getElementById('smcCompactBias'),compactPrice=document.getElementById('smcCompactPrice'),compactStatus=document.getElementById('smcCompactStatus');
-  if(compactBias){compactBias.textContent=data.consensus||'NEUTRAL';compactBias.className='block mt-1 text-sm '+(data.consensus==='BULLISH'?'text-emerald-300':data.consensus==='BEARISH'?'text-rose-300':'text-amber-200');}
+  if(compactBias){const ownerView=String(currentRole).toLowerCase()==='owner',compactValue=ownerView?(data.consensus==='BULLISH'?'BUY':data.consensus==='BEARISH'?'SELL':'WAIT'):(data.consensus||'NEUTRAL');compactBias.textContent=compactValue;compactBias.className='block mt-1 text-sm '+(compactValue==='BUY'||compactValue==='BULLISH'?'text-emerald-300':compactValue==='SELL'||compactValue==='BEARISH'?'text-rose-300':'text-amber-200');}
   if(compactPrice)compactPrice.textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   if(compactStatus)compactStatus.textContent=valid.length+'/7 TF · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
   if(String(currentRole).toLowerCase()==='owner')updateOwnerAutoBias(data,symbol,timeframe,fmt);
@@ -2866,11 +2866,12 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok'),selected=valid.find(x=>x.timeframe===timeframe)||valid[0];
  const consensus=String(data?.consensus||'MIXED').toUpperCase(),direction=consensus==='BULLISH'?'BUY':consensus==='BEARISH'?'SELL':'WAIT';
  const tone=direction==='BUY'?'text-emerald-300':direction==='SELL'?'text-rose-300':'text-amber-200';
+ const safeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
  set('ownerAutoBiasDirection',direction);const dir=document.getElementById('ownerAutoBiasDirection');if(dir)dir.className='block text-base mt-1 '+tone;
  set('ownerAutoBiasPrice',selected?formatPrice(selected.last_price):'—');set('ownerAutoBiasSummary',symbol+' · '+consensus+' · '+valid.length+'/7 timeframe valid');
  set('ownerAutoBiasUpdated',selected?'Sumber: candle referensi BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID')+' · diperbarui '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID')+'. Terpisah dari upload chart.':'Data candle belum cukup/terlalu lama. Bias ditahan pada WAIT.');
- const host=document.getElementById('ownerAutoBiasRows');if(host)host.innerHTML=rows.map(x=>{const t=String(x.trend||'WAIT').toUpperCase(),c=t==='BULLISH'?'text-emerald-300':t==='BEARISH'?'text-rose-300':'text-amber-200',zone=z=>z?formatPrice(z.low)+' – '+formatPrice(z.high):'Belum terpetakan';return '<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+String(x.timeframe||'')+'</b><b class="text-xs '+c+'">'+t+'</b></div><p class="muted text-[10px] mt-1">'+String(x.structure||x.status||'Struktur belum terbaca')+'</p><p class="text-[10px] text-emerald-200 mt-2">BUY zone: '+zone(x.buy_zone)+'</p><p class="text-[10px] text-rose-200">SELL zone: '+zone(x.sell_zone)+'</p></div>';}).join('');
+ const host=document.getElementById('ownerAutoBiasRows');if(host)host.innerHTML=rows.map(x=>{const t=String(x.trend||'WAIT').toUpperCase(),c=t==='BULLISH'?'text-emerald-300':t==='BEARISH'?'text-rose-300':'text-amber-200',zone=z=>z?formatPrice(z.low)+' – '+formatPrice(z.high):'Belum terpetakan';return '<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+safeText(x.timeframe||'')+'</b><b class="text-xs '+c+'">'+t+'</b></div><p class="muted text-[10px] mt-1">'+safeText(x.structure||x.status||'Struktur belum terbaca')+'</p><p class="text-[10px] text-emerald-200 mt-2">BUY zone: '+zone(x.buy_zone)+'</p><p class="text-[10px] text-rose-200">SELL zone: '+zone(x.sell_zone)+'</p></div>';}).join('');
 }
 let smcAutoTimer=null,smcAutoBusy=false;
 function scheduleSMCAutoRefresh(immediate=false){
