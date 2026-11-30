@@ -1376,7 +1376,7 @@ table{border-color:var(--rv-border)}
 <div class="grid grid-cols-2 gap-2"><button id="authSignInBtn" type="button" class="btn primary">Masuk</button><button class="btn border border-slate-700" onclick="signUp()">Daftar</button></div>
 <button class="text-xs text-cyan-300 mt-3" onclick="resetPassword()">Lupa password?</button></div>
 <div id="authRecoveryPanel" class="hidden mt-4"><p class="text-sm font-semibold text-cyan-300">Buat password baru</p><p class="muted text-xs mt-1 mb-3">Masukkan password baru untuk akun RitelAI. Minimal 8 karakter.</p><label class="text-[11px] muted block mb-1" for="recoveryPassword">Password baru</label><input id="recoveryPassword" type="password" class="field mb-3" placeholder="Minimal 8 karakter" autocomplete="new-password"><label class="text-[11px] muted block mb-1" for="recoveryPasswordConfirm">Ulangi password baru</label><input id="recoveryPasswordConfirm" type="password" class="field mb-3" placeholder="Ulangi password baru" autocomplete="new-password"><div class="grid grid-cols-2 gap-2"><button type="button" class="btn primary" onclick="saveRecoveredPassword()">Simpan password</button><button type="button" class="btn border border-slate-700" onclick="cancelPasswordRecovery()">Batal</button></div></div>
-<div id="authSignedIn" class="hidden mt-4"><div class="text-xs muted">Akun aktif</div><div id="signedInEmail" class="font-bold mt-1 break-all"></div><div id="signedInRole" class="text-xs cyan mt-1">Customer</div><button class="btn border border-slate-700 w-full mt-4" onclick="signOut()">Keluar</button></div>
+<div id="authSignedIn" class="hidden mt-4"><div class="text-xs muted">Akun aktif</div><div id="signedInEmail" class="font-bold mt-1 break-all"></div><div id="signedInRole" class="text-xs cyan mt-1">Customer</div><div class="mt-4 rounded-xl border border-cyan-800/50 bg-slate-950/60 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">Hubungkan Telegram</b><span id="telegramLinkBadge" class="pill">Belum diperiksa</span></div><p class="muted text-[10px] mt-2">Hubungkan akun website ini ke @RitelAI_BOT. Jangan pernah memasukkan password website ke Telegram.</p><div id="telegramLinkedInfo" class="text-[11px] mt-2"></div><button id="telegramCreateCodeBtn" type="button" class="btn primary w-full mt-3" onclick="createTelegramLinkCode()">Buat kode penghubung</button><div id="telegramLinkCodeBox" class="hidden mt-3 rounded-lg border border-cyan-700/50 p-3 text-center"><div class="muted text-[9px]">KODE SEKALI PAKAI · BERLAKU 10 MENIT</div><b id="telegramLinkCode" class="block text-2xl tracking-[.25em] mt-1 text-cyan-200"></b><button type="button" class="btn border border-slate-700 mt-2" onclick="copyTelegramLinkCode()">Salin kode</button></div><p id="telegramLinkStatus" class="muted text-[10px] mt-2" role="status">Login dengan akun website, lalu buat kode untuk ditautkan ke bot.</p><a href="https://t.me/RitelAI_BOT" target="_blank" rel="noopener noreferrer" class="block text-center text-xs text-cyan-300 mt-3">Buka @RitelAI_BOT</a></div><button class="btn border border-slate-700 w-full mt-4" onclick="signOut()">Keluar</button></div>
 <div id="authMessage" class="text-xs muted mt-3" role="status"></div>
 </div></div>
 <div id="plansModal" class="hidden fixed inset-0 z-50 bg-black/70 p-4 items-center justify-center"><div class="glass rounded-2xl max-w-md w-full p-5"><div class="flex justify-between"><h3 class="font-bold">Paket & pembayaran</h3><button onclick="closeModal('plansModal')" class="muted"><i class="fa-solid fa-xmark"></i></button></div><p class="muted text-xs mt-3">Pilih paket terlebih dahulu. Harga dan kuota ditampilkan dari database RitelAI.</p>
@@ -2013,6 +2013,34 @@ async function refreshAuth(){
   return null;
  }
 }
+async function refreshTelegramLinkStatus(){
+ const badge=document.getElementById('telegramLinkBadge'),info=document.getElementById('telegramLinkedInfo');
+ if(!currentUser||!supabaseClient)return;
+ if(badge)badge.textContent='Memeriksa...';
+ try{
+  const {data,error}=await supabaseClient.from('telegram_accounts').select('telegram_username,linked_at,last_seen_at').eq('user_id',currentUser.id).maybeSingle();
+  if(error)throw error;
+  if(data){if(badge)badge.textContent='Terhubung';if(info)info.textContent='Telegram: '+(data.telegram_username?'@'+data.telegram_username:'akun terhubung')+' · sejak '+new Date(data.linked_at).toLocaleDateString('id-ID');}
+  else{if(badge)badge.textContent='Belum terhubung';if(info)info.textContent='Belum ada akun Telegram yang ditautkan.';}
+ }catch(e){if(badge)badge.textContent='Status tidak tersedia';if(info)info.textContent='Status koneksi belum dapat dibaca. Kode penghubung tetap dapat dibuat.';console.warn('telegram link status',e);}
+}
+async function createTelegramLinkCode(){
+ const button=document.getElementById('telegramCreateCodeBtn'),status=document.getElementById('telegramLinkStatus'),box=document.getElementById('telegramLinkCodeBox');
+ if(!supabaseClient){if(status)status.textContent='Koneksi akun belum siap. Muat ulang website.';return;}
+ const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+ if(sessionError||!session?.access_token){if(status)status.textContent='Sesi login tidak ditemukan. Silakan login ulang.';return;}
+ if(button){button.disabled=true;button.textContent='Membuat kode...';}
+ try{
+  const response=await fetch(SUPABASE_URL+'/functions/v1/telegram-bot',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action:'create_link_code'})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.code)throw new Error(result.error||'Gagal membuat kode penghubung.');
+  const codeEl=document.getElementById('telegramLinkCode');if(codeEl)codeEl.textContent=result.code;
+  if(box)box.classList.remove('hidden');
+  if(status)status.textContent='Buka @RitelAI_BOT lalu kirim: /link '+result.code+' · berlaku 10 menit.';
+ }catch(e){if(status)status.textContent=e.message||'Kode gagal dibuat. Coba lagi.';}
+ finally{if(button){button.disabled=false;button.textContent='Buat kode penghubung';}}
+}
+function copyTelegramLinkCode(){const code=document.getElementById('telegramLinkCode')?.textContent||'';if(!code)return;navigator.clipboard?.writeText(code).then(()=>toast('Kode Telegram disalin.')).catch(()=>toast('Salin kode secara manual.'));}
 async function signIn(){
  if(!supabaseClient){authMessage('Koneksi akun belum siap. Muat ulang halaman.',true);return;}
  const email=document.getElementById('authEmail')?.value?.trim();
@@ -2099,7 +2127,7 @@ function setAuthUI(user, role='customer'){
  document.getElementById('adminTopBtn').classList.toggle('hidden',!user||!['owner','super_admin'].includes(currentRole));
  const out=document.getElementById('authSignedOut'), inside=document.getElementById('authSignedIn'), recovery=document.getElementById('authRecoveryPanel');
  if(recovery&&!recovery.classList.contains('hidden')){out.classList.add('hidden');inside.classList.add('hidden');return;}
- if(user){out.classList.add('hidden');inside.classList.remove('hidden');document.getElementById('signedInEmail').textContent=user.email||'Akun aktif';document.getElementById('signedInRole').textContent=['owner','super_admin'].includes(String(role).toLowerCase())?'Super Admin':role==='feature_admin'?'Admin Akses Fitur':'Customer';}
+ if(user){out.classList.add('hidden');inside.classList.remove('hidden');document.getElementById('signedInEmail').textContent=user.email||'Akun aktif';document.getElementById('signedInRole').textContent=['owner','super_admin'].includes(String(role).toLowerCase())?'Super Admin':role==='feature_admin'?'Admin Akses Fitur':'Customer';}setTimeout(()=>refreshTelegramLinkStatus(),150);
  else {inside.classList.add('hidden');out.classList.remove('hidden');}
 }
 async function refreshUploadStats(){
