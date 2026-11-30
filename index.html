@@ -3024,10 +3024,16 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
    const sl=side==='BUY'?lo-buffer:hi+buffer,risk=Math.abs(mid-sl),riskFromZone=buffer;
    const spot=Number(x.last_price),inside=Number.isFinite(spot)&&spot>=lo&&spot<=hi;
    if(!maxRisk||riskFromZone>maxRisk)return '<div class="rounded-lg border border-amber-800/50 bg-slate-950/80 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT · RISK TERLALU LEBAR</b></div><p class="muted text-[10px] mt-2">Jarak SL struktural melebihi batas 50 pip atau definisi pip instrumen belum tersedia. Setup dilewati, bukan dipaksa memakai SL terlalu dekat.</p><p class="muted text-[10px]">Reason: '+safeText(reasons.join(' · '))+'</p></div>';
-   const tp1=side==='BUY'?mid+risk*2:mid-risk*2,tp2=side==='BUY'?mid+risk*3:mid-risk*3;
+   const opposing=side==='BUY'?x.supply:x.demand;
+   const targetNear=opposing&&Number.isFinite(+opposing.low)&&Number.isFinite(+opposing.high)?(side==='BUY'?Math.min(+opposing.low,+opposing.high):Math.max(+opposing.low,+opposing.high)):null;
+   const targetFar=opposing&&Number.isFinite(+opposing.low)&&Number.isFinite(+opposing.high)?(side==='BUY'?Math.max(+opposing.low,+opposing.high):Math.min(+opposing.low,+opposing.high)):null;
+   const validTarget=targetNear!==null&&(side==='BUY'?targetNear>mid:targetNear<mid);
+   const tp1=validTarget?targetNear:(side==='BUY'?mid+risk*2:mid-risk*2),tp2=validTarget?targetFar:(side==='BUY'?mid+risk*3:mid-risk*3);
+   const targetR=Math.abs(tp1-mid)/Math.max(risk,Number.EPSILON);
+   if(targetR<1)return '<div class="rounded-lg border border-amber-800/50 bg-slate-950/80 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT · TARGET DEKAT</b></div><p class="muted text-[10px] mt-2">Zona lawan terlalu dekat untuk rasio minimal 1R. Tunggu setup berikutnya, jangan memaksakan TP.</p></div>';
    notifyOwnerSMCEntry(data,symbol,tf,side,{low:lo,high:hi},spot,inside);
    const color=side==='BUY'?'text-emerald-300':'text-rose-300';
-   return '<div class="rounded-lg border border-slate-700 bg-slate-950/80 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs '+color+'">'+side+' '+score+'%'+(inside?' · ZONA TERSENTUH':' · PANTAU')+'</b></div><p class="text-[10px] mt-2">REASON: '+safeText(reasons.join(' · '))+'</p><p class="text-[10px] mt-1">ENTRY: <b>'+formatPrice(lo)+' – '+formatPrice(hi)+'</b></p><p class="text-[10px] text-rose-200">SL: '+formatPrice(sl)+' · buffer '+(riskFromZone/pip).toFixed(1)+' pip</p><p class="text-[10px] text-emerald-200">TP1 (2R): '+formatPrice(tp1)+' · TP2 (3R): '+formatPrice(tp2)+'</p><p class="muted text-[9px] mt-1">Batas risiko SL 50 pip; jika zona butuh SL lebih lebar, setup dilewati. '+(inside?'Harga candle terakhir berada di zona. Konfirmasi sebelum entry.':'Menunggu harga masuk zona dan konfirmasi candle.')+'</p></div>';
+   return '<div class="rounded-lg border border-slate-700 bg-slate-950/80 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs '+color+'">'+side+' '+score+'%'+(inside?' · ZONA TERSENTUH':' · PANTAU')+'</b></div><p class="text-[10px] mt-2">REASON: '+safeText(reasons.join(' · '))+'</p><p class="text-[10px] mt-1">ENTRY: <b>'+formatPrice(lo)+' – '+formatPrice(hi)+'</b></p><p class="text-[10px] text-rose-200">SL: '+formatPrice(sl)+' · buffer '+(riskFromZone/pip).toFixed(1)+' pip</p><p class="text-[10px] text-emerald-200">TP1 '+(validTarget?'zona '+(side==='BUY'?'supply':'demand'):'fallback 2R')+': '+formatPrice(tp1)+' · TP2 '+formatPrice(tp2)+'</p><p class="muted text-[9px] mt-1">Batas risiko SL 50 pip; jika zona butuh SL lebih lebar, setup dilewati. '+(inside?'Harga candle terakhir berada di zona. Konfirmasi sebelum entry.':'Menunggu harga masuk zona dan konfirmasi candle.')+'</p></div>';
   });
   allTfHost.innerHTML=cards.join('');
  }
@@ -3041,14 +3047,20 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  }else{
   const low=Math.min(+entryZone.low,+entryZone.high),high=Math.max(+entryZone.low,+entryZone.high),pip=pipSizeForSymbol(symbol),maxRisk=maxStopDistance(symbol),buffer=Math.max(atr*.5,pip?pip*5:atr*.5);
   const entryMid=(low+high)/2,sl=direction==='BUY'?low-buffer:high+buffer,risk=Math.abs(entryMid-sl);
-  const tp1=direction==='BUY'?entryMid+risk*2:entryMid-risk*2,tp2=direction==='BUY'?entryMid+risk*3:entryMid-risk*3;
+  const opposingRows=rows.filter(r=>r.status==='ok').map(r=>direction==='BUY'?r.supply:r.demand).filter(z=>z&&Number.isFinite(+z.low)&&Number.isFinite(+z.high)).map(z=>({low:Math.min(+z.low,+z.high),high:Math.max(+z.low,+z.high)}));
+  const targetZones=opposingRows.filter(z=>direction==='BUY'?z.low>entryMid:z.high<entryMid).sort((a,b)=>direction==='BUY'?a.low-b.low:b.high-a.high);
+  const targetZone=targetZones[0]||null;
+  const tp1=targetZone?(direction==='BUY'?targetZone.low:targetZone.high):(direction==='BUY'?entryMid+risk*2:entryMid-risk*2);
+  const tp2=targetZone?(direction==='BUY'?targetZone.high:targetZone.low):(direction==='BUY'?entryMid+risk*3:entryMid-risk*3);
+  const targetR=Math.abs(tp1-entryMid)/Math.max(risk,Number.EPSILON);
   const spot=Number(selected.last_price),inside=spot>=low&&spot<=high;
   if(!maxRisk||buffer>maxRisk){setPlan('ownerEntryStatus','WAIT · RISK TERLALU LEBAR');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');setPlan('ownerEntryReason','Setup dilewati: SL di luar zona struktural membutuhkan lebih dari batas 50 pip atau definisi pip simbol belum tersedia. Jangan mempersempit SL secara paksa.');return;}
+  if(targetR<1){setPlan('ownerEntryStatus','WAIT · TARGET DEKAT');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');setPlan('ownerEntryReason','Zona lawan terdekat hanya memberi reward di bawah 1R. Entry ditahan sampai ada target zona yang layak.');return;}
   notifyOwnerSMCEntry(data,symbol,timeframe,direction,{low,high},spot,inside);
   setPlan('ownerEntryStatus',inside?'ZONA ENTRY':'TUNGGU RETEST');setPlan('ownerEntrySide',direction);
   const side=document.getElementById('ownerEntrySide');if(side)side.className='block mt-1 text-sm '+tone;
   setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL',formatPrice(sl));setPlan('ownerEntryTP','TP1 '+formatPrice(tp1)+' · TP2 '+formatPrice(tp2));
-  setPlan('ownerEntryReason','Konfluensi '+(direction==='BUY'?buyPct:sellPct)+'% dari seluruh 8 TF. '+(inside?'Harga referensi candle berada di zona rencana.':'Tunggu retest ke zona entry.')+' SL di luar zona + buffer 0,25 ATR; TP1=1,5R dan TP2=2R. Tunggu konfirmasi candle dan cek spread.');
+  setPlan('ownerEntryReason','Konfluensi '+(direction==='BUY'?buyPct:sellPct)+'% dari seluruh 8 TF. '+(inside?'Harga referensi candle berada di zona rencana.':'Tunggu retest ke zona entry.')+' SL di luar zona + buffer ATR, maksimal 50 pip. TP1/TP2 memakai zona lawan terdekat dari seluruh TF'+(targetZone?' ('+(direction==='BUY'?'supply':'demand')+').':' tidak ditemukan; fallback 2R/3R.')+' Tunggu konfirmasi candle dan cek spread.');
  }
 }
 let smcAutoTimer=null,smcAutoBusy=false;
