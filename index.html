@@ -2822,12 +2822,15 @@ function startSMCBrokerQuoteRefresh(){
 }
 async function runSMCWorkbench(options={}){
  const btn=document.getElementById('smcRunBtn'),status=document.getElementById('smcStatus');
- if(options.auto&&btn?.disabled)return;
- if(!supabaseClient){status.textContent='Koneksi Supabase belum siap.';return;}
+ // Tombol manual memang tidak dipasang pada layout ini; refresh otomatis tidak boleh bergantung padanya.
+ if(smcAutoBusy)return;
+ if(!supabaseClient){if(status)status.textContent='Koneksi Supabase belum siap.';return;}
  const {data:{session},error:se}=await supabaseClient.auth.getSession();
- if(se||!session){status.textContent=options.auto?'Login untuk mengaktifkan pembaruan SMC otomatis.':'Silakan login untuk menjalankan analisis multi-timeframe.';if(!options.auto&&typeof openModal==='function')openModal('accountModal');return;}
- const symbol=document.getElementById('smcSymbol').value,timeframe=document.getElementById('smcTimeframe').value;
- btn.disabled=true;btn.textContent='Membaca 7 timeframe...';status.textContent=options.auto?'Memperbarui bias market dan SMC otomatis dari candle terbaru...':'Mengambil candle tertutup dan menghitung struktur pasar...';
+ if(se||!session){if(status)status.textContent=options.auto?'Login Owner/customer untuk mengaktifkan pembaruan SMC otomatis.':'Silakan login untuk menjalankan analisis multi-timeframe.';if(!options.auto&&typeof openModal==='function')openModal('accountModal');return;}
+ const symbol=document.getElementById('smcSymbol')?.value||'XAUUSD',timeframe=document.getElementById('smcTimeframe')?.value||'M15';
+ smcAutoBusy=true;
+ if(btn){btn.disabled=true;btn.textContent='Membaca 7 timeframe...';}
+ if(status)status.textContent=options.auto?'Memperbarui bias market dan SMC otomatis dari candle terbaru...':'Mengambil candle tertutup dan menghitung struktur pasar...';
  try{
   const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});
   if(error)throw new Error(data?.error||error.message||'Market engine tidak merespons.');
@@ -2860,8 +2863,13 @@ async function runSMCWorkbench(options={}){
   document.getElementById('smcGuidance').textContent=data.consensus==='BULLISH'?'Mayoritas timeframe bullish ('+bull+'/'+valid.length+'). Prioritaskan mencari konfirmasi buy di pullback; hindari mengejar candle impulsif.':data.consensus==='BEARISH'?'Mayoritas timeframe bearish ('+bear+'/'+valid.length+'). Prioritaskan mencari konfirmasi sell saat retracement; perhatikan area demand.':'Timeframe belum searah. Tunggu struktur lebih jelas atau gunakan mode menunggu; jangan memaksakan entry.';
   document.getElementById('smcDisclaimer').textContent=data.disclaimer||'Analisis estimasi berbasis candle tertutup.';
   status.textContent='Diperbarui '+new Date(data.generated_at).toLocaleString('id-ID')+' · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
- }catch(e){status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');}
- finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
+ }catch(e){
+  if(status)status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');
+  console.error('runSMCWorkbench:',e);
+ }finally{
+  smcAutoBusy=false;
+  if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
+ }
 }
 function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok'),selected=valid.find(x=>x.timeframe===timeframe)||valid[0];
