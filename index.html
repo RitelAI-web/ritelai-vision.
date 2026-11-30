@@ -743,7 +743,7 @@ table{border-color:var(--rv-border)}
    <div><div class="brandtitle font-extrabold tracking-tight">RitelAI <span class="text-cyan-300">Chart Vision</span></div><div class="text-[9px] tracking-[.2em] muted font-bold">MARKET INTELLIGENCE</div></div>
   </div>
   <div class="hidden md:flex items-center gap-2 text-[11px] muted"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Supabase Auth · konfigurasi frontend terpasang</div>
-  <div class="flex items-center gap-2"><button class="btn border border-slate-700 text-slate-300" onclick="openModal('accountModal')"><i class="fa-regular fa-user mr-1"></i><span class="desktop-only">Akun</span></button><button id="adminTopBtn" class="btn border border-cyan-700 text-cyan-200 hidden" onclick="showAdmin()"><i class="fa-solid fa-user-shield mr-1"></i>Admin</button><button class="btn primary" onclick="openModal('plansModal')">Paket & Langganan</button></div>
+  <div class="flex items-center gap-2"><button class="btn border border-slate-700 text-slate-300" onclick="openModal('accountModal')"><i class="fa-regular fa-user mr-1"></i><span class="desktop-only">Akun</span></button><button id="adminTopBtn" class="btn border border-cyan-700 text-cyan-200 hidden" onclick="showAdmin()"><i class="fa-solid fa-user-shield mr-1"></i>Owner</button><button class="btn primary" onclick="openModal('plansModal')">Paket & Langganan</button></div>
  </div>
 </header>
 <main class="max-w-7xl mx-auto p-4 md:p-6">
@@ -1340,6 +1340,18 @@ table{border-color:var(--rv-border)}
  <section id="tab-admin" class="panel">
   <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">AREA TERBATAS</div><h2 class="text-xl font-extrabold">Dashboard Super Admin</h2><p class="muted text-xs mt-1">Data dibaca dari Supabase sesuai kebijakan akses akun.</p></div><button class="btn primary" onclick="loadAdminData()"><i class="fa-solid fa-rotate mr-1"></i>Muat ulang</button></div>
   <div id="adminNotice" class="rounded-xl border border-amber-800/60 bg-amber-950/20 text-amber-200 p-3 text-xs mb-4">Memeriksa hak akses...</div>
+  <div id="ownerCustomerCenter" class="glass rounded-2xl p-4 mb-4 border border-cyan-700/40">
+   <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">OWNER CONTROL CENTER</div><h3 class="font-bold text-base mt-1">Pelanggan & Aktivitas Analisis</h3><p class="muted text-[10px] mt-1">Pantau pendaftaran, penggunaan analisis, dan paket pelanggan dari database.</p></div><button class="btn primary" onclick="loadOwnerCustomerDashboard()"><i class="fa-solid fa-rotate mr-1"></i>Refresh data</button></div>
+   <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
+    <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL TERDAFTAR</div><b id="ownerRegTotal" class="text-2xl">—</b></div>
+    <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">PERNAH ANALISIS</div><b id="ownerAnalyzedUsers" class="text-2xl">—</b></div>
+    <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL ANALISIS</div><b id="ownerAnalysisTotal" class="text-2xl">—</b></div>
+    <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">AKTIF 30 HARI</div><b id="ownerActive30" class="text-2xl">—</b></div>
+   </div>
+   <div class="mt-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-2"><h4 class="font-bold text-xs">Aktivitas per pelanggan</h4><input id="ownerCustomerSearch" class="field max-w-xs" type="search" placeholder="Cari pelanggan..." oninput="renderOwnerCustomerRows()"></div><div id="ownerCustomerRows" class="space-y-2"><p class="muted text-xs">Memuat data pelanggan...</p></div></div>
+   <div class="mt-4 border-t border-slate-800 pt-3"><h4 class="font-bold text-xs mb-2">Analisis terbaru</h4><div id="ownerLatestAnalyses" class="space-y-2"><p class="muted text-xs">Memuat riwayat analisis...</p></div></div>
+   <p id="ownerCustomerMeta" class="muted text-[10px] mt-3">Data hanya dapat dibuka oleh Owner/Super Admin yang berwenang.</p>
+  </div>
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"><div class="glass rounded-xl p-4"><div class="muted text-[10px]">PROFIL</div><b id="admUsers" class="text-xl">—</b></div><div class="glass rounded-xl p-4"><div class="muted text-[10px]">PAKET AKTIF</div><b id="admPlans" class="text-xl">—</b></div><div class="glass rounded-xl p-4"><div class="muted text-[10px]">BUKTI MENUNGGU</div><b id="admPending" class="text-xl">—</b></div><div class="glass rounded-xl p-4"><div class="muted text-[10px]">LANGGANAN AKTIF</div><b id="admSubs" class="text-xl">—</b></div></div>
 <div class="glass rounded-2xl p-4 mt-4"><div class="flex flex-wrap justify-between items-center gap-2 mb-3"><div><h3 class="font-bold text-sm">Monitoring perangkat MT5</h3><p class="muted text-[10px] mt-1">Status koneksi terminal Demo/Real berdasarkan heartbeat terakhir.</p></div><button class="btn border border-cyan-700 text-cyan-200" onclick="loadAdminMT5Devices()"><i class="fa-solid fa-rotate mr-1"></i>Refresh perangkat</button></div><div class="grid grid-cols-3 gap-2 mb-3"><div class="bg-slate-950/60 rounded-lg p-3"><div class="muted text-[10px]">ONLINE</div><b id="admMT5Online" class="text-xl text-emerald-300">—</b></div><div class="bg-slate-950/60 rounded-lg p-3"><div class="muted text-[10px]">OFFLINE</div><b id="admMT5Offline" class="text-xl text-amber-300">—</b></div><div class="bg-slate-950/60 rounded-lg p-3"><div class="muted text-[10px]">TOTAL</div><b id="admMT5Total" class="text-xl">—</b></div></div><div id="adminMT5Devices" class="space-y-2"><p class="muted text-xs">Memuat perangkat MT5...</p></div><p class="muted text-[10px] mt-3">Online = heartbeat diterima dalam 90 detik terakhir. Panel ini hanya memantau; tidak mengirim order.</p></div>
   <div class="glass rounded-2xl p-4 mt-4"><div class="flex justify-between items-center gap-2 mb-3"><div><h3 class="font-bold text-sm">Monitoring upload & analisis customer</h3><p class="muted text-[10px] mt-1">Rekap 30 hari terakhir.</p></div><button class="btn border border-cyan-700 text-cyan-200" onclick="loadAdminUsage()">Refresh</button></div><div class="grid grid-cols-3 gap-2 mb-3 text-center"><div class="bg-slate-950/60 rounded-lg p-3"><b id="admUploadTotal" class="text-xl">—</b><div class="muted text-[9px]">Upload</div></div><div class="bg-slate-950/60 rounded-lg p-3"><b id="admAnalysisSuccess" class="text-xl text-emerald-300">—</b><div class="muted text-[9px]">Berhasil</div></div><div class="bg-slate-950/60 rounded-lg p-3"><b id="admAnalysisFailed" class="text-xl text-rose-300">—</b><div class="muted text-[9px]">Gagal</div></div></div><div id="adminUsageRows" class="space-y-2"><p class="muted text-xs">Memuat aktivitas customer...</p></div></div>
@@ -1856,6 +1868,42 @@ async function loadOwnerBiasSettings(){
  if(status)status.textContent='Mode otomatis aktif. Bias ditentukan saat chart dianalisis.';
  if(host)host.textContent='Tidak ada bias manual tersimpan atau diperlukan. Gunakan dropdown Instrumen dan Timeframe di halaman Analisis.';
 }
+window.ownerCustomerRows=[];
+function renderOwnerCustomerRows(){
+ const host=document.getElementById('ownerCustomerRows');if(!host)return;
+ const q=(document.getElementById('ownerCustomerSearch')?.value||'').trim().toLowerCase();
+ const rows=(window.ownerCustomerRows||[]).filter(x=>[x.name,x.username,x.role,x.plan].some(v=>String(v||'').toLowerCase().includes(q)));
+ host.innerHTML=rows.map(x=>'<div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-xs">'+escapeHtml(x.name||x.username||'Pelanggan')+'</b><div class="muted text-[10px]">'+escapeHtml(x.username||'Tanpa username')+' · '+escapeHtml(x.role||'customer')+'</div></div><span class="pill">'+escapeHtml(x.plan||'Gratis / belum terdeteksi')+'</span></div><div class="grid grid-cols-3 gap-2 mt-3 text-center"><div><b class="text-lg">'+x.analyses+'</b><div class="muted text-[9px]">Analisis tersimpan</div></div><div><b class="text-[11px]">'+(x.last?new Date(x.last).toLocaleDateString('id-ID'):'—')+'</b><div class="muted text-[9px]">Terakhir analisis</div></div><div><b class="text-[11px]">'+(x.registered?new Date(x.registered).toLocaleDateString('id-ID'):'—')+'</b><div class="muted text-[9px]">Tanggal daftar</div></div></div><div class="muted text-[9px] mt-2 break-all">User ID: '+escapeHtml(x.id)+'</div></div>').join('')||'<p class="muted text-xs">Tidak ada pelanggan yang cocok.</p>';
+}
+async function loadOwnerCustomerDashboard(){
+ const put=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};
+ const host=document.getElementById('ownerCustomerRows');if(host)host.innerHTML='<p class="muted text-xs">Memuat aktivitas pelanggan...</p>';
+ try{
+  await adminCheck();
+  const [profiles,history,subs,plans]=await Promise.all([
+   supabaseClient.from('profiles').select('id,username,display_name,role,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(1000),
+   supabaseClient.from('analysis_history').select('id,user_id,asset,timeframe,created_at',{count:'exact'}).order('created_at',{ascending:false}).limit(5000),
+   supabaseClient.from('subscriptions').select('user_id,plan_id,status,ends_at').order('created_at',{ascending:false}).limit(2000),
+   supabaseClient.from('plans').select('id,code,name')
+  ]);
+  for(const r of [profiles,history,subs,plans])if(r.error)throw r.error;
+  const ps=profiles.data||[],hs=history.data||[],since=Date.now()-30*86400000;
+  const profileMap=Object.fromEntries(ps.map(x=>[x.id,x])),planMap=Object.fromEntries((plans.data||[]).map(x=>[x.id,x.name||x.code]));
+  const subMap={};(subs.data||[]).forEach(x=>{if(!subMap[x.user_id]||Date.parse(x.ends_at||0)>Date.parse(subMap[x.user_id].ends_at||0))subMap[x.user_id]=x;});
+  const grouped={};hs.forEach(x=>{const g=grouped[x.user_id]||(grouped[x.user_id]={analyses:0,last:null});g.analyses++;if(!g.last||Date.parse(x.created_at)>Date.parse(g.last))g.last=x.created_at;});
+  const rows=ps.map(p=>({id:p.id,name:p.display_name||p.username||'Pelanggan',username:p.username,role:p.role,registered:p.created_at,analyses:grouped[p.id]?.analyses||0,last:grouped[p.id]?.last||null,plan:planMap[subMap[p.id]?.plan_id]||'Gratis / belum terdeteksi'}));
+  rows.sort((a,b)=>b.analyses-a.analyses||Date.parse(b.last||0)-Date.parse(a.last||0));
+  window.ownerCustomerRows=rows;renderOwnerCustomerRows();
+  put('ownerRegTotal',profiles.count??ps.length);put('ownerAnalyzedUsers',Object.keys(grouped).length);put('ownerAnalysisTotal',history.count??hs.length);put('ownerActive30',new Set(hs.filter(x=>Date.parse(x.created_at)>=since).map(x=>x.user_id)).size);
+  const latestHost=document.getElementById('ownerLatestAnalyses');
+  if(latestHost)latestHost.innerHTML=hs.slice(0,40).map(x=>{const p=profileMap[x.user_id]||{};return '<div class="flex flex-wrap justify-between gap-2 border-b border-slate-800 py-2"><div><b class="text-xs">'+escapeHtml(x.asset||'Chart')+' · '+escapeHtml(x.timeframe||'—')+'</b><div class="muted text-[10px]">'+escapeHtml(p.display_name||p.username||'Pelanggan')+' · '+escapeHtml(p.username||'')+'</div></div><span class="muted text-[10px]">'+(x.created_at?new Date(x.created_at).toLocaleString('id-ID'):'—')+'</span></div>';}).join('')||'<p class="muted text-xs">Belum ada analisis tersimpan.</p>';
+  put('ownerCustomerMeta','Diperbarui '+new Date().toLocaleString('id-ID')+'. Riwayat menampilkan '+hs.length+' dari '+(history.count??hs.length)+' analisis terbaru.');
+ }catch(e){
+  if(host)host.innerHTML='<p class="text-rose-300 text-xs">Data Owner gagal dimuat: '+escapeHtml(e.message||'Kesalahan')+'</p>';
+  put('ownerCustomerMeta','Periksa izin RLS untuk profiles, analysis_history, subscriptions, dan plans.');
+  console.error('loadOwnerCustomerDashboard',e);
+ }
+}
 async function loadAdminData(){
  try{await adminCheck();document.getElementById('adminNotice').textContent='Akses terverifikasi sebagai '+currentRole+'. Data diambil langsung dari Supabase.';
  const [u,p,pay,sub,ann]=await Promise.all([
@@ -1876,6 +1924,7 @@ async function loadAdminData(){
  document.getElementById('adminAnnouncements').innerHTML=ann.data.map(x=>`<div class="bg-slate-950/60 rounded-lg p-2"><b class="text-xs">${escapeHtml(x.title)}</b><div class="muted text-[10px]">${x.is_published?'Terbit':'Draft'}</div></div>`).join('');
  await loadAdminMT5Devices();
  await loadAdminUsage();
+ await loadOwnerCustomerDashboard();
  }catch(e){document.getElementById('adminNotice').textContent='Gagal memuat panel: '+(e.message||'Kesalahan tidak diketahui');toast('Panel admin belum dapat memuat semua data. Periksa RLS dan tabel Supabase.');console.error(e)}
 }
 async function editPlan(id,price,quota,active){try{await adminOwnerCheck();let np=prompt('Harga baru dalam Rupiah:',String(price));if(np===null)return;let nq=prompt('Kuota analisis baru:',String(quota));if(nq===null)return;if(!/^\d+$/.test(np)||!/^\d+$/.test(nq))return toast('Harga dan kuota harus berupa angka bulat.');const {error}=await supabaseClient.from('plans').update({price_idr:Number(np),analysis_quota:Number(nq)}).eq('id',id);if(error)throw error;toast('Paket berhasil diperbarui.');loadAdminData()}catch(e){toast('Gagal mengubah paket: '+e.message)}}
