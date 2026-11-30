@@ -835,8 +835,9 @@ table{border-color:var(--rv-border)}
  </details>
  <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
  <details id="smcDetails">
-  <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3"><div><span class="pill">AUTO · 7 TIMEFRAME</span><h2 class="font-bold text-base mt-2">Smart Money Concepts</h2><p class="muted text-xs mt-1">Bias dan struktur market diperbarui otomatis. Buka untuk melihat chart, FVG, sweep, dan zona BUY/SELL.</p></div><span class="btn text-xs">Lihat detail SMC <i class="fa-solid fa-chevron-down ml-1"></i></span></summary>
-  <div id="smcDetailsContent" class="pt-4">
+  <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3"><div><span class="pill">PRO & ELITE</span><h2 class="font-bold text-base mt-2">Smart Money Concepts</h2><p class="muted text-xs mt-1">Fitur SMC multi-timeframe untuk pelanggan Pro dan Elite aktif.</p></div><span class="btn text-xs">Lihat detail SMC <i class="fa-solid fa-chevron-down ml-1"></i></span></summary>
+  <div id="smcAccessLock" class="rounded-xl border border-amber-700/50 bg-amber-950/20 p-4 mt-4"><b class="text-sm text-amber-100">SMC terkunci · khusus Pro & Elite</b><p class="muted text-xs mt-2">Upgrade ke paket Pro atau Elite aktif untuk membuka analisis Smart Money Concepts, BUY/SELL, Order Block, FVG, Demand/Supply, dan zona entry multi-timeframe.</p><button type="button" class="btn primary mt-3" onclick="openModal('plansModal')">Lihat Paket Pro & Elite</button></div>
+  <div id="smcDetailsContent" class="pt-4 hidden">
  <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><span class="pill text-emerald-200">AUTO · 60 DETIK</span></div>
  <div class="grid sm:grid-cols-3 gap-2 mt-4">
   <div><label class="text-[10px] muted block mb-1">Instrumen</label><select id="smcSymbol" class="field" onchange="syncSMCSymbol();scheduleSMCAutoRefresh(true)"><option>XAUUSD</option><option>BTCUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>US30</option><option>ETHUSD</option><option>SOLUSD</option></select></div>
@@ -1728,6 +1729,7 @@ async function showTab(name,btn){
  if(name==='analyze'){
   loadMarketTradingViewChart();
   startMarketWatch();
+  refreshSMCAccess(true);
   scheduleSMCAutoRefresh(true);
   if(!marketHasLoaded)loadMarketIntelligence({silent:true});
  }
@@ -2848,13 +2850,41 @@ function startSMCBrokerQuoteRefresh(){
  refreshSMCBrokerQuote();
  ritelBrokerQuoteTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();},5000);
 }
+let smcPlanAccess=null,smcPlanAccessPromise=null;
+async function refreshSMCAccess(force=false){
+ if(!force&&smcPlanAccess!==null)return smcPlanAccess;
+ if(smcPlanAccessPromise)return smcPlanAccessPromise;
+ smcPlanAccessPromise=(async()=>{
+  let allowed=false,message='Login diperlukan untuk memeriksa akses SMC.';
+  try{
+   if(!supabaseClient)throw new Error('Koneksi akun belum siap.');
+   const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+   if(sessionError)throw sessionError;
+   if(!session){message='Login diperlukan. Silakan masuk untuk memeriksa paket Anda.';}
+   else{
+    const {data,error}=await supabaseClient.functions.invoke('quick-service',{body:{action:'check_smc_access'}});
+    if(error||!data)throw new Error(data?.error||error?.message||'Akses paket tidak dapat diperiksa.');
+    allowed=data.allowed===true;
+    message=allowed?'Akses SMC aktif untuk paket Anda.':'SMC hanya tersedia untuk paket Pro dan Elite aktif.';
+   }
+  }catch(e){message=e.message||'Akses paket tidak dapat diperiksa.';allowed=false;}
+  smcPlanAccess=allowed;
+  const lock=document.getElementById('smcAccessLock'),content=document.getElementById('smcDetailsContent'),status=document.getElementById('smcStatus');
+  if(content)content.classList.toggle('hidden',!allowed);
+  if(lock){lock.classList.toggle('hidden',allowed);if(!allowed)lock.innerHTML='<b class="text-sm text-amber-100">SMC terkunci · khusus Pro & Elite</b><p class="muted text-xs mt-2">'+message+' Upgrade untuk membuka analisis multi-timeframe, BUY/SELL, Order Block, FVG, Demand/Supply, dan zona entry.</p><button type="button" class="btn primary mt-3" onclick="openModal(\'plansModal\')">Lihat Paket Pro & Elite</button>';}
+  if(!allowed&&status)status.textContent=message;
+  return allowed;
+ })();
+ try{return await smcPlanAccessPromise;}finally{smcPlanAccessPromise=null;}
+}
 async function runSMCWorkbench(options={}){
  const btn=document.getElementById('smcRunBtn'),status=document.getElementById('smcStatus');
  // Tombol manual memang tidak dipasang pada layout ini; refresh otomatis tidak boleh bergantung padanya.
  if(smcAutoBusy)return;
  if(!supabaseClient){if(status)status.textContent='Koneksi Supabase belum siap.';return;}
  const {data:{session},error:se}=await supabaseClient.auth.getSession();
- if(se||!session){if(status)status.textContent=options.auto?'Login Owner/customer untuk mengaktifkan pembaruan SMC otomatis.':'Silakan login untuk menjalankan analisis multi-timeframe.';if(!options.auto&&typeof openModal==='function')openModal('accountModal');return;}
+ if(se||!session){if(status)status.textContent=options.auto?'Login untuk mengaktifkan pembaruan SMC.':'Silakan login untuk menjalankan analisis multi-timeframe.';if(!options.auto&&typeof openModal==='function')openModal('accountModal');await refreshSMCAccess(true);return;}
+ if(!(await refreshSMCAccess()))return;
  const symbol=document.getElementById('smcSymbol')?.value||'XAUUSD',timeframe=document.getElementById('smcTimeframe')?.value||'M15';
  smcAutoBusy=true;
  if(btn){btn.disabled=true;btn.textContent='Membaca 7 timeframe...';}
