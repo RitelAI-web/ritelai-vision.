@@ -2960,16 +2960,29 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
   const cards=tfOrder.map(tf=>{
    const x=rows.find(r=>r.timeframe===tf),trend=String(x?.trend||'WAIT').toUpperCase();
    if(!x||x.status!=='ok')return '<div class="rounded-lg border border-slate-800 bg-slate-950/80 p-3"><div class="flex justify-between"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT</b></div><p class="muted text-[10px] mt-2">'+safeText(x?.status||'Feed belum tersedia')+'</p><p class="muted text-[10px]">Zona entry belum dapat divalidasi.</p></div>';
-   const side=trend==='BULLISH'?'BUY':trend==='BEARISH'?'SELL':'WAIT';
-   const zone=side==='BUY'?x.buy_zone:side==='SELL'?x.sell_zone:null;
    const candles=Array.isArray(x.chart_candles)?x.chart_candles:[];
    const tr=candles.slice(-15).map(b=>Math.max(+b.high-+b.low,Math.abs(+b.high-(+b.close)),Math.abs(+b.low-(+b.close)))).filter(Number.isFinite);
    const a=tr.length?tr.reduce((p,q)=>p+q,0)/tr.length:0;
-   if(side==='WAIT'||!zone||!Number.isFinite(+zone.low)||!Number.isFinite(+zone.high)||a<=0)return '<div class="rounded-lg border border-slate-800 bg-slate-950/80 p-3"><div class="flex justify-between"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT</b></div><p class="muted text-[10px] mt-2">'+safeText(x.structure||'Arah belum konklusif')+'</p><p class="muted text-[10px]">Zona/ATR belum valid · jangan entry.</p></div>';
+   const bullFvg=(x.fvg||[]).some(g=>String(g.type).toUpperCase().includes('BULLISH'));
+   const bearFvg=(x.fvg||[]).some(g=>String(g.type).toUpperCase().includes('BEARISH'));
+   const demand=!!(x.demand&&Number.isFinite(+x.demand.low)&&Number.isFinite(+x.demand.high));
+   const supply=!!(x.supply&&Number.isFinite(+x.supply.low)&&Number.isFinite(+x.supply.high));
+   const bullStruct=/BULLISH|HH \+ HL/i.test(String(x.structure||''))||!!x.sweep_low;
+   const bearStruct=/BEARISH|LH \+ LL/i.test(String(x.structure||''))||!!x.sweep_high;
+   const buyScore=Math.min(95,20+(trend==='BULLISH'?12:0)+(demand?14:0)+(x.buy_zone?10:0)+(bullFvg?10:0)+(bullStruct?12:0));
+   const sellScore=Math.min(95,20+(trend==='BEARISH'?12:0)+(supply?14:0)+(x.sell_zone?10:0)+(bearFvg?10:0)+(bearStruct?12:0));
+   const side=buyScore>=46&&buyScore>sellScore?'BUY':sellScore>=46&&sellScore>buyScore?'SELL':'WAIT';
+   const score=side==='BUY'?buyScore:side==='SELL'?sellScore:Math.max(buyScore,sellScore);
+   const zone=side==='BUY'?(x.demand||x.buy_zone):side==='SELL'?(x.supply||x.sell_zone):null;
+   const reasons=[];
+   if(side==='BUY'){if(trend==='BULLISH')reasons.push('tren bullish EMA20/50');if(demand)reasons.push('Demand / OB bullish');if(x.buy_zone)reasons.push('buy zone swing low');if(bullFvg)reasons.push('Bullish FVG');if(bullStruct)reasons.push('struktur / sweep bullish');}
+   if(side==='SELL'){if(trend==='BEARISH')reasons.push('tren bearish EMA20/50');if(supply)reasons.push('Supply / OB bearish');if(x.sell_zone)reasons.push('sell zone swing high');if(bearFvg)reasons.push('Bearish FVG');if(bearStruct)reasons.push('struktur / sweep bearish');}
+   if(side==='WAIT'){if(trend==='SIDEWAYS')reasons.push('EMA20/50 sideways');if(demand)reasons.push('Demand/OB ada, belum cukup konfirmasi BUY');if(supply)reasons.push('Supply/OB ada, belum cukup konfirmasi SELL');if(!reasons.length)reasons.push('belum ada konfluensi yang cukup');}
+   if(side==='WAIT'||!zone||!Number.isFinite(+zone.low)||!Number.isFinite(+zone.high)||a<=0)return '<div class="rounded-lg border border-slate-800 bg-slate-950/80 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT · BUY '+buyScore+'% / SELL '+sellScore+'%</b></div><p class="muted text-[10px] mt-2">Reason: '+safeText(reasons.join(' · '))+'</p><p class="muted text-[10px]">Zona entry/ATR belum valid atau skor belum cukup · jangan entry.</p></div>';
    const lo=Math.min(+zone.low,+zone.high),hi=Math.max(+zone.low,+zone.high),mid=(lo+hi)/2,sl=side==='BUY'?lo-a*.25:hi+a*.25,risk=Math.abs(mid-sl),tp1=side==='BUY'?mid+risk*1.5:mid-risk*1.5,tp2=side==='BUY'?mid+risk*2:mid-risk*2,spot=Number(x.last_price),inside=Number.isFinite(spot)&&spot>=lo&&spot<=hi;
    notifyOwnerSMCEntry(data,symbol,tf,side,{low:lo,high:hi},spot,inside);
    const color=side==='BUY'?'text-emerald-300':'text-rose-300';
-   return '<div class="rounded-lg border border-slate-700 bg-slate-950/80 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs '+color+'">'+side+(inside?' · ZONA TERSENTUH':' · PANTAU')+'</b></div><p class="text-[10px] mt-2">ENTRY: <b>'+formatPrice(lo)+' – '+formatPrice(hi)+'</b></p><p class="text-[10px] text-rose-200">SL: '+formatPrice(sl)+'</p><p class="text-[10px] text-emerald-200">TP1: '+formatPrice(tp1)+' · TP2: '+formatPrice(tp2)+'</p><p class="muted text-[9px] mt-1">'+(inside?'Harga candle terakhir berada di zona. Konfirmasi sebelum eksekusi.':'Menunggu harga masuk zona dan konfirmasi candle.')+'</p></div>';
+   return '<div class="rounded-lg border border-slate-700 bg-slate-950/80 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs '+color+'">'+side+' '+score+'%'+(inside?' · ZONA TERSENTUH':' · PANTAU')+'</b></div><p class="text-[10px] mt-2">REASON: '+safeText(reasons.join(' · '))+'</p><p class="text-[10px] mt-1">ENTRY: <b>'+formatPrice(lo)+' – '+formatPrice(hi)+'</b></p><p class="text-[10px] text-rose-200">SL: '+formatPrice(sl)+'</p><p class="text-[10px] text-emerald-200">TP1: '+formatPrice(tp1)+' · TP2: '+formatPrice(tp2)+'</p><p class="muted text-[9px] mt-1">'+(inside?'Harga candle terakhir berada di zona. Konfirmasi sebelum eksekusi.':'Menunggu harga masuk zona dan konfirmasi candle.')+'</p></div>';
   });
   allTfHost.innerHTML=cards.join('');
  }
