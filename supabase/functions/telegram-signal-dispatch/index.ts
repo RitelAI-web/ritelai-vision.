@@ -5,7 +5,7 @@ const BOT=Deno.env.get("TELEGRAM_BOT_TOKEN")!;
 const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
 const out=(x:any,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{"Content-Type":"application/json"}});
 const SYMBOLS=["XAUUSD","BTCUSD","EURUSD","GBPUSD","USDJPY","US30","ETHUSD","SOLUSD"];
-const SIGNAL_CAPS:Record<string,number>={free:10,starter:30,pro:100,elite:150};
+const SIGNAL_CAPS:Record<string,number>={free:5,starter:30,pro:100,elite:150};
 const esc=(v:any)=>String(v??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]!));
 const price=(v:any)=>Number(v).toLocaleString("en-US",{maximumFractionDigits:5});
 async function send(chat:number,msg:string){
