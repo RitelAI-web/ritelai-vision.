@@ -848,7 +848,7 @@ table{border-color:var(--rv-border)}
  <div class="grid sm:grid-cols-3 gap-2 mt-3">
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Konsensus multi-TF</div><b id="smcConsensus" class="block mt-1 text-lg">—</b></div>
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Harga candle terakhir</div><b id="smcPrice" class="block mt-1 text-lg">—</b></div>
-  <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Timeframe tersedia</div><b id="smcReady" class="block mt-1 text-lg">0 / 7</b></div>
+  <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Timeframe tersedia</div><b id="smcReady" class="block mt-1 text-lg">0 / 8</b></div>
   <div class="rounded-xl bg-slate-950/70 border border-cyan-800/60 p-3 sm:col-span-3"><div class="flex items-center justify-between gap-2"><div class="muted text-[10px]">HARGA LIVE BROKER MT5</div><b id="smcBrokerStatus" class="pill">Memeriksa terminal…</b></div><b id="smcBrokerPrice" class="block mt-1 text-xl">—</b><div id="smcBrokerMeta" class="muted text-[10px] mt-1">Menunggu tick Exness / Versus Trade.</div></div>
  </div>
  <div class="rounded-xl border border-cyan-900/50 bg-slate-950/80 p-3 mt-4"><div class="flex flex-wrap justify-between items-center gap-2"><div><b class="text-xs">TradingView Live · Chart Interaktif</b><p class="muted text-[10px] mt-1">Chart resmi TradingView dengan zoom, geser, dan pilihan timeframe.</p></div><span class="pill text-emerald-200">LIVE</span></div><div id="smcLiveTradingView" class="mt-2 rounded-lg overflow-hidden bg-[#07111f]" style="height:390px;min-height:320px"><p class="muted text-xs p-6 text-center">Memuat chart TradingView…</p></div></div><div class="rounded-xl border border-amber-700/40 bg-slate-950/80 p-3 mt-4">
@@ -2892,13 +2892,13 @@ async function runSMCWorkbench(options={}){
   const valid=rows.filter(x=>x.status==='ok');
   document.getElementById('smcConsensus').textContent=data.consensus||'MIXED';
   const compactBias=document.getElementById('smcCompactBias'),compactPrice=document.getElementById('smcCompactPrice'),compactStatus=document.getElementById('smcCompactStatus');
-  if(compactBias){const ownerView=String(currentRole).toLowerCase()==='owner',compactValue=ownerView?(data.consensus==='BULLISH'?'BUY':data.consensus==='BEARISH'?'SELL':'WAIT'):(data.consensus||'NEUTRAL');compactBias.textContent=compactValue;compactBias.className='block mt-1 text-sm '+(compactValue==='BUY'||compactValue==='BULLISH'?'text-emerald-300':compactValue==='SELL'||compactValue==='BEARISH'?'text-rose-300':'text-amber-200');}
+  if(compactBias){const ownerView=isOwnerRole(currentRole),compactValue=ownerView?(data.consensus==='BULLISH'?'BUY':data.consensus==='BEARISH'?'SELL':'WAIT'):(data.consensus||'NEUTRAL');compactBias.textContent=compactValue;compactBias.className='block mt-1 text-sm '+(compactValue==='BUY'||compactValue==='BULLISH'?'text-emerald-300':compactValue==='SELL'||compactValue==='BEARISH'?'text-rose-300':'text-amber-200');}
   if(compactPrice)compactPrice.textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   if(compactStatus)compactStatus.textContent=valid.length+'/'+rows.length+' TF · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
   if(isOwnerRole(currentRole))updateOwnerAutoBias(data,symbol,timeframe,fmt);
   const ownerBias=document.getElementById('ownerBiasLive');if(ownerBias&&isOwnerRole(currentRole))ownerBias.textContent='Bias otomatis '+(data.consensus||'MIXED')+' · '+symbol+' · '+fmt(rows.find(x=>x.timeframe===timeframe)?.last_price)+' · diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID')+'. Bersumber dari candle market, bukan gambar upload.';
   document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
-  document.getElementById('smcReady').textContent=valid.length+' / 7';
+  document.getElementById('smcReady').textContent=valid.length+' / 8';
   document.getElementById('smcTimeframeGrid').innerHTML=rows.map(x=>'<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><b class="block text-[10px]">'+safe(x.timeframe)+'</b><span class="text-[10px] '+(x.trend==='BULLISH'?'text-emerald-300':x.trend==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+safe(x.trend||x.status)+'</span><small class="block muted text-[9px] mt-1">'+safe(x.structure||x.candle_count+' candles')+'</small></div>').join('');
   renderSMCAnalysisChart(data,rows.find(x=>x.timeframe===timeframe));
   renderSMCAllTimeframeCharts(rows);
