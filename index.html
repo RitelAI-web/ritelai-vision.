@@ -2127,7 +2127,7 @@ function setAuthUI(user, role='customer'){
  document.getElementById('adminTopBtn').classList.toggle('hidden',!user||!['owner','super_admin'].includes(currentRole));
  const out=document.getElementById('authSignedOut'), inside=document.getElementById('authSignedIn'), recovery=document.getElementById('authRecoveryPanel');
  if(recovery&&!recovery.classList.contains('hidden')){out.classList.add('hidden');inside.classList.add('hidden');return;}
- if(user){out.classList.add('hidden');inside.classList.remove('hidden');document.getElementById('signedInEmail').textContent=user.email||'Akun aktif';document.getElementById('signedInRole').textContent=['owner','super_admin'].includes(String(role).toLowerCase())?'Super Admin':role==='feature_admin'?'Admin Akses Fitur':'Customer';}setTimeout(()=>refreshTelegramLinkStatus(),150);
+ if(user){out.classList.add('hidden');inside.classList.remove('hidden');document.getElementById('signedInEmail').textContent=user.email||'Akun aktif';document.getElementById('signedInRole').textContent=['owner','super_admin'].includes(String(role).toLowerCase())?'Super Admin':role==='feature_admin'?'Admin Akses Fitur':'Customer';setTimeout(()=>refreshTelegramLinkStatus(),150);}
  else {inside.classList.add('hidden');out.classList.remove('hidden');}
 }
 async function refreshUploadStats(){
