@@ -1,6 +1,3 @@
-function updateOwnerFreshSignalTimers(){
- document.querySelectorAll('[data-fresh-expiry]').forEach(el=>{const ms=Date.parse(el.dataset.expires)-Date.now();if(!(ms>0)){el.textContent='00m 00s';return;}el.textContent=Math.floor(ms/60000)+'m '+String(Math.floor(ms%60000/1000)).padStart(2,'0')+'s';});
-}
 <!doctype html>
 <html lang="id">
 <head>
@@ -19,7 +16,11 @@ function updateOwnerFreshSignalTimers(){
 <title>RitelAI Chart Vision — AI Market Intelligence & Chart Analysis</title>
  <meta name="author" content="RitelAI">
  <meta name="application-name" content="RitelAI Chart Vision">
-<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.tailwindcss.com">
+function updateOwnerFreshSignalTimers(){
+ document.querySelectorAll('[data-fresh-expiry]').forEach(el=>{const ms=Date.parse(el.dataset.expires)-Date.now();if(!(ms>0)){el.textContent='00m 00s';return;}el.textContent=Math.floor(ms/60000)+'m '+String(Math.floor(ms%60000/1000)).padStart(2,'0')+'s';});
+}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
