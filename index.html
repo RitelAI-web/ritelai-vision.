@@ -809,6 +809,12 @@ table{border-color:var(--rv-border)}
   <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><span class="muted text-[9px]">HARGA TERBARU</span><b id="smcCompactPrice" class="block mt-1 text-sm">—</b></div>
   <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3"><span class="muted text-[9px]">STATUS DATA</span><b id="smcCompactStatus" class="block mt-1 text-sm">Menunggu</b></div>
  </div>
+ <div id="ownerZeroPushQuick" class="hidden glass rounded-xl p-3 mt-3 border border-cyan-700/40">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+   <div><b class="text-xs text-cyan-200"><i class="fa-solid fa-bell mr-1"></i>NOTIFIKASI ZERO FLOATING · OWNER</b><p id="ownerZeroPushStatus" class="muted text-[10px] mt-1">Aktifkan agar sinyal FRESH BUY/SELL masuk ke perangkat walau website ditutup.</p></div>
+   <button id="ownerZeroPushBtn" type="button" class="btn border border-cyan-700/60 text-xs" onclick="enableOwnerSMCNotifications()">Aktifkan notifikasi</button>
+  </div>
+ </div>
  <details id="ownerAutoBiasPanel" class="hidden glass rounded-xl p-3 mt-3 border border-amber-700/40">
   <summary class="cursor-pointer list-none flex items-center justify-between gap-3"><div><span class="text-[9px] tracking-widest text-amber-300 font-bold">OWNER ONLY · AUTO MARKET BIAS</span><b class="block text-sm mt-1">Bias harga otomatis</b><span id="ownerAutoBiasSummary" class="muted text-[10px] block mt-1">Menunggu data market</span></div><span class="pill">Detail Owner</span></summary>
   <div class="grid grid-cols-2 gap-2 mt-3"><div class="rounded-lg bg-slate-950/70 border border-slate-800 p-3"><span class="muted text-[9px]">BIAS TERKINI</span><b id="ownerAutoBiasDirection" class="block text-base mt-1">WAIT</b></div><div class="rounded-lg bg-slate-950/70 border border-slate-800 p-3"><span class="muted text-[9px]">HARGA REFERENSI</span><b id="ownerAutoBiasPrice" class="block text-base mt-1">—</b></div></div>
@@ -2292,7 +2298,7 @@ function isOwnerRole(role=currentRole){return ['owner','super_admin'].includes(S
 function setAuthUI(user, role='customer'){
  currentUser=user||null; currentRole=role||'customer';
  setTimeout(()=>loadOwnerZeroFloatingSettings(),250);
- const ownerPanel=document.getElementById('ownerAutoBiasPanel');if(ownerPanel)ownerPanel.classList.toggle('hidden',!user||!isOwnerRole(currentRole));
+ const ownerPanel=document.getElementById('ownerAutoBiasPanel');if(ownerPanel)ownerPanel.classList.toggle('hidden',!user||!isOwnerRole(currentRole));const ownerPushPanel=document.getElementById('ownerZeroPushQuick');if(ownerPushPanel)ownerPushPanel.classList.toggle('hidden',!user||!isOwnerRole(currentRole));
  const compactLabel=document.getElementById('smcCompactBiasLabel');if(compactLabel)compactLabel.textContent=isOwnerRole(currentRole)?'OWNER AUTO BIAS':'BIAS SMC';
  if(user&&typeof scheduleSMCAutoRefresh==='function')setTimeout(()=>scheduleSMCAutoRefresh(true),700);
  document.getElementById('adminTopBtn').classList.toggle('hidden',!user||!['owner','super_admin'].includes(currentRole));
@@ -3123,7 +3129,7 @@ async function runSMCWorkbench(options={}){
  }
 }
 window.enableOwnerSMCNotifications=async function(){
- const status=document.getElementById('ownerSMCNotifyStatus'),btn=document.getElementById('ownerSMCNotifyBtn');
+ const status=document.getElementById('ownerZeroPushStatus')||document.getElementById('ownerSMCNotifyStatus'),btn=document.getElementById('ownerZeroPushBtn')||document.getElementById('ownerSMCNotifyBtn');
  const say=t=>{if(status)status.textContent=t};
  try{
   if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase())){say('Notifikasi Zero Floating hanya untuk akun Owner.');return;}
