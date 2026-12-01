@@ -1896,8 +1896,8 @@ function renderOwnerCustomerRows(){
 }
 async function loadOwnerZeroFloatingSettings(){
  const panel=document.getElementById('ownerZeroFloatingPanel');if(!panel)return;
- const isExactOwner=String(currentRole||'').toLowerCase().trim()==='owner';
- panel.classList.toggle('hidden',!isExactOwner);if(!isExactOwner)return;
+ const canAccessZeroFloating=['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim());
+ panel.classList.toggle('hidden',!canAccessZeroFloating);if(!canAccessZeroFloating)return;
  if(!currentUser?.id)return;
  try{
   const {data,error}=await supabaseClient.from('owner_zero_floating_settings').select('*').eq('user_id',currentUser.id).maybeSingle();
@@ -1909,7 +1909,7 @@ async function loadOwnerZeroFloatingSettings(){
 }
 async function saveOwnerZeroFloatingSettings(){
  const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfSave');
- if(String(currentRole||'').toLowerCase().trim()!=='owner'||!currentUser?.id){if(status)status.textContent='Akses khusus owner.';return;}
+ if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim())||!currentUser?.id){if(status)status.textContent='Akses khusus Owner/Super Admin.';return;}
  const read=id=>Number(document.getElementById(id)?.value);
  const values={break_even_trigger_pips:read('ozfBreakEven'),profit_lock_trigger_pips:read('ozfProfitTrigger'),profit_lock_pips:read('ozfProfitLock'),trailing_distance_pips:read('ozfTrailing'),max_floating_loss_usd:read('ozfMaxLoss')};
  if(Object.values(values).some(v=>!Number.isFinite(v)||v<=0)&&!(values.profit_lock_pips===0)){if(status)status.textContent='Periksa nilai pengaturan.';return;}
