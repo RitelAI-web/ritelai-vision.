@@ -3125,8 +3125,8 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const bear=valid.filter(x=>String(x.trend).toUpperCase()==='BEARISH').length;
  const neutral=valid.length-bull-bear,denom=expected.length,validDenom=Math.max(1,valid.length);
  const buyPct=Math.round(bull/validDenom*100),sellPct=Math.round(bear/validDenom*100),waitPct=Math.max(0,100-buyPct-sellPct);
- const threshold=55;
- const direction=valid.length>=4&&bull/validDenom>=threshold/100?'BUY':valid.length>=4&&bear/validDenom>=threshold/100?'SELL':'WAIT';
+ const threshold=40;
+ const direction=valid.length>=3&&bull/validDenom>=threshold/100?'BUY':valid.length>=3&&bear/validDenom>=threshold/100?'SELL':'WAIT';
  const consensus=direction==='BUY'?'BULLISH':direction==='SELL'?'BEARISH':'MIXED';
  const tone=direction==='BUY'?'text-emerald-300':direction==='SELL'?'text-rose-300':'text-amber-200';
  const safeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3137,7 +3137,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  set('ownerAutoBiasPercent','BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%');
  const reason=direction==='BUY'?'BUY valid: '+bull+'/'+denom+' timeframe bullish ('+buyPct+'%), '+bear+' bearish, '+neutral+' netral. Seluruh timeframe tersedia dan konfluensi melewati ambang '+threshold+'%.':
  direction==='SELL'?'SELL valid: '+bear+'/'+denom+' timeframe bearish ('+sellPct+'%), '+bull+' bullish, '+neutral+' netral. Seluruh timeframe tersedia dan konfluensi melewati ambang '+threshold+'%.':
- valid.length<4?'WAIT: data candle valid baru '+valid.length+'/'+denom+' timeframe; minimal 4 diperlukan untuk membaca konfluensi.':
+ valid.length<3?'WAIT: data candle valid baru '+valid.length+'/'+denom+' timeframe; minimal 3 diperlukan untuk membaca konfluensi.':
  'WAIT: arah belum cukup kompak. BUY '+buyPct+'%, SELL '+sellPct+'%, netral '+waitPct+'%. Perlu minimal '+threshold+'% keselarasan satu arah.';
  set('ownerAutoBiasReason',reason);
  set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+'. Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
@@ -3204,9 +3204,9 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const bars=Array.isArray(selected?.chart_candles)?selected.chart_candles:[];
  const ranges=bars.slice(-15).map(b=>Math.max(+b.high-+b.low,Math.abs(+b.high-(+b.close)),Math.abs(+b.low-(+b.close)))).filter(Number.isFinite);
  const atr=ranges.length?ranges.reduce((a,b)=>a+b,0)/ranges.length:0;
- if(direction==='WAIT'||valid.length<4||!selected||!entryZone||!Number.isFinite(+entryZone.low)||!Number.isFinite(+entryZone.high)||atr<=0){
+ if(direction==='WAIT'||valid.length<3||!selected||!entryZone||!Number.isFinite(+entryZone.low)||!Number.isFinite(+entryZone.high)||atr<=0){
   setPlan('ownerEntryStatus','WAIT · BELUM VALID');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice','—');setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');
-  setPlan('ownerEntryReason',valid.length<4?'Entry ditahan: kurang dari 4 timeframe memiliki data valid. ':direction==='WAIT'?'Entry ditahan: konfluensi belum mencapai 55% dari timeframe valid. ':'Entry disembunyikan: zona timeframe utama atau ATR belum valid. '+'BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%. Area SMC tetap ditampilkan per timeframe.');
+  setPlan('ownerEntryReason',valid.length<3?'Entry ditahan: kurang dari 3 timeframe memiliki data valid. ':direction==='WAIT'?'Entry ditahan: konfluensi belum mencapai 40% dari timeframe valid. ':'Entry disembunyikan: zona timeframe utama atau ATR belum valid. '+'BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%. Area SMC tetap ditampilkan per timeframe.');
  }else{
   const low=Math.min(+entryZone.low,+entryZone.high),high=Math.max(+entryZone.low,+entryZone.high),pip=pipSizeForSymbol(symbol),maxRisk=maxStopDistance(symbol),buffer=Math.max(atr*.5,pip?pip*5:atr*.5);
   const entryMid=(low+high)/2,sl=direction==='BUY'?low-buffer:high+buffer,risk=Math.abs(entryMid-sl);
