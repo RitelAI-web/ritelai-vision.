@@ -852,7 +852,7 @@ table{border-color:var(--rv-border)}
   <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">PIPS TERBAIK</div><b id="ozfPips" class="text-xl">0.0</b></div>
   <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">FEED HARGA</div><b id="ozfFeed" class="text-xs">Menunggu...</b></div>
  </div>
- <div class="mt-3 rounded-xl border border-cyan-700/40 bg-cyan-950/20 p-3 text-[11px]" id="ozfFeedNotice">Tracker memindai satu aset bergiliran setiap menit. Harga posisi diperbarui otomatis saat halaman Owner terbuka.</div>
+ <div class="mt-3 rounded-xl border border-cyan-700/40 bg-cyan-950/20 p-3 text-[11px]" id="ozfFeedNotice">Scanner memeriksa seluruh 8 aset setiap 60 detik. Harga posisi diperbarui setiap 5 detik saat halaman Owner terbuka.</div>
  <div class="flex flex-wrap items-center gap-2 mt-4"><button id="ozfScanNow" class="btn primary" onclick="runOwnerVirtualScan(true)">Scan sekarang</button><span id="ozfSaveStatus" class="muted text-[10px]" aria-live="polite">Menyiapkan tracker...</span></div>
  <div class="mt-4"><div class="font-bold text-sm mb-2">Posisi BUY / SELL berjalan</div><div id="ozfPositionsList" class="space-y-2"><p class="muted text-xs">Memuat posisi virtual...</p></div></div>
  <details class="mt-4"><summary class="cursor-pointer text-xs font-semibold">Pengaturan proteksi simulasi</summary>
@@ -1924,7 +1924,8 @@ async function runOwnerVirtualScan(manual=false){
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'scan'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Scan gagal');
-  if(status)status.textContent=data.created?'Posisi virtual '+data.position.side+' '+data.symbol+' dibuat.':data.symbol+': '+(data.reason||'belum ada setup valid')+'.';
+  const created=Number(data.created_count||0),results=data.results||[];
+  if(status)status.textContent='Scan '+(data.scanned||8)+' aset selesai · '+created+' posisi baru · '+results.filter(x=>x.error).length+' error.';
   await refreshOwnerVirtualSnapshot();
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
  finally{if(btn&&manual)btn.disabled=false;}
@@ -1939,7 +1940,7 @@ async function refreshOwnerVirtualSnapshot(){
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v);};
   put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',active.length?(active.every(x=>x.feed_status==='LIVE')?'LIVE':'PARTIAL'):'BiQuote');
   const badge=document.getElementById('ozfModeBadge');if(badge)badge.textContent='AUTO · WEBSITE';
-  const notice=document.getElementById('ozfFeedNotice');if(notice)notice.textContent='Pembaruan '+new Date(data.scanned_at||Date.now()).toLocaleTimeString('id-ID')+' · Sumber '+(data.source||'BiQuote')+'. Scan aset bergiliran setiap 60 detik.';
+  const notice=document.getElementById('ozfFeedNotice');if(notice)notice.textContent='Pembaruan '+new Date(data.scanned_at||Date.now()).toLocaleTimeString('id-ID')+' · Sumber '+(data.source||'BiQuote')+'. Seluruh 8 aset dipindai setiap 60 detik.';
   const host=document.getElementById('ozfPositionsList');
   if(host)host.innerHTML=positions.length?positions.map(p=>{
    const v=Number(p.current_pips||0),color=v>=0?'text-emerald-300':'text-rose-300',side=p.side==='BUY'?'text-emerald-300':'text-rose-300';
@@ -3118,14 +3119,14 @@ function notifyOwnerSMCEntry(data,symbol,timeframe,direction,zone,spot,inside){
 function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok');
  const expected=['M1','M5','M15','M30','H1','H4','D1','W1'];
- const complete=expected.every(tf=>valid.some(x=>x.timeframe===tf));
+ const complete=valid.length>=4;
  const selected=valid.find(x=>x.timeframe===timeframe);
  const bull=valid.filter(x=>String(x.trend).toUpperCase()==='BULLISH').length;
  const bear=valid.filter(x=>String(x.trend).toUpperCase()==='BEARISH').length;
- const neutral=valid.length-bull-bear,denom=expected.length;
- const buyPct=Math.round(bull/denom*100),sellPct=Math.round(bear/denom*100),waitPct=Math.max(0,100-buyPct-sellPct);
- const threshold=75;
- const direction=complete&&bull/denom>=threshold/100?'BUY':complete&&bear/denom>=threshold/100?'SELL':'WAIT';
+ const neutral=valid.length-bull-bear,denom=expected.length,validDenom=Math.max(1,valid.length);
+ const buyPct=Math.round(bull/validDenom*100),sellPct=Math.round(bear/validDenom*100),waitPct=Math.max(0,100-buyPct-sellPct);
+ const threshold=55;
+ const direction=valid.length>=4&&bull/validDenom>=threshold/100?'BUY':valid.length>=4&&bear/validDenom>=threshold/100?'SELL':'WAIT';
  const consensus=direction==='BUY'?'BULLISH':direction==='SELL'?'BEARISH':'MIXED';
  const tone=direction==='BUY'?'text-emerald-300':direction==='SELL'?'text-rose-300':'text-amber-200';
  const safeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3136,7 +3137,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  set('ownerAutoBiasPercent','BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%');
  const reason=direction==='BUY'?'BUY valid: '+bull+'/'+denom+' timeframe bullish ('+buyPct+'%), '+bear+' bearish, '+neutral+' netral. Seluruh timeframe tersedia dan konfluensi melewati ambang '+threshold+'%.':
  direction==='SELL'?'SELL valid: '+bear+'/'+denom+' timeframe bearish ('+sellPct+'%), '+bull+' bullish, '+neutral+' netral. Seluruh timeframe tersedia dan konfluensi melewati ambang '+threshold+'%.':
- !complete?'WAIT: data belum lengkap ('+valid.length+'/'+denom+' timeframe valid). Periksa feed yang gagal; entry ditahan sampai M1, M5, M15, M30, H1, H4, D1, dan W1 tersedia.':
+ valid.length<4?'WAIT: data candle valid baru '+valid.length+'/'+denom+' timeframe; minimal 4 diperlukan untuk membaca konfluensi.':
  'WAIT: arah belum cukup kompak. BUY '+buyPct+'%, SELL '+sellPct+'%, netral '+waitPct+'%. Perlu minimal '+threshold+'% keselarasan satu arah.';
  set('ownerAutoBiasReason',reason);
  set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+'. Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
@@ -3185,7 +3186,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
    const pip=pipSizeForSymbol(symbol),maxRisk=maxStopDistance(symbol),buffer=Math.max(a*.5,pip?pip*5:a*.5);
    const sl=side==='BUY'?lo-buffer:hi+buffer,risk=Math.abs(mid-sl),riskFromZone=buffer;
    const spot=Number(x.last_price),inside=Number.isFinite(spot)&&spot>=lo&&spot<=hi;
-   if(!maxRisk||riskFromZone>maxRisk)return '<div class="rounded-lg border border-amber-800/50 bg-slate-950/80 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT · RISK TERLALU LEBAR</b></div><p class="muted text-[10px] mt-2">Jarak SL struktural melebihi batas 50 pip atau definisi pip instrumen belum tersedia. Setup dilewati, bukan dipaksa memakai SL terlalu dekat.</p><p class="muted text-[10px]">Reason: '+safeText(reasons.join(' · '))+'</p></div>';
+   if(risk/Math.max(mid,Number.EPSILON)>.02)return '<div class="rounded-lg border border-amber-800/50 bg-slate-950/80 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT · RISK TERLALU LEBAR</b></div><p class="muted text-[10px] mt-2">Jarak SL struktural melebihi batas 50 pip atau definisi pip instrumen belum tersedia. Setup dilewati, bukan dipaksa memakai SL terlalu dekat.</p><p class="muted text-[10px]">Reason: '+safeText(reasons.join(' · '))+'</p></div>';
    const opposing=side==='BUY'?x.supply:x.demand;
    const targetNear=opposing&&Number.isFinite(+opposing.low)&&Number.isFinite(+opposing.high)?(side==='BUY'?Math.min(+opposing.low,+opposing.high):Math.max(+opposing.low,+opposing.high)):null;
    const targetFar=opposing&&Number.isFinite(+opposing.low)&&Number.isFinite(+opposing.high)?(side==='BUY'?Math.max(+opposing.low,+opposing.high):Math.min(+opposing.low,+opposing.high)):null;
@@ -3203,9 +3204,9 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const bars=Array.isArray(selected?.chart_candles)?selected.chart_candles:[];
  const ranges=bars.slice(-15).map(b=>Math.max(+b.high-+b.low,Math.abs(+b.high-(+b.close)),Math.abs(+b.low-(+b.close)))).filter(Number.isFinite);
  const atr=ranges.length?ranges.reduce((a,b)=>a+b,0)/ranges.length:0;
- if(direction==='WAIT'||!complete||!selected||!entryZone||!Number.isFinite(+entryZone.low)||!Number.isFinite(+entryZone.high)||atr<=0){
+ if(direction==='WAIT'||valid.length<4||!selected||!entryZone||!Number.isFinite(+entryZone.low)||!Number.isFinite(+entryZone.high)||atr<=0){
   setPlan('ownerEntryStatus','WAIT · BELUM VALID');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice','—');setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');
-  setPlan('ownerEntryReason',!complete?'Entry disembunyikan: data semua 8 timeframe belum lengkap. ':direction==='WAIT'?'Entry disembunyikan: konfluensi belum mencapai 75% satu arah. ':'Entry disembunyikan: zona timeframe utama atau ATR belum valid. '+'BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%. Area SMC tetap ditampilkan per timeframe.');
+  setPlan('ownerEntryReason',valid.length<4?'Entry ditahan: kurang dari 4 timeframe memiliki data valid. ':direction==='WAIT'?'Entry ditahan: konfluensi belum mencapai 55% dari timeframe valid. ':'Entry disembunyikan: zona timeframe utama atau ATR belum valid. '+'BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%. Area SMC tetap ditampilkan per timeframe.');
  }else{
   const low=Math.min(+entryZone.low,+entryZone.high),high=Math.max(+entryZone.low,+entryZone.high),pip=pipSizeForSymbol(symbol),maxRisk=maxStopDistance(symbol),buffer=Math.max(atr*.5,pip?pip*5:atr*.5);
   const entryMid=(low+high)/2,sl=direction==='BUY'?low-buffer:high+buffer,risk=Math.abs(entryMid-sl);
@@ -3216,13 +3217,13 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
   const tp2=targetZone?(direction==='BUY'?targetZone.high:targetZone.low):(direction==='BUY'?entryMid+risk*3:entryMid-risk*3);
   const targetR=Math.abs(tp1-entryMid)/Math.max(risk,Number.EPSILON);
   const spot=Number(selected.last_price),inside=spot>=low&&spot<=high;
-  if(!maxRisk||buffer>maxRisk){setPlan('ownerEntryStatus','WAIT · RISK TERLALU LEBAR');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');setPlan('ownerEntryReason','Setup dilewati: SL di luar zona struktural membutuhkan lebih dari batas 50 pip atau definisi pip simbol belum tersedia. Jangan mempersempit SL secara paksa.');return;}
+  if(risk/Math.max(entryMid,Number.EPSILON)>.02){setPlan('ownerEntryStatus','WAIT · RISK TERLALU LEBAR');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');setPlan('ownerEntryReason','Setup dilewati: SL di luar zona struktural membutuhkan lebih dari batas 50 pip atau definisi pip simbol belum tersedia. Jangan mempersempit SL secara paksa.');return;}
   if(targetR<1){setPlan('ownerEntryStatus','WAIT · TARGET DEKAT');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');setPlan('ownerEntryReason','Zona lawan terdekat hanya memberi reward di bawah 1R. Entry ditahan sampai ada target zona yang layak.');return;}
   notifyOwnerSMCEntry(data,symbol,timeframe,direction,{low,high},spot,inside);
   setPlan('ownerEntryStatus',inside?'ZONA ENTRY':'TUNGGU RETEST');setPlan('ownerEntrySide',direction);
   const side=document.getElementById('ownerEntrySide');if(side)side.className='block mt-1 text-sm '+tone;
   setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL',formatPrice(sl));setPlan('ownerEntryTP','TP1 '+formatPrice(tp1)+' · TP2 '+formatPrice(tp2));
-  setPlan('ownerEntryReason','Konfluensi '+(direction==='BUY'?buyPct:sellPct)+'% dari seluruh 8 TF. '+(inside?'Harga referensi candle berada di zona rencana.':'Tunggu retest ke zona entry.')+' SL di luar zona + buffer ATR, maksimal 50 pip. TP1/TP2 memakai zona lawan terdekat dari seluruh TF'+(targetZone?' ('+(direction==='BUY'?'supply':'demand')+').':' tidak ditemukan; fallback 2R/3R.')+' Tunggu konfirmasi candle dan cek spread.');
+  setPlan('ownerEntryReason','Konfluensi '+(direction==='BUY'?buyPct:sellPct)+'% dari '+valid.length+' TF valid. '+(inside?'Harga referensi candle berada di zona rencana.':'Tunggu retest ke zona entry.')+' SL di luar zona + buffer ATR, maksimal 50 pip. TP1/TP2 memakai zona lawan terdekat dari seluruh TF'+(targetZone?' ('+(direction==='BUY'?'supply':'demand')+').':' tidak ditemukan; fallback 2R/3R.')+' Tunggu konfirmasi candle dan cek spread.');
  }
 }
 let smcAutoTimer=null,smcAutoBusy=false;
