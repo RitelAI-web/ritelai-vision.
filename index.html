@@ -844,6 +844,28 @@ table{border-color:var(--rv-border)}
   <div><label class="text-[10px] muted block mb-1">Timeframe utama</label><select id="smcTimeframe" class="field" onchange="scheduleSMCAutoRefresh(true)"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
   <div><label class="text-[10px] muted block mb-1">Mode strategi</label><select id="smcMode" class="field"><option>Scalping</option><option selected>Intraday</option><option>Swing</option></select></div>
  </div>
+ <div id="ownerZeroFloatingPanel" class="glass rounded-2xl p-4 mb-4 border border-emerald-700/40 hidden">
+ <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-widest text-emerald-300 font-bold">OWNER EXCLUSIVE · WEBSITE ENGINE</div><h3 class="font-bold text-base mt-1">Zero Floating · Auto Position Tracker</h3><p class="muted text-[10px] mt-1">Sinyal BUY/SELL otomatis · tanpa MT5/EA</p></div><span id="ozfModeBadge" class="pill">STARTING</span></div>
+ <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">POSISI VIRTUAL AKTIF</div><b id="ozfOpenPositions" class="text-xl">0</b></div>
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL FLOATING PIPS</div><b id="ozfFloating" class="text-xl">0.0</b></div>
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">PIPS TERBAIK</div><b id="ozfPips" class="text-xl">0.0</b></div>
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">FEED HARGA</div><b id="ozfFeed" class="text-xs">Menunggu...</b></div>
+ </div>
+ <div class="mt-3 rounded-xl border border-cyan-700/40 bg-cyan-950/20 p-3 text-[11px]" id="ozfFeedNotice">Tracker memindai satu aset bergiliran setiap menit. Harga posisi diperbarui otomatis saat halaman Owner terbuka.</div>
+ <div class="flex flex-wrap items-center gap-2 mt-4"><button id="ozfScanNow" class="btn primary" onclick="runOwnerVirtualScan(true)">Scan sekarang</button><span id="ozfSaveStatus" class="muted text-[10px]" aria-live="polite">Menyiapkan tracker...</span></div>
+ <div class="mt-4"><div class="font-bold text-sm mb-2">Posisi BUY / SELL berjalan</div><div id="ozfPositionsList" class="space-y-2"><p class="muted text-xs">Memuat posisi virtual...</p></div></div>
+ <details class="mt-4"><summary class="cursor-pointer text-xs font-semibold">Pengaturan proteksi simulasi</summary>
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+  <label class="text-xs">Break-even aktif pada (pips)<input id="ozfBreakEven" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="5"></label>
+  <label class="text-xs">Profit lock mulai (pips)<input id="ozfProfitTrigger" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="10"></label>
+  <label class="text-xs">Profit yang dikunci (pips)<input id="ozfProfitLock" class="field mt-1 w-full" type="number" min="0" step="0.1" value="2"></label>
+  <label class="text-xs">Trailing distance (pips)<input id="ozfTrailing" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="5"></label>
+  <label class="text-xs md:col-span-2">Batas floating loss maksimum (USD)<input id="ozfMaxLoss" class="field mt-1 w-full" type="number" min="0.01" step="0.01" value="10"></label>
+ </div><button id="ozfSave" class="btn primary mt-3" onclick="saveOwnerZeroFloatingSettings()">Simpan pengaturan</button>
+ </details>
+ <p class="muted text-[10px] mt-3">Ini posisi virtual website, bukan transaksi broker. Pips dihitung dari harga referensi BiQuote; bukan P/L USD. Break-even, lock, dan trailing hanya simulasi proteksi, bukan order nyata. Spread, komisi, slippage, dan perbedaan harga broker dapat mengubah hasil.</p>
+</div>
  <div id="smcStatus" class="muted text-[11px] mt-3">Analisis SMC otomatis akan dimuat dari data market setelah login.</div>
  <div class="grid sm:grid-cols-3 gap-2 mt-3">
   <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="muted text-[10px]">Konsensus multi-TF</div><b id="smcConsensus" class="block mt-1 text-lg">—</b></div>
@@ -1340,29 +1362,7 @@ table{border-color:var(--rv-border)}
  <section id="tab-admin" class="panel">
   <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">AREA TERBATAS</div><h2 class="text-xl font-extrabold">Dashboard Super Admin</h2><p class="muted text-xs mt-1">Data dibaca dari Supabase sesuai kebijakan akses akun.</p></div><button class="btn primary" onclick="loadAdminData()"><i class="fa-solid fa-rotate mr-1"></i>Muat ulang</button></div>
   <div id="adminNotice" class="rounded-xl border border-amber-800/60 bg-amber-950/20 text-amber-200 p-3 text-xs mb-4">Memeriksa hak akses...</div>
-<div id="ownerZeroFloatingPanel" class="glass rounded-2xl p-4 mb-4 border border-emerald-700/40 hidden">
- <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-widest text-emerald-300 font-bold">OWNER EXCLUSIVE · WEBSITE ENGINE</div><h3 class="font-bold text-base mt-1">Zero Floating · Auto Position Tracker</h3><p class="muted text-[10px] mt-1">Sinyal BUY/SELL otomatis · tanpa MT5/EA</p></div><span id="ozfModeBadge" class="pill">STARTING</span></div>
- <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">POSISI VIRTUAL AKTIF</div><b id="ozfOpenPositions" class="text-xl">0</b></div>
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL FLOATING PIPS</div><b id="ozfFloating" class="text-xl">0.0</b></div>
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">PIPS TERBAIK</div><b id="ozfPips" class="text-xl">0.0</b></div>
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">FEED HARGA</div><b id="ozfFeed" class="text-xs">Menunggu...</b></div>
- </div>
- <div class="mt-3 rounded-xl border border-cyan-700/40 bg-cyan-950/20 p-3 text-[11px]" id="ozfFeedNotice">Tracker memindai satu aset bergiliran setiap menit. Harga posisi diperbarui otomatis saat halaman Owner terbuka.</div>
- <div class="flex flex-wrap items-center gap-2 mt-4"><button id="ozfScanNow" class="btn primary" onclick="runOwnerVirtualScan(true)">Scan sekarang</button><span id="ozfSaveStatus" class="muted text-[10px]" aria-live="polite">Menyiapkan tracker...</span></div>
- <div class="mt-4"><div class="font-bold text-sm mb-2">Posisi BUY / SELL berjalan</div><div id="ozfPositionsList" class="space-y-2"><p class="muted text-xs">Memuat posisi virtual...</p></div></div>
- <details class="mt-4"><summary class="cursor-pointer text-xs font-semibold">Pengaturan proteksi simulasi</summary>
- <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-  <label class="text-xs">Break-even aktif pada (pips)<input id="ozfBreakEven" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="5"></label>
-  <label class="text-xs">Profit lock mulai (pips)<input id="ozfProfitTrigger" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="10"></label>
-  <label class="text-xs">Profit yang dikunci (pips)<input id="ozfProfitLock" class="field mt-1 w-full" type="number" min="0" step="0.1" value="2"></label>
-  <label class="text-xs">Trailing distance (pips)<input id="ozfTrailing" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="5"></label>
-  <label class="text-xs md:col-span-2">Batas floating loss maksimum (USD)<input id="ozfMaxLoss" class="field mt-1 w-full" type="number" min="0.01" step="0.01" value="10"></label>
- </div><button id="ozfSave" class="btn primary mt-3" onclick="saveOwnerZeroFloatingSettings()">Simpan pengaturan</button>
- </details>
- <p class="muted text-[10px] mt-3">Ini posisi virtual website, bukan transaksi broker. Pips dihitung dari harga referensi BiQuote; bukan P/L USD. Break-even, lock, dan trailing hanya simulasi proteksi, bukan order nyata. Spread, komisi, slippage, dan perbedaan harga broker dapat mengubah hasil.</p>
-</div>
- <div id="ownerCustomerCenter" class="glass rounded-2xl p-4 mb-4 border border-cyan-700/40">
+<div id="ownerCustomerCenter" class="glass rounded-2xl p-4 mb-4 border border-cyan-700/40">
    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">OWNER CONTROL CENTER</div><h3 class="font-bold text-base mt-1">Pelanggan & Aktivitas Analisis</h3><p class="muted text-[10px] mt-1">Pantau pendaftaran, penggunaan analisis, dan paket pelanggan dari database.</p></div><button class="btn primary" onclick="loadOwnerCustomerDashboard()"><i class="fa-solid fa-rotate mr-1"></i>Refresh data</button></div>
    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
     <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL TERDAFTAR</div><b id="ownerRegTotal" class="text-2xl">—</b></div>
