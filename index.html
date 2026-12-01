@@ -1914,11 +1914,12 @@ function startOwnerVirtualTracker(){
  if(window.ownerVirtualSnapshotTimer)clearInterval(window.ownerVirtualSnapshotTimer);
  if(window.ownerVirtualScanTimer)clearInterval(window.ownerVirtualScanTimer);
  if(!isOwnerRole(currentRole)||!currentUser?.id)return;
- window.__ozfNextScanAt=Date.now()+60000;updateOwnerZeroFloatingTimer();
+ window.__ozfNextScanAt=Date.now()+30000;updateOwnerZeroFloatingTimer();
  if(window.ownerVirtualCountdownTimer)clearInterval(window.ownerVirtualCountdownTimer);window.ownerVirtualCountdownTimer=setInterval(updateOwnerZeroFloatingTimer,1000);
  refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);
  window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},5000);
- window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},60000);
+ // Faster owner scan cadence to reduce missed short-lived setups; only while page is visible.
+ window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},30000);
  if(!window.__ozfVisibilityBound){window.__ozfVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isOwnerRole(currentRole)){refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);}});}
 }
 async function runOwnerVirtualScan(manual=false){
@@ -1934,7 +1935,7 @@ async function runOwnerVirtualScan(manual=false){
   const activeFresh=await refreshOwnerVirtualSnapshot();
   if(status)status.textContent='Scan '+(data.scanned||8)+' aset selesai · '+activeFresh+' fresh entry aktif · '+created+' posisi virtual · '+results.filter(x=>x.error).length+' error.';
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
- finally{window.__ozfNextScanAt=Date.now()+60000;updateOwnerZeroFloatingTimer();if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
+ finally{window.__ozfNextScanAt=Date.now()+30000;updateOwnerZeroFloatingTimer();if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
 }
 function updateOwnerZeroFloatingTimer(){
  const left=Math.max(0,Math.ceil(((window.__ozfNextScanAt||Date.now()+60000)-Date.now())/1000));
