@@ -1341,25 +1341,28 @@ table{border-color:var(--rv-border)}
   <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">AREA TERBATAS</div><h2 class="text-xl font-extrabold">Dashboard Super Admin</h2><p class="muted text-xs mt-1">Data dibaca dari Supabase sesuai kebijakan akses akun.</p></div><button class="btn primary" onclick="loadAdminData()"><i class="fa-solid fa-rotate mr-1"></i>Muat ulang</button></div>
   <div id="adminNotice" class="rounded-xl border border-amber-800/60 bg-amber-950/20 text-amber-200 p-3 text-xs mb-4">Memeriksa hak akses...</div>
 <div id="ownerZeroFloatingPanel" class="glass rounded-2xl p-4 mb-4 border border-emerald-700/40 hidden">
- <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-widest text-emerald-300 font-bold">OWNER EXCLUSIVE ENGINE</div><h3 class="font-bold text-base mt-1">Zero Floating Control</h3><p class="muted text-[10px] mt-1">Pengaturan proteksi posisi Owner · BUY & SELL · MT5</p></div><span id="ozfModeBadge" class="pill">STANDBY</span></div>
+ <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-widest text-emerald-300 font-bold">OWNER EXCLUSIVE · WEBSITE ENGINE</div><h3 class="font-bold text-base mt-1">Zero Floating · Auto Position Tracker</h3><p class="muted text-[10px] mt-1">Sinyal BUY/SELL otomatis · tanpa MT5/EA</p></div><span id="ozfModeBadge" class="pill">STARTING</span></div>
  <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">POSISI TERBUKA</div><b id="ozfOpenPositions" class="text-xl">—</b></div>
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">FLOATING P/L</div><b id="ozfFloating" class="text-xl">—</b></div>
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL PIPS</div><b id="ozfPips" class="text-xl">—</b></div>
-  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">SUMBER DATA</div><b id="ozfFeed" class="text-xs">Menunggu MT5</b></div>
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">POSISI VIRTUAL AKTIF</div><b id="ozfOpenPositions" class="text-xl">0</b></div>
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL FLOATING PIPS</div><b id="ozfFloating" class="text-xl">0.0</b></div>
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">PIPS TERBAIK</div><b id="ozfPips" class="text-xl">0.0</b></div>
+  <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">FEED HARGA</div><b id="ozfFeed" class="text-xs">Menunggu...</b></div>
  </div>
- <div class="mt-4 rounded-xl border border-amber-700/40 bg-amber-950/20 p-3 text-[11px] text-amber-200" id="ozfFeedNotice">Panel siap dikonfigurasi. Data posisi real-time belum tersedia sampai terminal MT5 mengirim snapshot posisi; belum ada order atau SL yang diubah oleh panel ini.</div>
- <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+ <div class="mt-3 rounded-xl border border-cyan-700/40 bg-cyan-950/20 p-3 text-[11px]" id="ozfFeedNotice">Tracker memindai satu aset bergiliran setiap menit. Harga posisi diperbarui otomatis saat halaman Owner terbuka.</div>
+ <div class="flex flex-wrap items-center gap-2 mt-4"><button id="ozfScanNow" class="btn primary" onclick="runOwnerVirtualScan(true)">Scan sekarang</button><span id="ozfSaveStatus" class="muted text-[10px]" aria-live="polite">Menyiapkan tracker...</span></div>
+ <div class="mt-4"><div class="font-bold text-sm mb-2">Posisi BUY / SELL berjalan</div><div id="ozfPositionsList" class="space-y-2"><p class="muted text-xs">Memuat posisi virtual...</p></div></div>
+ <details class="mt-4"><summary class="cursor-pointer text-xs font-semibold">Pengaturan proteksi simulasi</summary>
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
   <label class="text-xs">Break-even aktif pada (pips)<input id="ozfBreakEven" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="5"></label>
   <label class="text-xs">Profit lock mulai (pips)<input id="ozfProfitTrigger" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="10"></label>
   <label class="text-xs">Profit yang dikunci (pips)<input id="ozfProfitLock" class="field mt-1 w-full" type="number" min="0" step="0.1" value="2"></label>
   <label class="text-xs">Trailing distance (pips)<input id="ozfTrailing" class="field mt-1 w-full" type="number" min="0.1" step="0.1" value="5"></label>
   <label class="text-xs md:col-span-2">Batas floating loss maksimum (USD)<input id="ozfMaxLoss" class="field mt-1 w-full" type="number" min="0.01" step="0.01" value="10"></label>
- </div>
- <div class="flex flex-wrap items-center gap-2 mt-4"><button id="ozfSave" class="btn primary" onclick="saveOwnerZeroFloatingSettings()">Simpan pengaturan</button><span id="ozfSaveStatus" class="muted text-[10px]" aria-live="polite">Mode aman: OFF sampai integrasi posisi MT5 tervalidasi.</span></div>
- <p class="muted text-[10px] mt-3">Khusus role owner. Break-even dan trailing adalah aturan proteksi, bukan jaminan floating selalu nol; spread, komisi, dan slippage tetap berlaku.</p>
+ </div><button id="ozfSave" class="btn primary mt-3" onclick="saveOwnerZeroFloatingSettings()">Simpan pengaturan</button>
+ </details>
+ <p class="muted text-[10px] mt-3">Ini posisi virtual website, bukan transaksi broker. Pips dihitung dari harga referensi BiQuote; bukan P/L USD. Break-even, lock, dan trailing hanya simulasi proteksi, bukan order nyata. Spread, komisi, slippage, dan perbedaan harga broker dapat mengubah hasil.</p>
 </div>
-  <div id="ownerCustomerCenter" class="glass rounded-2xl p-4 mb-4 border border-cyan-700/40">
+ <div id="ownerCustomerCenter" class="glass rounded-2xl p-4 mb-4 border border-cyan-700/40">
    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-[10px] tracking-widest text-cyan-300 font-bold">OWNER CONTROL CENTER</div><h3 class="font-bold text-base mt-1">Pelanggan & Aktivitas Analisis</h3><p class="muted text-[10px] mt-1">Pantau pendaftaran, penggunaan analisis, dan paket pelanggan dari database.</p></div><button class="btn primary" onclick="loadOwnerCustomerDashboard()"><i class="fa-solid fa-rotate mr-1"></i>Refresh data</button></div>
    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
     <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">TOTAL TERDAFTAR</div><b id="ownerRegTotal" class="text-2xl">—</b></div>
@@ -1896,33 +1899,70 @@ function renderOwnerCustomerRows(){
 }
 async function loadOwnerZeroFloatingSettings(){
  const panel=document.getElementById('ownerZeroFloatingPanel');if(!panel)return;
- const canAccessZeroFloating=['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim());
- panel.classList.toggle('hidden',!canAccessZeroFloating);if(!canAccessZeroFloating)return;
- if(!currentUser?.id)return;
+ const allowed=['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim());
+ panel.classList.toggle('hidden',!allowed);if(!allowed)return;if(!currentUser?.id)return;
  try{
-  const {data,error}=await supabaseClient.from('owner_zero_floating_settings').select('*').eq('user_id',currentUser.id).maybeSingle();
-  if(error)throw error;
+  const {data,error}=await supabaseClient.from('owner_zero_floating_settings').select('*').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;
   const values={ozfBreakEven:data?.break_even_trigger_pips??5,ozfProfitTrigger:data?.profit_lock_trigger_pips??10,ozfProfitLock:data?.profit_lock_pips??2,ozfTrailing:data?.trailing_distance_pips??5,ozfMaxLoss:data?.max_floating_loss_usd??10};
   Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});
-  const badge=document.getElementById('ozfModeBadge');if(badge)badge.textContent=data?.enabled?'ARMED · CONFIG ONLY':'STANDBY';
- }catch(e){const s=document.getElementById('ozfSaveStatus');if(s)s.textContent='Pengaturan belum termuat: '+(e.message||'RLS/schema');}
+  await supabaseClient.from('owner_zero_floating_settings').upsert({user_id:currentUser.id,enabled:true,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  startOwnerVirtualTracker();await refreshOwnerVirtualSnapshot();
+ }catch(e){const st=document.getElementById('ozfSaveStatus');if(st)st.textContent='Tracker belum siap: '+(e.message||'periksa koneksi');}
+}
+function startOwnerVirtualTracker(){
+ if(window.ownerVirtualSnapshotTimer)clearInterval(window.ownerVirtualSnapshotTimer);
+ if(window.ownerVirtualScanTimer)clearInterval(window.ownerVirtualScanTimer);
+ if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim())||!currentUser?.id)return;
+ refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);
+ window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},5000);
+ window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},60000);
+}
+async function runOwnerVirtualScan(manual=false){
+ const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfScanNow');
+ if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
+ if(btn&&manual)btn.disabled=true;if(status&&manual)status.textContent='Memindai setup SMC...';
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'scan'}});
+  if(error||data?.error)throw new Error(data?.error||error?.message||'Scan gagal');
+  if(status)status.textContent=data.created?'Posisi virtual '+data.position.side+' '+data.symbol+' dibuat.':data.symbol+': '+(data.reason||'belum ada setup valid')+'.';
+  await refreshOwnerVirtualSnapshot();
+ }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
+ finally{if(btn&&manual)btn.disabled=false;}
+}
+async function refreshOwnerVirtualSnapshot(){
+ if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
+  if(error||data?.error)throw new Error(data?.error||error?.message||'Snapshot gagal');
+  const positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1'].includes(x.status));
+  const sum=active.reduce((n,x)=>n+Number(x.current_pips||0),0),best=active.reduce((n,x)=>n+Number(x.best_pips||0),0);
+  const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v);};
+  put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',active.length?(active.every(x=>x.feed_status==='LIVE')?'LIVE':'PARTIAL'):'BiQuote');
+  const badge=document.getElementById('ozfModeBadge');if(badge)badge.textContent='AUTO · WEBSITE';
+  const notice=document.getElementById('ozfFeedNotice');if(notice)notice.textContent='Pembaruan '+new Date(data.scanned_at||Date.now()).toLocaleTimeString('id-ID')+' · Sumber '+(data.source||'BiQuote')+'. Scan aset bergiliran setiap 60 detik.';
+  const host=document.getElementById('ozfPositionsList');
+  if(host)host.innerHTML=positions.length?positions.map(p=>{
+   const v=Number(p.current_pips||0),color=v>=0?'text-emerald-300':'text-rose-300',side=p.side==='BUY'?'text-emerald-300':'text-rose-300';
+   return '<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-3"><div class="flex justify-between gap-2"><b>'+escapeHtml(p.symbol)+' · <span class="'+side+'">'+escapeHtml(p.side)+'</span></b><b class="'+color+'">'+(v>=0?'+':'')+v.toFixed(1)+' pips</b></div><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-[10px] muted"><span>Entry: '+Number(p.entry_price).toPrecision(7)+'</span><span>Live: '+(p.current_price?Number(p.current_price).toPrecision(7):'—')+'</span><span>SL: '+(p.stop_loss?Number(p.stop_loss).toPrecision(7):'—')+'</span><span>Status: '+escapeHtml(p.status)+' · '+escapeHtml(p.feed_status||'—')+'</span></div><div class="muted text-[10px] mt-2">'+escapeHtml(p.reason||'')+'</div></div>';
+  }).join(''):'<p class="muted text-xs">Belum ada setup tervalidasi. Sistem menunggu konfirmasi, tidak memaksakan entry.</p>';
+ }catch(e){const feed=document.getElementById('ozfFeed');if(feed)feed.textContent='OFFLINE';}
 }
 async function saveOwnerZeroFloatingSettings(){
  const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfSave');
  if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim())||!currentUser?.id){if(status)status.textContent='Akses khusus Owner/Super Admin.';return;}
  const read=id=>Number(document.getElementById(id)?.value);
  const values={break_even_trigger_pips:read('ozfBreakEven'),profit_lock_trigger_pips:read('ozfProfitTrigger'),profit_lock_pips:read('ozfProfitLock'),trailing_distance_pips:read('ozfTrailing'),max_floating_loss_usd:read('ozfMaxLoss')};
- if(Object.values(values).some(v=>!Number.isFinite(v)||v<=0)&&!(values.profit_lock_pips===0)){if(status)status.textContent='Periksa nilai pengaturan.';return;}
+ if(Object.values(values).some(v=>!Number.isFinite(v)||v<=0)&&values.profit_lock_pips!==0){if(status)status.textContent='Periksa nilai pengaturan.';return;}
  if(values.profit_lock_pips<0||values.profit_lock_pips>=values.profit_lock_trigger_pips){if(status)status.textContent='Profit lock harus lebih kecil dari trigger.';return;}
  if(btn)btn.disabled=true;if(status)status.textContent='Menyimpan...';
  try{
-  const {error}=await supabaseClient.from('owner_zero_floating_settings').upsert({user_id:currentUser.id,enabled:false,...values,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error)throw error;
-  const badge=document.getElementById('ozfModeBadge');if(badge)badge.textContent='STANDBY · CONFIG SAVED';
-  if(status)status.textContent='Pengaturan tersimpan. Eksekusi otomatis tetap OFF sampai feed posisi dan proteksi MT5 diuji.';
+  const {error}=await supabaseClient.from('owner_zero_floating_settings').upsert({user_id:currentUser.id,enabled:true,...values,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error)throw error;if(status)status.textContent='Pengaturan simulasi tersimpan. Tracker website tetap berjalan.';
+  await refreshOwnerVirtualSnapshot();
  }catch(e){if(status)status.textContent='Gagal menyimpan: '+(e.message||'Kesalahan');}
  finally{if(btn)btn.disabled=false;}
 }
+
 async function loadOwnerCustomerDashboard(){
  const put=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};
  const host=document.getElementById('ownerCustomerRows');if(host)host.innerHTML='<p class="muted text-xs">Memuat aktivitas pelanggan...</p>';
