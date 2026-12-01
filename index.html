@@ -811,7 +811,7 @@ table{border-color:var(--rv-border)}
  </div>
  <div id="ownerZeroPushQuick" class="hidden glass rounded-xl p-3 mt-3 border border-cyan-700/40">
   <div class="flex flex-wrap items-center justify-between gap-2">
-   <div><b class="text-xs text-cyan-200"><i class="fa-solid fa-bell mr-1"></i>NOTIFIKASI ZERO FLOATING · OWNER</b><p id="ownerZeroPushStatus" class="muted text-[10px] mt-1">Aktifkan agar sinyal FRESH BUY/SELL masuk ke perangkat walau website ditutup.</p></div>
+   <div><b class="text-xs text-cyan-200"><i class="fa-solid fa-bell mr-1"></i>NOTIFIKASI ZERO FLOATING · OWNER</b><p id="ownerZeroPushStatus" class="muted text-[10px] mt-1">Khusus Zero Floating XAUUSD & BTCUSD · FRESH BUY/SELL saja, termasuk saat website ditutup.</p></div>
    <button id="ownerZeroPushBtn" type="button" class="btn border border-cyan-700/60 text-xs" onclick="enableOwnerSMCNotifications()">Aktifkan notifikasi</button>
   </div>
  </div>
@@ -3149,14 +3149,14 @@ window.enableOwnerSMCNotifications=async function(){
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(NEWS_PUSH_VAPID_PUBLIC_KEY)});
   const {data,error}=await supabaseClient.functions.invoke('news-push',{body:{action:'subscribe',subscription:subscription.toJSON()}});
   if(error||data?.error)throw new Error(data?.error||error.message);
-  say('Push Zero Floating aktif di perangkat ini. Notifikasi dikirim saat FRESH BUY/SELL baru muncul.');
+  say('Push Zero Floating XAUUSD/BTCUSD aktif di perangkat ini. Hanya setup FRESH BUY/SELL yang dikirim.');
   if(btn)btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Push Zero Floating aktif';
  }catch(e){say('Belum berhasil: '+(e.message||'Periksa izin browser dan koneksi.'));}
  finally{if(btn)btn.disabled=false;}
 };
 function notifyOwnerSMCEntry(data,symbol,timeframe,direction,zone,spot,inside){
  const status=document.getElementById('ownerSMCNotifyStatus');
- if(!inside||!zone||!['BUY','SELL'].includes(direction))return;
+ if(!['XAUUSD','BTCUSD'].includes(String(symbol||'').toUpperCase())||!inside||!zone||!['BUY','SELL'].includes(direction))return;
  const key='ritelai_owner_smc_alert_'+[symbol,timeframe,direction,Number(zone.low).toPrecision(10),Number(zone.high).toPrecision(10)].join('_');
  try{if(localStorage.getItem(key)==='sent')return;}catch(e){}
  const body=direction+' '+symbol+' '+timeframe+' · harga candle referensi '+spot+' memasuki zona '+zone.low+'–'+zone.high+'. Verifikasi candle konfirmasi, spread, dan harga broker sebelum entry.';
