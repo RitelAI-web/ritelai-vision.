@@ -1917,7 +1917,7 @@ function startOwnerVirtualTracker(){
  window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},5000);
  window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},60000);
 }
-async async function runOwnerVirtualScan(manual=false){
+async function runOwnerVirtualScan(manual=false){
  const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfScanNow');
  if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
  if(btn&&manual)btn.disabled=true;if(status&&manual)status.textContent='Memindai setup SMC...';
@@ -1929,7 +1929,7 @@ async async function runOwnerVirtualScan(manual=false){
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
  finally{if(btn&&manual)btn.disabled=false;}
 }
-async async function refreshOwnerVirtualSnapshot(){
+async function refreshOwnerVirtualSnapshot(){
  if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
@@ -2921,7 +2921,7 @@ function selectSMCAnalysisStep(n){
 document.addEventListener('click',e=>{const b=e.target.closest('#smcSteps [data-step]');if(b)selectSMCAnalysisStep(b.dataset.step);});
 function renderSMCAnalysisChart(data,focus,livePrice){
  const host=document.getElementById('smcAnalysisChart');if(!host)return;
- const bars=Array.isArray(data.chart_candles)?data.chart_candles:[];if(bars.length<10){host.textContent='Data candle belum cukup.';return;}
+ const sourceBars=Array.isArray(data.chart_candles)?data.chart_candles:[];const live=Number.isFinite(Number(livePrice))&&Number(livePrice)>0?Number(livePrice):null;let bars=sourceBars.slice();const tfMs=({M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H4:14400000,D1:86400000,W1:604800000})[String(focus?.timeframe||'M15').toUpperCase()]||900000;if(live!==null&&bars.length){const lastBar=bars[bars.length-1],lastTime=Date.parse(lastBar.time),bucket=Math.floor(Date.now()/tfMs)*tfMs;if(Number.isFinite(lastTime)&&lastTime<bucket){const open=Number(lastBar.close);bars.push({time:new Date(bucket).toISOString(),open,high:Math.max(open,live),low:Math.min(open,live),close:live});}else if(Number.isFinite(lastTime)&&lastTime===bucket){bars[bars.length-1]={...lastBar,high:Math.max(Number(lastBar.high),live),low:Math.min(Number(lastBar.low),live),close:live};}}if(bars.length<10){host.textContent='Data candle belum cukup.';return;}
  const W=1180,H=600,L=54,R=190,T=42,B=48,n=bars.length,pw=W-L-R,ph=H-T-B,dx=pw/n,cw=Math.max(3,Math.min(9,dx*.64));
  const fmt=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:5});
  const values=bars.flatMap(b=>[+b.high,+b.low]).filter(Number.isFinite);
@@ -2935,7 +2935,7 @@ function renderSMCAnalysisChart(data,focus,livePrice){
  const last=bars[bars.length-1],prev=bars.slice(-21,-1),priorHigh=prev.length?Math.max(...prev.map(b=>+b.high)):NaN,priorLow=prev.length?Math.min(...prev.map(b=>+b.low)):NaN;
  if(focus?.sweep_high)add('Liquidity sweep high',priorHigh,'#fda4af');if(focus?.sweep_low)add('Liquidity sweep low',priorLow,'#6ee7b7');
  const fvg=(focus?.fvg||[]).slice(-2);
- const live=Number.isFinite(Number(livePrice))&&Number(livePrice)>0?Number(livePrice):null;const hi0=Math.max(...values,...levels.map(x=>x.value),...(live?[live]:[])),lo0=Math.min(...values,...levels.map(x=>x.value),...(live?[live]:[])),pad=(hi0-lo0)*.10||Math.abs(hi0)*.001,hi=hi0+pad,lo=lo0-pad,span=hi-lo||1,y=v=>T+(hi-v)/span*ph,x=i=>L+(i+.5)*dx;
+ const hi0=Math.max(...values,...levels.map(x=>x.value),...(live?[live]:[])),lo0=Math.min(...values,...levels.map(x=>x.value),...(live?[live]:[])),pad=(hi0-lo0)*.10||Math.abs(hi0)*.001,hi=hi0+pad,lo=lo0-pad,span=hi-lo||1,y=v=>T+(hi-v)/span*ph,x=i=>L+(i+.5)*dx;
  let svg='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Chart SMC tersusun menurut level harga" style="width:100%;min-width:850px;height:auto;display:block">';
  for(let k=0;k<=6;k++){const yy=T+k*ph/6,price=hi-k*span/6;svg+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#26384c"/><text x="'+(W-R+9)+'" y="'+(yy+4)+'" fill="#91a3b9" font-size="12">'+fmt(price)+'</text>';}
  bars.forEach((c,i)=>{const o=+c.open,cl=+c.close,color=cl>=o?'#2dd4a3':'#fb7185',xx=x(i),top=Math.min(y(o),y(cl)),bh=Math.max(2,Math.abs(y(o)-y(cl)));svg+='<line x1="'+xx+'" y1="'+y(+c.high)+'" x2="'+xx+'" y2="'+y(+c.low)+'" stroke="'+color+'" stroke-width="1.6"/><rect x="'+(xx-cw/2)+'" y="'+top+'" width="'+cw+'" height="'+bh+'" rx="1.4" fill="'+color+'"/>';});
@@ -3038,7 +3038,7 @@ async function refreshSMCAccess(force=false){
  })();
  try{return await smcPlanAccessPromise;}finally{smcPlanAccessPromise=null;}
 }
-async async function runSMCWorkbench(options={}){
+async function runSMCWorkbench(options={}){
  const btn=document.getElementById('smcRunBtn'),status=document.getElementById('smcStatus');
  // Tombol manual memang tidak dipasang pada layout ini; refresh otomatis tidak boleh bergantung padanya.
  if(smcAutoBusy)return;
