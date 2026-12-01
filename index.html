@@ -1932,7 +1932,7 @@ function updateOwnerZeroFloatingTimer(){
  const clock=document.getElementById('ozfLastScanTime');if(clock&&window.__ozfLastScanAt)clock.textContent=new Date(window.__ozfLastScanAt).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false});
 }
 async function refreshOwnerVirtualSnapshot(){
- if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
+ if(!currentUser?.id||!isOwnerRole(currentRole))return;
  if(window.__ozfSnapshotBusy)return;window.__ozfSnapshotBusy=true;
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
