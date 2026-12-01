@@ -1911,9 +1911,9 @@ function startOwnerVirtualTracker(){
  if(!window.__ozfVisibilityBound){window.__ozfVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim())){refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);}});}
 }
 async function runOwnerVirtualScan(manual=false){
+ if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
  if(window.__ozfScanBusy)return;window.__ozfScanBusy=true;
  const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfScanNow');
- if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
  if(btn&&manual)btn.disabled=true;if(status&&manual)status.textContent='Memindai setup SMC...';
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'scan'}});
@@ -1925,8 +1925,8 @@ async function runOwnerVirtualScan(manual=false){
  finally{if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
 }
 async function refreshOwnerVirtualSnapshot(){
- if(window.__ozfSnapshotBusy)return;window.__ozfSnapshotBusy=true;
  if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
+ if(window.__ozfSnapshotBusy)return;window.__ozfSnapshotBusy=true;
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Snapshot gagal');
