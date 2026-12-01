@@ -880,7 +880,7 @@ table{border-color:var(--rv-border)}
  <button type="button" data-step="1" class="smc-step active">1 · Chart</button><button type="button" data-step="2" class="smc-step">2 · Akumulasi</button><button type="button" data-step="3" class="smc-step">3 · Sweep</button><button type="button" data-step="4" class="smc-step">4 · MSS</button><button type="button" data-step="5" class="smc-step">5 · FVG</button><button type="button" data-step="6" class="smc-step">6 · Target</button></div>
  <p id="smcStepDescription" class="muted text-xs rounded-lg bg-slate-900 p-3 mt-3">Langkah 1: baca candle historis dan swing high/low.</p>
  <div id="smcAnalysisFullscreen" class="rounded-xl bg-[#07111f] mt-3 p-2"><div class="flex flex-wrap items-center gap-2 mb-2"><button type="button" class="btn text-xs" onclick="zoomSMCAnalysisChart(-1)">−</button><button type="button" class="btn text-xs" onclick="zoomSMCAnalysisChart(0)">Reset zoom</button><button type="button" class="btn text-xs" onclick="zoomSMCAnalysisChart(1)">＋</button><button type="button" class="btn text-xs" onclick="fullscreenSMCAnalysisChart()">⛶ Layar penuh</button><span id="smcAnalysisZoomLabel" class="muted text-[10px]">Zoom 100%</span><span class="muted text-[10px]">Pinch untuk zoom · geser untuk navigasi</span></div><div id="smcAnalysisChartScroll" class="overflow-auto rounded-lg" style="height:min(62vh,620px);min-height:360px;touch-action:pan-x pan-y"><p id="smcLiveLevelStamp" class="muted text-[10px] mb-2">Menunggu tick live · level struktur dari candle tertutup</p><div id="smcAnalysisChart" class="min-h-[360px] flex items-center justify-center"><p class="muted text-xs p-6">Jalankan analisa untuk menampilkan penanda 1–6.</p></div></div></div>
- <p class="muted text-[10px] mt-2">Tahap yang tidak terkonfirmasi akan ditandai belum valid, bukan dibuat-buat.</p></div><div class="mt-5"><div class="flex items-center justify-between gap-2"><b class="text-sm">Peta Analisa SMC per Timeframe</b><span class="pill">M1 · M5 · M15 · M30 · H1 · H4 · D1</span></div><p class="muted text-[10px] mt-1">Setiap timeframe memiliki chart candle dan area 1–6 sendiri. Pilih chart untuk zoom.</p><div id="smcAllTfCharts" class="grid grid-cols-1 xl:grid-cols-2 gap-3 mt-3"><p class="muted text-xs">Jalankan analisa multi-timeframe untuk memuat seluruh chart.</p></div></div><div class="rounded-xl border border-cyan-900/50 bg-slate-950/80 p-3 mt-4"><div class="flex flex-wrap justify-between items-center gap-2"><div><b class="text-xs">Chart Candlestick + Bayangan Skenario</b><p class="muted text-[10px] mt-1">Candle pasar · garis putus-putus = proyeksi skenario.</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" class="btn text-xs" onclick="zoomSMCChart(-1)">−</button><button type="button" class="btn text-xs" onclick="zoomSMCChart(0)">Reset</button><button type="button" class="btn text-xs" onclick="zoomSMCChart(1)">＋</button><button type="button" class="btn text-xs" onclick="toggleSMCChartFullscreen()">⛶ Besarkan</button><span id="smcProjectionBadge" class="pill">Menunggu analisis</span></div></div><div id="smcChartScroll" class="mt-2 overflow-auto rounded-lg bg-[#07111f] min-h-[280px]"><div id="smcChart" class="min-h-[280px] flex items-center justify-center"><p class="muted text-xs p-6 text-center">Bayangan skenario tampil setelah analisis.</p></div></div><div id="smcProjectionText" class="text-[11px] muted mt-2">Belum ada proyeksi.</div><p class="muted text-[10px] mt-3">Proyeksi ke depan terpisah dari analisa struktur candle aktual.</p></div>
+ <p class="muted text-[10px] mt-2">Tahap yang tidak terkonfirmasi akan ditandai belum valid, bukan dibuat-buat.</p></div><div class="mt-5"><div class="flex items-center justify-between gap-2"><b class="text-sm">Peta Analisa SMC per Timeframe</b><span class="pill">M1 · M5 · M15 · M30 · H1 · H4 · D1 · W1</span></div><p class="muted text-[10px] mt-1">Setiap timeframe memiliki chart candle dan area 1–6 sendiri. Pilih chart untuk zoom.</p><div id="smcAllTfCharts" class="grid grid-cols-1 xl:grid-cols-2 gap-3 mt-3"><p class="muted text-xs">Jalankan analisa multi-timeframe untuk memuat seluruh chart.</p></div></div><div class="rounded-xl border border-cyan-900/50 bg-slate-950/80 p-3 mt-4"><div class="flex flex-wrap justify-between items-center gap-2"><div><b class="text-xs">Chart Candlestick + Bayangan Skenario</b><p class="muted text-[10px] mt-1">Candle pasar · garis putus-putus = proyeksi skenario.</p></div><div class="flex flex-wrap items-center gap-2"><button type="button" class="btn text-xs" onclick="zoomSMCChart(-1)">−</button><button type="button" class="btn text-xs" onclick="zoomSMCChart(0)">Reset</button><button type="button" class="btn text-xs" onclick="zoomSMCChart(1)">＋</button><button type="button" class="btn text-xs" onclick="toggleSMCChartFullscreen()">⛶ Besarkan</button><span id="smcProjectionBadge" class="pill">Menunggu analisis</span></div></div><div id="smcChartScroll" class="mt-2 overflow-auto rounded-lg bg-[#07111f] min-h-[280px]"><div id="smcChart" class="min-h-[280px] flex items-center justify-center"><p class="muted text-xs p-6 text-center">Bayangan skenario tampil setelah analisis.</p></div></div><div id="smcProjectionText" class="text-[11px] muted mt-2">Belum ada proyeksi.</div><p class="muted text-[10px] mt-3">Proyeksi ke depan terpisah dari analisa struktur candle aktual.</p></div>
  <div class="mt-4"><b class="text-xs">Peta arah timeframe</b><div id="smcTimeframeGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mt-2"><div class="muted text-[10px]">Menunggu data...</div></div></div>
  <div class="grid lg:grid-cols-2 gap-3 mt-4">
   <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><b class="text-xs">Struktur & likuiditas</b><div id="smcStructure" class="mt-2 text-xs muted">Belum dianalisis.</div></div>
@@ -3081,7 +3081,7 @@ async function runSMCWorkbench(options={}){
   const bull=valid.filter(x=>x.trend==='BULLISH').length,bear=valid.filter(x=>x.trend==='BEARISH').length;
   document.getElementById('smcGuidance').textContent=data.consensus==='BULLISH'?'Mayoritas timeframe bullish ('+bull+'/'+valid.length+'). Prioritaskan mencari konfirmasi buy di pullback; hindari mengejar candle impulsif.':data.consensus==='BEARISH'?'Mayoritas timeframe bearish ('+bear+'/'+valid.length+'). Prioritaskan mencari konfirmasi sell saat retracement; perhatikan area demand.':'Timeframe belum searah. Tunggu struktur lebih jelas atau gunakan mode menunggu; jangan memaksakan entry.';
   document.getElementById('smcDisclaimer').textContent=data.disclaimer||'Analisis estimasi berbasis candle tertutup.';
-  status.textContent='Diperbarui '+new Date(data.generated_at).toLocaleString('id-ID')+' · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
+  status.textContent='Diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
  }catch(e){
   if(status)status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');
   console.error('runSMCWorkbench:',e);
@@ -3109,7 +3109,7 @@ function notifyOwnerSMCEntry(data,symbol,timeframe,direction,zone,spot,inside){
    if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).pathname).then(reg=>{if(reg)reg.showNotification('RitelAI · Zona entry '+direction,{body,tag,data:{url:'./'}});else new Notification('RitelAI · Zona entry '+direction,{body,tag});}).catch(()=>new Notification('RitelAI · Zona entry '+direction,{body,tag}));}
    else new Notification('RitelAI · Zona entry '+direction,{body,tag});
    try{localStorage.setItem(key,'sent');}catch(e){}
-   if(status)status='Notifikasi terkirim: '+direction+' '+symbol+' '+timeframe;
+   if(status)status.textContent='Notifikasi terkirim: '+direction+' '+symbol+' '+timeframe;
    const el=document.getElementById('ownerSMCNotifyStatus');if(el)el.textContent='Notifikasi terkirim · '+direction+' '+symbol+' '+timeframe+' · '+new Date().toLocaleTimeString('id-ID');
   }catch(e){console.warn('Owner SMC notification',e);}
  }else if(status)status.textContent='Harga memasuki zona '+direction+'. Aktifkan izin notifikasi untuk menerima peringatan sistem.';
@@ -3138,7 +3138,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  !complete?'WAIT: data belum lengkap ('+valid.length+'/'+denom+' timeframe valid). Periksa feed yang gagal; entry ditahan sampai M1, M5, M15, M30, H1, H4, D1, dan W1 tersedia.':
  'WAIT: arah belum cukup kompak. BUY '+buyPct+'%, SELL '+sellPct+'%, netral '+waitPct+'%. Perlu minimal '+threshold+'% keselarasan satu arah.';
  set('ownerAutoBiasReason',reason);
- set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID')+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID')+'. Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
+ set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+'. Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
  window.ownerBiasNextRefreshAt=Date.now()+60000;
  set('ownerEntryTime','Analisis terakhir: '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · pemindaian otomatis setiap 60 detik.');
  const compact=document.getElementById('smcCompactBias');if(compact){compact.textContent=direction;compact.className='block mt-1 text-sm '+tone;}
@@ -3246,6 +3246,23 @@ function startSMCAutoRefresh(){
  window.smcAutoInterval=setInterval(()=>{if(document.visibilityState==='visible')runSMCWorkbench({auto:true});},60000);
 }
 document.addEventListener('DOMContentLoaded',()=>{syncSMCSymbol();startSMCAutoRefresh();});
+</script>
+<script>
+/* Independent owner SMC clock fallback: keeps WIB clock and countdown moving even if other UI handlers fail. */
+(function(){
+ function tickOwnerClock(){
+  const clock=document.getElementById('ownerEntryClock'),countdown=document.getElementById('ownerEntryCountdown');
+  const now=Date.now();
+  if(clock){try{clock.textContent=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(now));}catch(_){clock.textContent=new Date(now).toLocaleTimeString('id-ID');}}
+  if(countdown){
+   if(!window.ownerBiasNextRefreshAt||window.ownerBiasNextRefreshAt<now-60000)window.ownerBiasNextRefreshAt=now+60000;
+   const remaining=Math.max(0,Math.ceil((window.ownerBiasNextRefreshAt-now)/1000));
+   countdown.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{tickOwnerClock();setInterval(tickOwnerClock,1000);});
+ else{tickOwnerClock();setInterval(tickOwnerClock,1000);}
+})();
 </script>
 
 </body>
