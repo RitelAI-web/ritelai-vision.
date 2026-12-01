@@ -3048,6 +3048,7 @@ async function runSMCWorkbench(options={}){
  if(!(await refreshSMCAccess()))return;
  const symbol=document.getElementById('smcSymbol')?.value||'XAUUSD',timeframe=document.getElementById('smcTimeframe')?.value||'M15';
  smcAutoBusy=true;
+ if(window.resetOwnerSMCCountdown)window.resetOwnerSMCCountdown(60000);
  if(btn){btn.disabled=true;btn.textContent='Membaca 7 timeframe...';}
  if(status)status.textContent=options.auto?'Memperbarui bias market dan SMC otomatis dari candle terbaru...':'Mengambil candle tertutup dan menghitung struktur pasar...';
  try{
@@ -3237,6 +3238,7 @@ function updateOwnerEntryClock(){
 function startSMCAutoRefresh(){
  syncSMCSymbol();
  window.ownerBiasNextRefreshAt=Date.now()+60000;
+ if(window.resetOwnerSMCCountdown)window.resetOwnerSMCCountdown(60000);
  updateOwnerEntryClock();
  if(window.ownerEntryClockInterval)clearInterval(window.ownerEntryClockInterval);
  window.ownerEntryClockInterval=setInterval(updateOwnerEntryClock,1000);
@@ -3248,20 +3250,23 @@ function startSMCAutoRefresh(){
 document.addEventListener('DOMContentLoaded',()=>{syncSMCSymbol();startSMCAutoRefresh();});
 </script>
 <script>
-/* Independent owner SMC clock fallback: keeps WIB clock and countdown moving even if other UI handlers fail. */
+/* Independent owner clock: its own deadline avoids stale shared timer state. */
 (function(){
+ if(!window.__ownerSMCDeadline)window.__ownerSMCDeadline=Date.now()+60000;
+ window.resetOwnerSMCCountdown=function(ms=60000){window.__ownerSMCDeadline=Date.now()+ms;};
  function tickOwnerClock(){
-  const clock=document.getElementById('ownerEntryClock'),countdown=document.getElementById('ownerEntryCountdown');
-  const now=Date.now();
+  const now=Date.now(),clock=document.getElementById('ownerEntryClock'),countdown=document.getElementById('ownerEntryCountdown');
   if(clock){try{clock.textContent=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(now));}catch(_){clock.textContent=new Date(now).toLocaleTimeString('id-ID');}}
   if(countdown){
-   if(!window.ownerBiasNextRefreshAt||window.ownerBiasNextRefreshAt<now-60000)window.ownerBiasNextRefreshAt=now+60000;
-   const remaining=Math.max(0,Math.ceil((window.ownerBiasNextRefreshAt-now)/1000));
+   if(!Number.isFinite(window.__ownerSMCDeadline)||window.__ownerSMCDeadline<=now)window.__ownerSMCDeadline=now+60000;
+   const remaining=Math.max(0,Math.ceil((window.__ownerSMCDeadline-now)/1000));
    countdown.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+   countdown.setAttribute('aria-live','off');
   }
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{tickOwnerClock();setInterval(tickOwnerClock,1000);});
- else{tickOwnerClock();setInterval(tickOwnerClock,1000);}
+ const start=()=>{tickOwnerClock();if(window.__ownerSMCClockTimer)clearInterval(window.__ownerSMCClockTimer);window.__ownerSMCClockTimer=setInterval(tickOwnerClock,1000);};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickOwnerClock();});
 })();
 </script>
 
