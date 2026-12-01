@@ -1917,7 +1917,7 @@ function startOwnerVirtualTracker(){
  window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},5000);
  window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},60000);
 }
-async function runOwnerVirtualScan(manual=false){
+async async function runOwnerVirtualScan(manual=false){
  const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfScanNow');
  if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
  if(btn&&manual)btn.disabled=true;if(status&&manual)status.textContent='Memindai setup SMC...';
@@ -1929,7 +1929,7 @@ async function runOwnerVirtualScan(manual=false){
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
  finally{if(btn&&manual)btn.disabled=false;}
 }
-async function refreshOwnerVirtualSnapshot(){
+async async function refreshOwnerVirtualSnapshot(){
  if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
@@ -3038,7 +3038,7 @@ async function refreshSMCAccess(force=false){
  })();
  try{return await smcPlanAccessPromise;}finally{smcPlanAccessPromise=null;}
 }
-async function runSMCWorkbench(options={}){
+async async function runSMCWorkbench(options={}){
  const btn=document.getElementById('smcRunBtn'),status=document.getElementById('smcStatus');
  // Tombol manual memang tidak dipasang pada layout ini; refresh otomatis tidak boleh bergantung padanya.
  if(smcAutoBusy)return;
