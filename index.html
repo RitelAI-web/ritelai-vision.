@@ -1922,7 +1922,8 @@ async function runOwnerVirtualScan(manual=false){
   if(error||data?.error)throw new Error(data?.error||error?.message||'Scan gagal');
   const created=Number(data.created_count||0),results=data.results||[];
   if(status)status.textContent='Scan '+(data.scanned||8)+' aset selesai · '+Number(data.fresh_signal_count||0)+' fresh entry · '+created+' posisi virtual · '+results.filter(x=>x.error).length+' error.';
-  await refreshOwnerVirtualSnapshot();
+  const activeFresh=await refreshOwnerVirtualSnapshot();
+  if(status)status.textContent='Scan '+(data.scanned||8)+' aset selesai · '+activeFresh+' fresh entry aktif · '+created+' posisi virtual · '+results.filter(x=>x.error).length+' error.';
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
  finally{window.__ozfNextScanAt=Date.now()+60000;updateOwnerZeroFloatingTimer();if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
 }
@@ -1953,9 +1954,10 @@ async function refreshOwnerVirtualSnapshot(){
   }
   if(host)host.innerHTML=positions.length?positions.map(p=>{
    const v=Number(p.current_pips||0),color=v>=0?'text-emerald-300':'text-rose-300',side=p.side==='BUY'?'text-emerald-300':'text-rose-300';
-   return '<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-3"><div class="flex justify-between gap-2"><b>'+escapeHtml(p.symbol)+' · <span class="'+side+'">'+escapeHtml(p.side)+'</span></b><b class="'+color+'">'+(v>=0?'+':'')+v.toFixed(1)+' pips</b></div><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-[10px] muted"><span>Entry: '+Number(p.entry_price).toPrecision(7)+'</span><span>Live: '+(p.current_price?Number(p.current_price).toPrecision(7):'—')+'</span><span>SL: '+(p.stop_loss?Number(p.stop_loss).toPrecision(7):'—')+'</span><span>Status: '+escapeHtml(p.status)+' · '+escapeHtml(p.feed_status||'—')+'</span></div><div class="muted text-[10px] mt-2">'+escapeHtml(p.reason||'')+'</div></div>';
+   return '<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-3"><div class="flex justify-between gap-2"><b>'+escapeHtml(p.symbol)+' · <span class="'+side+'">'+escapeHtml(p.side)+'</span></b><b class="'+color+'">'+(v>=0?'+':'')+v.toFixed(1)+' '+(p.symbol==='BTCUSD'?'pts':'pips')+'</b></div><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-[10px] muted"><span>Entry: '+Number(p.entry_price).toPrecision(7)+'</span><span>Live: '+(p.current_price?Number(p.current_price).toPrecision(7):'—')+'</span><span>SL: '+(p.stop_loss?Number(p.stop_loss).toPrecision(7):'—')+'</span><span>Status: '+escapeHtml(p.status)+' · '+escapeHtml(p.feed_status||'—')+'</span></div><div class="muted text-[10px] mt-2">'+escapeHtml(p.reason||'')+'</div></div>';
   }).join(''):'<p class="muted text-xs">Belum ada setup tervalidasi. Sistem menunggu konfirmasi, tidak memaksakan entry.</p>';
- }catch(e){const feed=document.getElementById('ozfFeed');if(feed)feed.textContent='OFFLINE';}
+  return (data.fresh_signals||[]).length;
+ }catch(e){const feed=document.getElementById('ozfFeed');if(feed)feed.textContent='OFFLINE';return 0;}
  finally{window.__ozfSnapshotBusy=false;}
 }
 async function saveOwnerZeroFloatingSettings(){
