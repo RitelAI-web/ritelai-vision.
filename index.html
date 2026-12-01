@@ -1891,7 +1891,7 @@ function renderOwnerCustomerRows(){
 }
 async function loadOwnerZeroFloatingSettings(){
  const panel=document.getElementById('ownerZeroFloatingPanel');if(!panel)return;
- const allowed=['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim());
+ const allowed=isOwnerRole(currentRole);
  panel.classList.toggle('hidden',!allowed);if(!allowed)return;if(!currentUser?.id)return;
  try{
   const {data,error}=await supabaseClient.from('owner_zero_floating_settings').select('*').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;
@@ -1904,16 +1904,16 @@ async function loadOwnerZeroFloatingSettings(){
 function startOwnerVirtualTracker(){
  if(window.ownerVirtualSnapshotTimer)clearInterval(window.ownerVirtualSnapshotTimer);
  if(window.ownerVirtualScanTimer)clearInterval(window.ownerVirtualScanTimer);
- if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim())||!currentUser?.id)return;
+ if(!isOwnerRole(currentRole)||!currentUser?.id)return;
  window.__ozfNextScanAt=Date.now()+60000;updateOwnerZeroFloatingTimer();
  if(window.ownerVirtualCountdownTimer)clearInterval(window.ownerVirtualCountdownTimer);window.ownerVirtualCountdownTimer=setInterval(updateOwnerZeroFloatingTimer,1000);
  refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);
  window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},5000);
  window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},60000);
- if(!window.__ozfVisibilityBound){window.__ozfVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim())){refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);}});}
+ if(!window.__ozfVisibilityBound){window.__ozfVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isOwnerRole(currentRole)){refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);}});}
 }
 async function runOwnerVirtualScan(manual=false){
- if(!currentUser?.id||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim()))return;
+ if(!currentUser?.id||!isOwnerRole(currentRole))return;
  if(window.__ozfScanBusy)return;window.__ozfScanBusy=true;
  const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfScanNow');
  if(btn&&manual)btn.disabled=true;if(status&&manual)status.textContent='Memindai setup SMC...';
@@ -1921,7 +1921,7 @@ async function runOwnerVirtualScan(manual=false){
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'scan'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Scan gagal');
   const created=Number(data.created_count||0),results=data.results||[];
-  if(status)status.textContent='Scan '+(data.scanned||8)+' aset selesai · '+created+' posisi baru · '+results.filter(x=>x.error).length+' error.';
+  if(status)status.textContent='Scan '+(data.scanned||8)+' aset selesai · '+Number(data.fresh_signal_count||0)+' fresh entry · '+created+' posisi virtual · '+results.filter(x=>x.error).length+' error.';
   await refreshOwnerVirtualSnapshot();
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
  finally{window.__ozfNextScanAt=Date.now()+60000;updateOwnerZeroFloatingTimer();if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
@@ -1960,7 +1960,7 @@ async function refreshOwnerVirtualSnapshot(){
 }
 async function saveOwnerZeroFloatingSettings(){
  const status=document.getElementById('ozfSaveStatus'),btn=document.getElementById('ozfSave');
- if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase().trim())||!currentUser?.id){if(status)status.textContent='Akses khusus Owner/Super Admin.';return;}
+ if(!isOwnerRole(currentRole)||!currentUser?.id){if(status)status.textContent='Akses khusus Owner/Super Admin.';return;}
  const read=id=>Number(document.getElementById(id)?.value);
  const values={break_even_trigger_pips:read('ozfBreakEven'),profit_lock_trigger_pips:read('ozfProfitTrigger'),profit_lock_pips:read('ozfProfitLock'),trailing_distance_pips:read('ozfTrailing'),max_floating_loss_usd:read('ozfMaxLoss')};
  if(Object.values(values).some(v=>!Number.isFinite(v)||v<=0)&&values.profit_lock_pips!==0){if(status)status.textContent='Periksa nilai pengaturan.';return;}
