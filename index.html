@@ -1947,7 +1947,7 @@ async function refreshOwnerVirtualSnapshot(){
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Snapshot gagal');
-  const positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1'].includes(x.status));
+  const positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1'].includes(x.status)&&String(x.feed_status||'').toUpperCase()==='LIVE');
   const sum=active.reduce((n,x)=>n+Number(x.current_pips||0),0),best=active.reduce((n,x)=>n+Number(x.best_pips||0),0);
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v);};
   put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',active.length?(active.every(x=>x.feed_status==='LIVE')?'LIVE':'PARTIAL'):'BiQuote');
