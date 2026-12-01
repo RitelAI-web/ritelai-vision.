@@ -3123,12 +3123,26 @@ async function runSMCWorkbench(options={}){
  }
 }
 window.enableOwnerSMCNotifications=async function(){
- const status=document.getElementById('ownerSMCNotifyStatus');
- if(!('Notification' in window)){if(status)status.textContent='Browser tidak mendukung notifikasi sistem. Alert hanya dapat ditampilkan di halaman.';return;}
- try{const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-  if(status)status.textContent=p==='granted'?'Notifikasi SMC Owner aktif di perangkat ini.':'Izin notifikasi belum diberikan.';
-  const btn=document.getElementById('ownerSMCNotifyBtn');if(btn&&p==='granted')btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Notifikasi SMC aktif';
- }catch(e){if(status)status.textContent='Gagal meminta izin notifikasi: '+(e.message||'coba lagi');}
+ const status=document.getElementById('ownerSMCNotifyStatus'),btn=document.getElementById('ownerSMCNotifyBtn');
+ const say=t=>{if(status)status.textContent=t};
+ try{
+  if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase())){say('Notifikasi Zero Floating hanya untuk akun Owner.');return;}
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){say('Browser ini belum mendukung push notification.');return;}
+  if(!supabaseClient){say('Koneksi akun belum siap.');return;}
+  const {data:{session}}=await supabaseClient.auth.getSession();if(!session){say('Login Owner diperlukan.');return;}
+  if(Notification.permission==='denied'){say('Izin notifikasi diblokir. Aktifkan izin situs di pengaturan browser.');return;}
+  if(btn)btn.disabled=true;
+  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(permission!=='granted'){say('Izin notifikasi belum diberikan.');return;}
+  const registration=await navigator.serviceWorker.register(new URL('sw.js',document.baseURI),{scope:new URL('./',document.baseURI).pathname});
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(NEWS_PUSH_VAPID_PUBLIC_KEY)});
+  const {data,error}=await supabaseClient.functions.invoke('news-push',{body:{action:'subscribe',subscription:subscription.toJSON()}});
+  if(error||data?.error)throw new Error(data?.error||error.message);
+  say('Push Zero Floating aktif di perangkat ini. Notifikasi dikirim saat FRESH BUY/SELL baru muncul.');
+  if(btn)btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Push Zero Floating aktif';
+ }catch(e){say('Belum berhasil: '+(e.message||'Periksa izin browser dan koneksi.'));}
+ finally{if(btn)btn.disabled=false;}
 };
 function notifyOwnerSMCEntry(data,symbol,timeframe,direction,zone,spot,inside){
  const status=document.getElementById('ownerSMCNotifyStatus');
