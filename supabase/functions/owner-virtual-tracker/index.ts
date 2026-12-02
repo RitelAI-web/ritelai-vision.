@@ -143,7 +143,7 @@ Deno.serve(async(req)=>{
       const retained=sameTf.find((x:any)=>{
        if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status)||Date.parse(x.expires_at||"")<=Date.now())return false;
        const oldMid=(Number(x.entry_low)+Number(x.entry_high))/2,newMid=(loTf+hiTf)/2;
-       const driftLimit=Math.max(atrTf*.35,Math.abs(referencePrice)*.0002);
+       const driftLimit=Math.max(atrTf*.35,Math.abs((loTf+hiTf)/2)*.0002);
        return Number.isFinite(oldMid)&&Math.abs(oldMid-newMid)<=driftLimit;
       });
       if(retained){
