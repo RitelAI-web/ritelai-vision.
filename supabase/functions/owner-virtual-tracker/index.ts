@@ -132,8 +132,16 @@ Deno.serve(async(req)=>{
        const inEntry=quoteLive&&live>=loTf&&live<=hiTf;
        const stageTf=inEntry?"FRESH":"READY";
        const riskTf=Math.min(Math.max(atrTf*.35,Math.abs(entryTf-(sideTf==="BUY"?loTf:hiTf))*.25,referencePrice*.0003),referencePrice*.012);
-       const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null].filter(Boolean);
-       candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
+       const projectionBars=(Array.isArray(row.chart_candles)?row.chart_candles:[]).slice(-70);
+        const projectionLevels:number[]=[];
+        for(let pi=2;pi<projectionBars.length-2;pi++){const pb=projectionBars[pi],left=projectionBars.slice(pi-2,pi),right=projectionBars.slice(pi+1,pi+3);if(sideTf==="BUY"&&left.every((x:any)=>Number(pb.high)>=Number(x.high))&&right.every((x:any)=>Number(pb.high)>=Number(x.high))&&Number(pb.high)>entryTf)projectionLevels.push(Number(pb.high));if(sideTf==="SELL"&&left.every((x:any)=>Number(pb.low)<=Number(x.low))&&right.every((x:any)=>Number(pb.low)<=Number(x.low))&&Number(pb.low)<entryTf)projectionLevels.push(Number(pb.low));}
+        const directionalPrices=projectionBars.flatMap((b:any)=>sideTf==="BUY"?[Number(b.high)]:[Number(b.low)]).filter((v:number)=>Number.isFinite(v)&&(sideTf==="BUY"?v>entryTf:v<entryTf));
+        const directionalExtreme=directionalPrices.length?(sideTf==="BUY"?Math.max(...directionalPrices):Math.min(...directionalPrices)):null;
+        const projectionTarget=projectionLevels.length?(sideTf==="BUY"?Math.min(...projectionLevels):Math.max(...projectionLevels)):directionalExtreme;
+        const projectionPips=projectionTarget===null?null:Math.abs(projectionTarget-entryTf)/0.01;
+        const projectionReason=projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · TARGET_BASIS="+(projectionLevels.length?"swing liquidity terkonfirmasi":"ekstrem candle historis");
+        const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,projectionReason].filter(Boolean);
+        candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
       }
      }
      // Pertahankan SEMUA setup valid per timeframe; jangan menyembunyikan peluang lain di balik satu sinyal utama.
