@@ -768,12 +768,13 @@ table{border-color:var(--rv-border)}
    <button type="button" class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-left hover:border-cyan-500" onclick="openWorkspaceTab('guide')"><i class="fa-solid fa-graduation-cap text-violet-300"></i><b class="block text-xs mt-2">Akademi</b><span class="muted text-[10px]">Belajar trading</span></button>
   </div>
  </section>
+ <div class="mb-3"><button id="ownerZeroFloatingNavBtn" class="navbtn hidden w-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-200" data-tab="zero-floating" onclick="showTab('zero-floating',this)"><i class="fa-solid fa-bolt"></i><span>ZERO FLOATING — BUKA PELUANG ENTRY</span></button></div>
  <div class="flex justify-end mb-2"><button id="navMenuToggle" type="button" class="btn secondary border border-cyan-800/60 bg-slate-900/80" aria-expanded="false" aria-controls="mainNavMenu" onclick="toggleMainNav()"><i class="fa-solid fa-ellipsis mr-2"></i><span id="navMenuToggleText">Fitur lainnya</span></button></div>
  <div id="mainNavMenu" class="nav-menu glass rounded-2xl p-3 mb-5 hidden">
   <div class="nav-group-label">TRADING & MARKET</div>
   <button class="navbtn active" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-chart-line"></i><span>Analisis AI</span></button>
   <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Market Live</span></button>
-  <button id="ownerZeroFloatingNavBtn" class="navbtn hidden" data-tab="zero-floating" onclick="showTab('zero-floating',this)"><i class="fa-solid fa-bolt text-emerald-300"></i><span>ZERO FLOATING · PRIORITAS</span></button>
+  
   <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender</span></button>
   <div class="nav-group-label">CATATAN & PEMBELAJARAN</div>
   <button class="navbtn" data-tab="history" onclick="showTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></button>
