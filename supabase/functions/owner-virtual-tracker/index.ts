@@ -251,13 +251,9 @@ Deno.serve(async(req)=>{
      const quote=q.broker_quote||{},now=Number(quote.mid);
      const quoteAge=Number(quote.quote_age_seconds);
      if(!["LIVE","CLOSED"].includes(quote.status)||!(now>0)||!Number.isFinite(quoteAge)||quoteAge>300){
-      const closedAt=new Date().toISOString();
-      const reason="STALE: feed tidak valid/terlalu lama; posisi virtual dikeluarkan dari daftar aktif sampai harga live tersedia.";
-      const patch={status:"CLOSED_STALE",closed_at:closedAt,close_reason:reason,last_tick_at:closedAt};
-      const {error:feedCloseError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
-      if(feedCloseError)throw feedCloseError;
-      await db.from("owner_virtual_signals").delete().eq("user_id",userId).eq("symbol",p.symbol).eq("status","FRESH");
-      updated.push({...p,...patch,feed_status:quote.status==="LIVE"||quote.status==="CLOSED"?"STALE":(quote.status||"UNAVAILABLE"),feed_reason:quote.reason||(Number.isFinite(quoteAge)?"Kutipan harga sudah berumur "+Math.round(quoteAge)+" detik":"Usia data harga tidak tersedia"),quote_age_seconds:Number.isFinite(quoteAge)?quoteAge:null});
+      // Feed offline must not erase/close an already-open virtual position.
+      // Preserve last known running pips and show the feed as stale until the next valid tick.
+      updated.push({...p,feed_status:quote.status==="LIVE"||quote.status==="CLOSED"?"STALE":(quote.status||"OFFLINE"),feed_reason:quote.reason||(Number.isFinite(quoteAge)?"Kutipan harga sudah berumur "+Math.round(quoteAge)+" detik":"Harga live belum tersedia"),quote_age_seconds:Number.isFinite(quoteAge)?quoteAge:null});
       continue;
      }
      const unit=pip(p.symbol),raw=(p.side==="BUY"?(now-Number(p.entry_price)):(Number(p.entry_price)-now))/unit;
@@ -306,12 +302,8 @@ Deno.serve(async(req)=>{
      const {error:up}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId);if(up)throw up;
      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
     }catch(e){
-     const closedAt=new Date().toISOString();
-     const reason="STALE: pemeriksaan feed/snapshot gagal; posisi dikeluarkan dari daftar aktif.";
-     const patch={status:"CLOSED_STALE",closed_at:closedAt,close_reason:reason,last_tick_at:closedAt};
-     await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
-     await db.from("owner_virtual_signals").delete().eq("user_id",userId).eq("symbol",p.symbol).eq("status","FRESH");
-     updated.push({...p,...patch,feed_status:"ERROR",feed_reason:String(e)});
+     // Snapshot errors do not close a running virtual position; retain its last pips.
+     updated.push({...p,feed_status:"OFFLINE",feed_reason:String(e)});
     }
    }
    let targetPush:any={sent:0,failed:0};
