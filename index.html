@@ -1949,8 +1949,8 @@ function updateOwnerZeroFloatingTimer(){
  const clock=document.getElementById('ozfLastScanTime');if(clock&&window.__ozfLastScanAt)clock.textContent=new Date(window.__ozfLastScanAt).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false});
 }
 async function refreshOwnerVirtualSnapshot(){
- if(!currentUser?.id||!isOwnerRole(currentRole))return;
- if(window.__ozfSnapshotBusy)return;window.__ozfSnapshotBusy=true;
+ if(!currentUser?.id||!isOwnerRole(currentRole))return 0;
+ if(window.__ozfSnapshotBusy)return 0;window.__ozfSnapshotBusy=true;
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Snapshot gagal');
@@ -3215,9 +3215,9 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok');
  const expected=['M1','M5','M15','M30','H1','H4','D1','W1'];
  const complete=valid.length>=4;
- const selected=scored.find(x=>x.timeframe===timeframe)||scored.find(x=>x.timeframe==='M15')||scored[0];
  const momentumOf=x=>{const c=Array.isArray(x.chart_candles)?x.chart_candles:[];if(c.length<4)return 0;const b=c.slice(-16),r=b.map(v=>Math.max(+v.high-+v.low,Math.abs(+v.high-(+v.close)),Math.abs(+v.low-(+v.close)))).filter(v=>Number.isFinite(v)&&v>0),atr=r.length?r.reduce((a,v)=>a+v,0)/r.length:0;return atr?(+b[b.length-1].close-+b[b.length-4].close)/atr:0;};
  const scored=valid.map(x=>{const m=momentumOf(x),t=String(x.trend||'').toUpperCase(),e20=+x.ema20,e50=+x.ema50;const b=(t==='BULLISH'?2:0)+(e20>e50?1:0)+(m>.12?2:0),s=(t==='BEARISH'?2:0)+(e20<e50?1:0)+(m<-.12?2:0);return {...x,_m:m,_b:b,_s:s};});
+ const selected=scored.find(x=>x.timeframe===timeframe)||scored.find(x=>x.timeframe==='M15')||scored[0];
  const bull=scored.filter(x=>x._b>x._s).length,bear=scored.filter(x=>x._s>x._b).length,neutral=valid.length-bull-bear,denom=expected.length,validDenom=Math.max(1,valid.length);
  const buyPct=Math.round(bull/validDenom*100),sellPct=Math.round(bear/validDenom*100),waitPct=Math.max(0,100-buyPct-sellPct);
  const threshold=25;
