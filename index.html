@@ -1963,10 +1963,10 @@ async function refreshOwnerVirtualSnapshot(){
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Snapshot gagal');
-  const positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1'].includes(x.status)&&String(x.feed_status||'').toUpperCase()==='LIVE');
+  const positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1'].includes(x.status));
   const sum=active.reduce((n,x)=>n+Number(x.current_pips||0),0),best=active.reduce((n,x)=>n+Number(x.best_pips||0),0);
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v);};
-  put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',active.length?(active.every(x=>x.feed_status==='LIVE')?'LIVE':'PARTIAL'):'BiQuote');
+  put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',active.length?(active.every(x=>String(x.feed_status||'').toUpperCase()==='LIVE')?'LIVE':(active.some(x=>String(x.feed_status||'').toUpperCase()==='LIVE')?'PARTIAL':'OFFLINE · PIPS TERAKHIR')):'BiQuote');
   const badge=document.getElementById('ozfModeBadge');if(badge)badge.textContent='AUTO · WEBSITE';
   window.__ozfLastScanAt=Date.now();updateOwnerZeroFloatingTimer();
   const notice=document.getElementById('ozfFeedNotice');if(notice)notice.textContent='Sumber '+(data.source||'BiQuote')+' · Snapshot diperbarui otomatis.';
@@ -1988,7 +1988,7 @@ async function refreshOwnerVirtualSnapshot(){
   }
   if(host)host.innerHTML=active.length?active.map(p=>{
    const v=Number(p.current_pips||0),color=v>=0?'text-emerald-300':'text-rose-300',side=p.side==='BUY'?'text-emerald-300':'text-rose-300';
-   const posState=String(p.status||'OPEN').toUpperCase(),feedState=String(p.feed_status||'UNKNOWN').toUpperCase(),isLive=feedState==='LIVE',stateLabel=posState==='TP1'?'✓ TP1 TERCAPAI':posState==='OPEN'&&isLive?'● POSISI AKTIF · LIVE':posState==='OPEN'?'◷ POSISI AKTIF · CEK FEED':posState;
+   const posState=String(p.status||'OPEN').toUpperCase(),feedState=String(p.feed_status||'UNKNOWN').toUpperCase(),isLive=feedState==='LIVE',stateLabel=posState==='TP1'?'✓ TP1 TERCAPAI':posState==='OPEN'&&isLive?'● POSISI AKTIF · LIVE':posState==='OPEN'?'◷ POSISI AKTIF · PIPS TERAKHIR (FEED OFFLINE)':posState;
    const stateClass=posState==='TP1'?'text-emerald-300 border-emerald-700/50 bg-emerald-950/30':isLive?'text-emerald-300 border-emerald-700/50 bg-emerald-950/30':'text-amber-300 border-amber-700/50 bg-amber-950/20';
    return '<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-3"><div class="flex flex-wrap justify-between items-center gap-2"><b class="text-base">'+escapeHtml(p.symbol)+' · <span class="'+side+'">'+escapeHtml(p.side)+'</span></b><b class="text-lg font-extrabold '+color+'">'+(v>=0?'+':'')+v.toFixed(1)+' '+(p.symbol==='BTCUSD'?'pts':'pips')+'</b></div><div class="mt-2 mb-2"><span class="inline-flex items-center rounded-lg border-2 border-cyan-500/70 bg-cyan-950/60 px-3 py-1.5 text-xs font-black tracking-wider text-cyan-200">TIMEFRAME · '+escapeHtml(p.timeframe||'TF TIDAK TERSEDIA')+'</span></div><div class="mt-2"><span class="inline-flex items-center rounded-full border px-2 py-1 text-[10px] font-extrabold '+stateClass+'">'+escapeHtml(stateLabel)+'</span></div><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-xs muted"><span>Entry: '+Number(p.entry_price).toPrecision(7)+'</span><span>Live: '+(p.current_price?Number(p.current_price).toPrecision(7):'—')+'</span><span>SL: '+(p.stop_loss?Number(p.stop_loss).toPrecision(7):'—')+'</span><span>Feed: '+escapeHtml(feedState)+'</span></div><div class="muted text-xs mt-2">'+escapeHtml(p.reason||'')+'</div><div class="mt-2 text-sm font-semibold text-cyan-200">WAKTU BERJALAN · <span data-position-elapsed="'+String(p.id||'').replace(/[^a-zA-Z0-9_-]/g,'')+'" data-opened-at="'+escapeHtml(p.opened_at||p.created_at||'')+'">00:00:00</span></div></div>';
   }).join(''):'<p class="muted text-xs">Belum ada setup tervalidasi. Sistem menunggu konfirmasi, tidak memaksakan entry.</p>';
