@@ -3215,13 +3215,13 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok');
  const expected=['M1','M5','M15','M30','H1','H4','D1','W1'];
  const complete=valid.length>=4;
- const selected=valid.find(x=>x.timeframe===timeframe)||valid.find(x=>x.timeframe==='M15')||valid[0];
- const bull=valid.filter(x=>String(x.trend).toUpperCase()==='BULLISH').length;
- const bear=valid.filter(x=>String(x.trend).toUpperCase()==='BEARISH').length;
- const neutral=valid.length-bull-bear,denom=expected.length,validDenom=Math.max(1,valid.length);
+ const selected=scored.find(x=>x.timeframe===timeframe)||scored.find(x=>x.timeframe==='M15')||scored[0];
+ const momentumOf=x=>{const c=Array.isArray(x.chart_candles)?x.chart_candles:[];if(c.length<4)return 0;const b=c.slice(-16),r=b.map(v=>Math.max(+v.high-+v.low,Math.abs(+v.high-(+v.close)),Math.abs(+v.low-(+v.close)))).filter(v=>Number.isFinite(v)&&v>0),atr=r.length?r.reduce((a,v)=>a+v,0)/r.length:0;return atr?(+b[b.length-1].close-+b[b.length-4].close)/atr:0;};
+ const scored=valid.map(x=>{const m=momentumOf(x),t=String(x.trend||'').toUpperCase(),e20=+x.ema20,e50=+x.ema50;const b=(t==='BULLISH'?2:0)+(e20>e50?1:0)+(m>.12?2:0),s=(t==='BEARISH'?2:0)+(e20<e50?1:0)+(m<-.12?2:0);return {...x,_m:m,_b:b,_s:s};});
+ const bull=scored.filter(x=>x._b>x._s).length,bear=scored.filter(x=>x._s>x._b).length,neutral=valid.length-bull-bear,denom=expected.length,validDenom=Math.max(1,valid.length);
  const buyPct=Math.round(bull/validDenom*100),sellPct=Math.round(bear/validDenom*100),waitPct=Math.max(0,100-buyPct-sellPct);
- const threshold=40;
- const direction=valid.length>=3&&bull/validDenom>=threshold/100?'BUY':valid.length>=3&&bear/validDenom>=threshold/100?'SELL':'WAIT';
+ const threshold=25;
+ const direction=valid.length>=1&&bull>bear&&buyPct>=threshold?'BUY':valid.length>=1&&bear>bull&&sellPct>=threshold?'SELL':'WAIT';
  const consensus=direction==='BUY'?'BULLISH':direction==='SELL'?'BEARISH':'MIXED';
  const tone=direction==='BUY'?'text-emerald-300':direction==='SELL'?'text-rose-300':'text-amber-200';
  const safeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3288,15 +3288,15 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
   });
   allTfHost.innerHTML=cards.join('');
  }
- const entryZone=direction==='BUY'?selected?.buy_zone:direction==='SELL'?selected?.sell_zone:null;
+ const entryZone=direction==='BUY'?(selected?.buy_zone||selected?.demand):direction==='SELL'?(selected?.sell_zone||selected?.supply):null;
  const bars=Array.isArray(selected?.chart_candles)?selected.chart_candles:[];
  const ranges=bars.slice(-15).map(b=>Math.max(+b.high-+b.low,Math.abs(+b.high-(+b.close)),Math.abs(+b.low-(+b.close)))).filter(Number.isFinite);
  const atr=ranges.length?ranges.reduce((a,b)=>a+b,0)/ranges.length:0;
- if(direction==='WAIT'||valid.length<3||!selected||!entryZone||!Number.isFinite(+entryZone.low)||!Number.isFinite(+entryZone.high)||atr<=0){
+ if(direction==='WAIT'||!selected||atr<=0){
   setPlan('ownerEntryStatus','WAIT · BELUM VALID');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice','—');setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');
-  setPlan('ownerEntryReason',valid.length<3?'Entry ditahan: kurang dari 3 timeframe memiliki data valid. ':direction==='WAIT'?'Entry ditahan: konfluensi belum mencapai 40% dari timeframe valid. ':'Entry disembunyikan: zona timeframe utama atau ATR belum valid. '+'BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%. Area SMC tetap ditampilkan per timeframe.');
+  setPlan('ownerEntryReason',valid.length<3?'Data timeframe belum cukup valid. ':direction==='WAIT'?'Bias belum terbentuk dari momentum dan arah timeframe. ':'Harga/ATR belum valid. '+'BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%. Area SMC tetap ditampilkan per timeframe.');
  }else{
-  const low=Math.min(+entryZone.low,+entryZone.high),high=Math.max(+entryZone.low,+entryZone.high),pip=pipSizeForSymbol(symbol),maxRisk=maxStopDistance(symbol),buffer=Math.max(atr*.5,pip?pip*5:atr*.5);
+  const liveRef=Number(selected.last_price),low=entryZone&&Number.isFinite(+entryZone.low)&&Number.isFinite(+entryZone.high)?Math.min(+entryZone.low,+entryZone.high):liveRef-atr*.10,high=entryZone&&Number.isFinite(+entryZone.low)&&Number.isFinite(+entryZone.high)?Math.max(+entryZone.low,+entryZone.high):liveRef+atr*.10,pip=pipSizeForSymbol(symbol),maxRisk=maxStopDistance(symbol),buffer=Math.max(atr*.85,pip?pip*5:atr*.85);
   const entryMid=(low+high)/2,sl=direction==='BUY'?low-buffer:high+buffer,risk=Math.abs(entryMid-sl);
   const opposingRows=rows.filter(r=>r.status==='ok').map(r=>direction==='BUY'?r.supply:r.demand).filter(z=>z&&Number.isFinite(+z.low)&&Number.isFinite(+z.high)).map(z=>({low:Math.min(+z.low,+z.high),high:Math.max(+z.low,+z.high)}));
   const targetZones=opposingRows.filter(z=>direction==='BUY'?z.low>entryMid:z.high<entryMid).sort((a,b)=>direction==='BUY'?a.low-b.low:b.high-a.high);
