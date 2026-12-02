@@ -1976,7 +1976,7 @@ async function refreshOwnerVirtualSnapshot(){
   // WATCH/READY/FRESH tetap dipantau internal, tetapi tidak memenuhi layar dengan daftar timeframe.
   const status=document.getElementById('ozfSaveStatus');
   if(status)status.textContent=active.length
-    ? 'Running pips aktif · pembaruan harga otomatis setiap 5 detik.'
+    ? 'RUNNING PIPS AKTIF · harga & pips diperbarui otomatis tiap 5 detik; timer posisi berjalan tiap detik.'
     : 'Memindai semua timeframe otomatis. Posisi dan running pips muncul saat trigger entry valid.';
   // Prioritaskan posisi yang benar-benar tervalidasi oleh feed LIVE di urutan paling atas.
   // Di antara posisi dengan status feed sama, tampilkan running pips terbesar lebih dahulu.
