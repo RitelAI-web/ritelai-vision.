@@ -1911,15 +1911,33 @@ async function loadOwnerZeroFloatingSettings(){
  const panel=document.getElementById('ownerZeroFloatingPanel');if(!panel)return;
  const allowed=isOwnerRole(currentRole);
  panel.classList.toggle('hidden',!allowed);if(!allowed)return;if(!currentUser?.id)return;
+ // Jalankan jam dan countdown UI lebih dulu; jangan menunggu query pengaturan Supabase.
+ startOwnerVirtualTracker();
  try{
   const {data,error}=await supabaseClient.from('owner_zero_floating_settings').select('*').eq('user_id',currentUser.id).maybeSingle();if(error)throw error;
   const values={ozfBreakEven:data?.break_even_trigger_pips??5,ozfProfitTrigger:data?.profit_lock_trigger_pips??10,ozfProfitLock:data?.profit_lock_pips??2,ozfTrailing:data?.trailing_distance_pips??5,ozfMaxLoss:data?.max_floating_loss_usd??10};
   Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});
   await supabaseClient.from('owner_zero_floating_settings').upsert({user_id:currentUser.id,enabled:true,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  startOwnerVirtualTracker();await refreshOwnerVirtualSnapshot();
+  await refreshOwnerVirtualSnapshot();
  }catch(e){const st=document.getElementById('ozfSaveStatus');if(st)st.textContent='Tracker belum siap: '+(e.message||'periksa koneksi');}
 }
 function startOwnerVirtualTracker(){
+ // Jam WIB dan countdown tiap sinyal berjalan independen dari hasil request Supabase.
+ const tickOwnerSignalClock=()=>{
+  const now=Date.now(),clock=document.getElementById('ozfLiveClock');
+  if(clock)clock.textContent=new Date(now).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB';
+  document.querySelectorAll('[data-signal-expiry]').forEach(el=>{
+   const end=Number(el.getAttribute('data-signal-expiry'));
+   const sec=end?Math.max(0,Math.ceil((end-now)/1000)):null;
+   if(sec===null){el.textContent='—';return;}
+   const mm=String(Math.floor(sec/60)).padStart(2,'0'),ss=String(sec%60).padStart(2,'0');
+   el.textContent=mm+':'+ss+' ('+sec+' dtk)';
+   el.classList.toggle('text-rose-300',sec===0);
+  });
+ };
+ window.__ozfSignalTick=tickOwnerSignalClock;
+ tickOwnerSignalClock();
+ if(!window.__ozfSignalTimer)window.__ozfSignalTimer=setInterval(()=>window.__ozfSignalTick?.(),1000);
  if(!window.__ozfFreshTimer){window.__ozfFreshTimer=setInterval(()=>window.updateOwnerFreshSignalTimers?.(),1000);}
  if(window.ownerVirtualSnapshotTimer)clearInterval(window.ownerVirtualSnapshotTimer);
  if(window.ownerVirtualScanTimer)clearInterval(window.ownerVirtualScanTimer);
@@ -1980,9 +1998,9 @@ async function refreshOwnerVirtualSnapshot(){
    const expiry=Date.parse(s.expires_at||'')||0,detected=Date.parse(s.fresh_at||s.created_at||s.validated_at||'')||0,entry=Number(s.entry_price),low=Number(s.entry_low),high=Number(s.entry_high);
    const stateClass=isFresh?'text-emerald-300 border-emerald-700/50 bg-emerald-950/30':'text-amber-300 border-amber-700/50 bg-amber-950/20';
    const reason=s.validation_reason||s.reason||'Menunggu retest dan konfirmasi harga live.';
-   return '<article class="rounded-xl border '+(isFresh?'border-emerald-700/60':'border-amber-700/50')+' bg-slate-950/60 p-3" data-ozf-signal="'+escapeHtml(s.id||'')+'"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-base">'+escapeHtml(s.symbol)+' · <span class="'+sideClass+'">'+escapeHtml(side)+'</span></b><span class="rounded-full border px-2 py-1 text-[10px] font-extrabold '+stateClass+'">'+(isFresh?'● FRESH · ENTRY VALID':st==='READY'?'◷ READY · TUNGGU RETEST':'◷ WATCH')+'</span></div><div class="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs"><span>TF utama: <b>'+escapeHtml(s.timeframe||'—')+'</b></span><span>Konfluensi: <b>'+score+'%</b></span><span>Harga live: <b>'+live+'</b></span><span>Running pips: <b class="'+(pips==null?'text-slate-300':pips>=0?'text-emerald-300':'text-rose-300')+'">'+(pips==null?'OFF':(pips>=0?'+':'')+pips.toFixed(1)+' '+(s.symbol==='BTCUSD'?'pts':'pips'))+'</b></span></div><div class="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 text-xs muted"><span>Zona: '+(Number.isFinite(low)?low.toPrecision(7):'—')+' – '+(Number.isFinite(high)?high.toPrecision(7):'—')+'</span><span>Entry: '+(Number.isFinite(entry)?entry.toPrecision(7):'—')+'</span><span>SL: '+(s.stop_loss?Number(s.stop_loss).toPrecision(7):'—')+'</span><span>TP1: '+(s.take_profit_1?Number(s.take_profit_1).toPrecision(7):'—')+'</span><span>TP2: '+(s.take_profit_2?Number(s.take_profit_2).toPrecision(7):'—')+'</span><span>Feed: '+escapeHtml(s.fresh_feed_status||'—')+'</span></div><p class="muted text-xs mt-2">'+escapeHtml(reason)+'</p><div class="mt-2 text-xs font-semibold text-cyan-200">TERDETEKSI · '+(detected?new Date(detected).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false}):'—')+' WIB</div><div class="mt-2 text-xs font-semibold text-cyan-200">KEDALUWARSA · <span data-signal-expiry="'+expiry+'">'+(expiry?Math.max(0,Math.ceil((expiry-Date.now())/1000))+' dtk':'—')+'</span></div></article>';
+   return '<article class="rounded-xl border '+(isFresh?'border-emerald-700/60':'border-amber-700/50')+' bg-slate-950/60 p-3" data-ozf-signal="'+escapeHtml(s.id||'')+'"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-base">'+escapeHtml(s.symbol)+' · <span class="'+sideClass+'">'+escapeHtml(side)+'</span></b><span class="rounded-full border px-2 py-1 text-[10px] font-extrabold '+stateClass+'">'+(isFresh?'● FRESH · ENTRY VALID':st==='READY'?'◷ READY · TUNGGU RETEST':'◷ WATCH')+'</span></div><div class="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs"><span>TF utama: <b>'+escapeHtml(s.timeframe||'—')+'</b></span><span>Konfluensi: <b>'+score+'%</b></span><span>Harga live: <b>'+live+'</b></span><span>Running pips: <b class="'+(pips==null?'text-slate-300':pips>=0?'text-emerald-300':'text-rose-300')+'">'+(pips==null?'OFF':(pips>=0?'+':'')+pips.toFixed(1)+' '+(s.symbol==='BTCUSD'?'pts':'pips'))+'</b></span></div><div class="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 text-xs muted"><span>Zona: '+(Number.isFinite(low)?low.toPrecision(7):'—')+' – '+(Number.isFinite(high)?high.toPrecision(7):'—')+'</span><span>Entry: '+(Number.isFinite(entry)?entry.toPrecision(7):'—')+'</span><span>SL: '+(s.stop_loss?Number(s.stop_loss).toPrecision(7):'—')+'</span><span>TP1: '+(s.take_profit_1?Number(s.take_profit_1).toPrecision(7):'—')+'</span><span>TP2: '+(s.take_profit_2?Number(s.take_profit_2).toPrecision(7):'—')+'</span><span>Feed: '+escapeHtml(s.fresh_feed_status||'—')+'</span></div><p class="muted text-xs mt-2">'+escapeHtml(reason)+'</p><div class="mt-2 text-xs font-semibold text-cyan-200">TERDETEKSI · '+(detected?new Date(detected).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false}):'—')+' WIB</div><div class="mt-2 text-xs font-extrabold '+(isFresh?'text-emerald-300':'text-cyan-200')+'">'+(isFresh?'SISA WAKTU ENTRY FRESH':'KEDALUWARSA SETUP')+' · <span data-signal-expiry="'+expiry+'">'+(expiry?String(Math.floor(Math.max(0,Math.ceil((expiry-Date.now())/1000))/60)).padStart(2,'0')+':'+String(Math.max(0,Math.ceil((expiry-Date.now())/1000))%60).padStart(2,'0'):'—')+'</span></div></article>';
   }).join(''):'<p class="muted text-xs">Belum ada setup aktif. Sistem tetap memindai; tidak memaksakan entry ketika harga belum valid.</p>';
-  const tickOwnerSignalClock=()=>{const clock=document.getElementById("ozfLiveClock");if(clock)clock.textContent=new Date().toLocaleTimeString("id-ID",{timeZone:"Asia/Jakarta",hour12:false})+" WIB";document.querySelectorAll("[data-signal-expiry]").forEach(el=>{const end=Number(el.getAttribute("data-signal-expiry"));el.textContent=end?Math.max(0,Math.ceil((end-Date.now())/1000))+" dtk":"—";});};tickOwnerSignalClock();if(!window.__ozfSignalTimer){window.__ozfSignalTimer=setInterval(tickOwnerSignalClock,1000);}
+  window.__ozfSignalTick?.();
   const host=document.getElementById('ozfPositionsList');
   // Halaman utama menampilkan posisi yang benar-benar OPEN/TP1.
   // WATCH/READY/FRESH tetap dipantau internal, tetapi tidak memenuhi layar dengan daftar timeframe.
