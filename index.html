@@ -2680,7 +2680,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   }
   const signInButton=document.getElementById('authSignInBtn');
   if(signInButton&&!signInButton.dataset.bound){signInButton.dataset.bound='1';signInButton.addEventListener('click',()=>{void signIn();});}
-  await refreshAuth();await refreshRitelAIPushStatus();await loadPlans();
+  await refreshAuth();await refreshRitelAIPushStatus();await refreshOwnerSMCPushStatus();await loadPlans();
   await loadMarketIntelligence({silent:true});
   scheduleSMCAutoRefresh(true);
   startMarketAutoRefresh();
@@ -3155,28 +3155,46 @@ async function runSMCWorkbench(options={}){
   if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
  }
 }
-window.enableOwnerSMCNotifications=async function(){
- const status=document.getElementById('ownerZeroPushStatus')||document.getElementById('ownerSMCNotifyStatus'),btn=document.getElementById('ownerZeroPushBtn')||document.getElementById('ownerSMCNotifyBtn');
+async function syncOwnerSMCPushStatus({requestPermission=false}={}){
+ const status=document.getElementById('ownerZeroPushStatus')||document.getElementById('ownerSMCNotifyStatus');
+ const btn=document.getElementById('ownerZeroPushBtn');
  const say=t=>{if(status)status.textContent=t};
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){say('Chrome pada perangkat ini belum mendukung Web Push.');return false;}
+ if(!supabaseClient||!currentUser||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase()))return false;
+ if(Notification.permission==='denied'){say('Izin Chrome diblokir. Ubah izin situs menjadi Izinkan.');return false;}
+ if(Notification.permission!=='granted'){
+  if(!requestPermission){say('Aktivasi awal satu kali diperlukan melalui tombol ini.');return false;}
+  if(await Notification.requestPermission()!=='granted'){say('Izin notifikasi belum diberikan.');return false;}
+ }
  try{
-  if(!['owner','super_admin'].includes(String(currentRole||'').toLowerCase())){say('Notifikasi Zero Floating hanya untuk akun Owner.');return;}
-  if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){say('Browser ini belum mendukung push notification.');return;}
-  if(!supabaseClient){say('Koneksi akun belum siap.');return;}
-  const {data:{session}}=await supabaseClient.auth.getSession();if(!session){say('Login Owner diperlukan.');return;}
-  if(Notification.permission==='denied'){say('Izin notifikasi diblokir. Aktifkan izin situs di pengaturan browser.');return;}
-  if(btn)btn.disabled=true;
-  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-  if(permission!=='granted'){say('Izin notifikasi belum diberikan.');return;}
   const registration=await navigator.serviceWorker.register(new URL('sw.js',document.baseURI),{scope:new URL('./',document.baseURI).pathname});
   let subscription=await registration.pushManager.getSubscription();
-  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(NEWS_PUSH_VAPID_PUBLIC_KEY)});
+  if(!subscription){
+   if(!requestPermission){say('Izin sudah ada, tetapi langganan perangkat belum dibuat. Tekan aktivasi satu kali.');return false;}
+   subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(NEWS_PUSH_VAPID_PUBLIC_KEY)});
+  }
   const {data,error}=await supabaseClient.functions.invoke('news-push',{body:{action:'subscribe',subscription:subscription.toJSON()}});
   if(error||data?.error)throw new Error(data?.error||error.message);
-  say('Push Zero Floating XAUUSD/BTCUSD aktif di perangkat ini. Hanya setup FRESH BUY/SELL yang dikirim.');
-  if(btn)btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Push Zero Floating aktif';
- }catch(e){say('Belum berhasil: '+(e.message||'Periksa izin browser dan koneksi.'));}
- finally{if(btn)btn.disabled=false;}
+  say('AKTIF OTOMATIS · Chrome terhubung. Alert Zero Floating XAUUSD/BTCUSD dikirim tanpa menekan tombol lagi.');
+  if(btn){btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Push otomatis aktif';btn.disabled=true;}
+  return true;
+ }catch(e){say('Sinkronisasi gagal: '+(e.message||'Periksa koneksi Chrome.'));return false;}
+}
+window.enableOwnerSMCNotifications=async function(){
+ const btn=document.getElementById('ownerZeroPushBtn')||document.getElementById('ownerSMCNotifyBtn');
+ if(btn)btn.disabled=true;
+ try{return await syncOwnerSMCPushStatus({requestPermission:true});}
+ finally{if(btn&&!btn.dataset.pushActive)btn.disabled=false;}
 };
+async function refreshOwnerSMCPushStatus(){
+ const btn=document.getElementById('ownerZeroPushBtn');
+ if(btn){btn.disabled=false;btn.dataset.pushActive='';}
+ if(!currentUser||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase()))return;
+ if(Notification.permission==='granted')await syncOwnerSMCPushStatus({requestPermission:false});
+ else if(Notification.permission==='denied'){const el=document.getElementById('ownerZeroPushStatus');if(el)el.textContent='Izin Chrome diblokir. Ubah izin situs menjadi Izinkan.';}
+ else {const el=document.getElementById('ownerZeroPushStatus');if(el)el.textContent='Aktivasi Chrome diperlukan satu kali. Setelah aktif, notifikasi berjalan otomatis.';}
+}
+
 function notifyOwnerSMCEntry(data,symbol,timeframe,direction,zone,spot,inside){
  const status=document.getElementById('ownerSMCNotifyStatus');
  if(!['XAUUSD','BTCUSD'].includes(String(symbol||'').toUpperCase())||!inside||!zone||!['BUY','SELL'].includes(direction))return;
