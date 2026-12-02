@@ -107,7 +107,7 @@ Deno.serve(async(req)=>{
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
        const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
        const scoreTf=Math.min(98,evidencePts);
-       if(!directionalMomentum||scoreTf<60)continue;
+       if(!directionalMomentum)continue;
        const buyPct=sideTf==="BUY"?scoreTf:100-scoreTf,sellPct=sideTf==="SELL"?scoreTf:100-scoreTf;
        const loTf=fvgZone?Number(fvgZone.low):pxTf-atrTf*.10;
        const hiTf=fvgZone?Number(fvgZone.high):pxTf+atrTf*.10;
@@ -155,7 +155,7 @@ Deno.serve(async(req)=>{
       // A running position may only be opened from a fully qualified LIVE candidate.
       // All TFs are scanned, but weak / waiting-retest candidates remain candidates, not positions.
       const qualified=candidates.find((c:any)=>c.tf===tf&&c.sideTf===side);
-      if(!qualified||qualified.stageTf!=="FRESH"||qualified.scoreTf<80||!qualified.structureTf||(!qualified.fvgConfluence&&!qualified.obConfluence))continue;
+      if(!qualified||qualified.stageTf!=="FRESH"||!qualified.structureTf||(!qualified.fvgConfluence&&!qualified.obConfluence))continue;
       const zone={low:qualified.loTf,high:qualified.hiTf};
       if(!zone||!Number.isFinite(Number(zone.low))||!Number.isFinite(Number(zone.high)))continue;
       const lo=Math.min(Number(zone.low),Number(zone.high)),hi=Math.max(Number(zone.low),Number(zone.high));
@@ -244,7 +244,7 @@ Deno.serve(async(req)=>{
    return reply({status:"ok",scanned:scanSymbols.length,scan_scope:body.scan_scope==="priority"?"priority":"all",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
   if(action==="snapshot"){
-   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",ALL_SYMBOLS).in("status",["OPEN","TP1"]).gte("confluence_score",80).order("opened_at",{ascending:false}).limit(40);
+   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",ALL_SYMBOLS).in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · ENTRY VALID LIVE%").order("opened_at",{ascending:false}).limit(40);
    if(error)throw error;
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
    const updated=[];
