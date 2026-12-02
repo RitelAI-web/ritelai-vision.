@@ -124,22 +124,16 @@ Deno.serve(async(req)=>{
      candidates.sort((a:any,b:any)=>b.scoreTf-a.scoreTf||(tfRank[b.tf]||0)-(tfRank[a.tf]||0));
      const {data:activeSignals,error:activeError}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol",symbol).in("status",["WATCH","READY","FRESH"]).gt("expires_at",nowIso).order("created_at",{ascending:false});
      if(activeError)throw activeError;
-     const validKeys=new Set(candidates.map((c:any)=>c.tf+"|"+c.sideTf));
-     for(const previous of activeSignals||[]){
-      if(!validKeys.has(String(previous.timeframe)+"|"+String(previous.side))){
-       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Setup tidak lagi memenuhi filter arah, momentum, atau konfluensi; scanner mencari setup baru."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
-      }
-     }
+     // Do not invalidate a stored zone merely because one fresh candle changes the bias.
+     // Retain each candidate until expiry; new opposite-side candidates can coexist per timeframe.
      for(const candidate of candidates){
       const {tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,reasonsTf,stageTf,fvgZone}=candidate;
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
-      const retained=sameTf.find((x:any)=>x.side===sideTf&&x.status==="FRESH"&&Date.parse(x.expires_at||"")>Date.now());
+      const retained=sameTf.find((x:any)=>x.side===sideTf&&["WATCH","READY","FRESH"].includes(x.status)&&Date.parse(x.expires_at||"")>Date.now());
       if(retained){freshCreated.push(retained);continue;}
-      for(const previous of sameTf){
-       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Arah/setup timeframe berubah; menunggu setup baru yang valid."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
-      }
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
-      const exp=new Date(Date.now()+Math.max(tfMinutes[tf],5)*60000).toISOString();
+      // Keep short-timeframe zones alive for retests; minimum one hour before expiry.
+      const exp=new Date(Date.now()+Math.max(tfMinutes[tf]*4,60)*60000).toISOString();
       const reasonText="ZERO FLOATING · "+(stageTf==="FRESH"?"FRESH LIVE":"READY / MENUNGGU VALIDASI HARGA")+" · "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · "+(fvgZone?"Zona "+String(fvgZone.type)+" "+loTf+"–"+hiTf+" · terbentuk "+String(fvgZone.formed_at||""):"Zona teknikal berdasarkan candle tertutup")+" · "+(quoteLive?(stageTf==="FRESH"?"Harga live berada di zona entry.":"Harga live belum masuk zona entry; tunggu retest."):"Feed quote OFFLINE; kandidat dari candle tertutup, bukan entry live.")+" · "+reasonsTf.join(" + ")+" · Berlaku sampai "+exp;
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
@@ -261,18 +255,6 @@ Deno.serve(async(req)=>{
       continue;
      }
      const unit=pip(p.symbol),raw=(p.side==="BUY"?(now-Number(p.entry_price)):(Number(p.entry_price)-now))/unit;
-     // Independent 10-minute validity window for every timeframe.
-     const openedAt=Date.parse(p.opened_at||p.created_at||"");
-     const ageMs=Number.isFinite(openedAt)?Date.now()-openedAt:0;
-     if(ageMs>=10*60*1000){
-      const closedAt=new Date().toISOString();
-      const reason="STALE: batas validitas 10 menit tercapai pada timeframe "+p.timeframe+".";
-      const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_STALE",closed_at:closedAt,close_reason:reason,last_tick_at:closedAt};
-      const {error:staleError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
-      if(staleError)throw staleError;
-      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
-      continue;
-     }
      // Revalidate an open virtual position against current multi-timeframe structure.
      let structureInvalid=false,structureReason="";
      try{
