@@ -3176,7 +3176,7 @@ async function syncOwnerSMCPushStatus({requestPermission=false}={}){
   const {data,error}=await supabaseClient.functions.invoke('news-push',{body:{action:'subscribe',subscription:subscription.toJSON()}});
   if(error||data?.error)throw new Error(data?.error||error.message);
   say('AKTIF OTOMATIS · Chrome terhubung. Alert Zero Floating XAUUSD/BTCUSD dikirim tanpa menekan tombol lagi.');
-  if(btn){btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Push otomatis aktif';btn.disabled=true;}
+  if(btn){btn.dataset.pushActive='1';btn.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Push otomatis aktif';btn.disabled=true;}
   return true;
  }catch(e){say('Sinkronisasi gagal: '+(e.message||'Periksa koneksi Chrome.'));return false;}
 }
