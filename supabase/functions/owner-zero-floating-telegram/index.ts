@@ -109,105 +109,62 @@ Deno.serve(async (req) => {
 
     let sent = 0, skipped = 0, failed = 0;
     const failures: any[] = [];
+    const groups = new Map<string, any[]>();
     for (const signal of selectedSignals) {
-      const side = String(signal.side || "").toUpperCase();
-      if (!["BUY", "SELL"].includes(side)) continue;
-      const expires = new Date(signal.expires_at);
-      if (!Number.isFinite(expires.getTime()) || expires <= now) continue;
-      const remaining = Math.max(0, Math.ceil((expires.getTime() - now.getTime()) / 1000));
-      const minutes = Math.floor(remaining / 60);
-      const seconds = remaining % 60;
-      const sideLabel = side === "BUY" ? "🟢 BUY / LONG" : "🔴 SELL / SHORT";
-      const entryLow = Number(signal.entry_low);
-      const entryHigh = Number(signal.entry_high);
-      const entry = Number(signal.entry_price);
-      const entryText = Number.isFinite(entryLow) && Number.isFinite(entryHigh)
-        ? price(Math.min(entryLow, entryHigh)) + " – " + price(Math.max(entryLow, entryHigh))
-        : price(entry);
-      const score = Number(signal.confluence_score);
-      const msg = [
-        "━━━━━━━━━━━━━━━━━━━━",
-        "🤖 <b>RITELAI CHART VISION</b>",
-        "📡 <b>ZERO FLOATING · " + sideLabel + "</b>",
-        "━━━━━━━━━━━━━━━━━━━━",
-        "",
-        "💹 <b>" + esc(signal.symbol) + "</b>  |  <b>" + esc(signal.timeframe) + "</b>",
-        "",
-        "🎯 <b>ZONA ENTRY</b>",
-        "┣ Entry : <code>" + esc(entryText) + "</code>",
-        "┣ Live reference : <code>" + esc(price(entry)) + "</code>",
-        "┣ Stop Loss : <code>" + esc(price(signal.stop_loss)) + "</code>",
-        "┣ Take Profit 1 : <code>" + esc(price(signal.take_profit_1)) + "</code>",
-        "┗ Take Profit 2 : <code>" + esc(price(signal.take_profit_2)) + "</code>",
-        "",
-        "📊 <b>KONFLUENSI</b>",
-        "┗ Skor keselarasan : <b>" + (Number.isFinite(score) ? score : 0) + "%</b>",
-        "",
-        "🧠 <b>ALASAN SETUP</b>",
-        esc(signal.reason || "Setup tervalidasi oleh Zero Floating."),
-        "",
-        "⏳ <b>Masa berlaku tersisa:</b> " + minutes + "m " + seconds + "s",
-        "🕒 <b>Dibuat:</b> " + esc(new Date(signal.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })) + " WIB",
-        "",
-        "⚠️ <i>Skor konfluensi bukan probabilitas profit. Sinyal bukan jaminan hasil; cek harga, spread, dan risiko broker sebelum entry.</i>",
-        "━━━━━━━━━━━━━━━━━━━━",
-        "RitelAI · Zero Floating"
-      ].join("\n");
-
-      for (const recipient of activeRecipients) {
-        // Anti-spam across scanner-generated row IDs: suppress a repeated setup
-        // when the same owner already received a materially overlapping zone
-        // for the same symbol, timeframe and direction within the last 4 hours.
-        const { data: recentSent, error: de } = await db.from("telegram_signal_events")
-          .select("id,payload")
-          .eq("user_id", recipient.user_id)
-          .eq("symbol", signal.symbol)
-          .eq("side", side)
-          .eq("status", "sent")
-          .gte("sent_at", new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString())
-          .order("sent_at", { ascending: false })
-          .limit(40);
-        if (de) throw de;
-        const lo = Math.min(entryLow, entryHigh), hi = Math.max(entryLow, entryHigh);
-        const width = Math.max(hi - lo, 1e-9);
-        const repeated = (recentSent || []).some((event:any) => {
-          const prior = event.payload || {};
-          if (String(prior.timeframe || "") !== String(signal.timeframe || "")) return false;
-          const plo = Number(prior.entry_low), phi = Number(prior.entry_high);
-          if (!Number.isFinite(plo) || !Number.isFinite(phi)) return false;
-          const overlap = Math.max(0, Math.min(hi, Math.max(plo,phi)) - Math.max(lo, Math.min(plo,phi)));
-          const priorWidth = Math.max(Math.max(plo,phi) - Math.min(plo,phi), 1e-9);
-          return overlap / Math.min(width, priorWidth) >= 0.65;
-        });
-        if (repeated) { skipped++; continue; }
-
-        const signalKey = "zero-floating:" + signal.id + ":" + recipient.user_id;
-        const payload = {
-          source: "owner_virtual_signals", signal_id: signal.id, symbol: signal.symbol,
-          timeframe: signal.timeframe, side, entry_low: signal.entry_low, entry_high: signal.entry_high,
-          entry_price: signal.entry_price, stop_loss: signal.stop_loss,
-          take_profit_1: signal.take_profit_1, take_profit_2: signal.take_profit_2,
-          confluence_score: signal.confluence_score, reason: signal.reason, expires_at: signal.expires_at
-        };
-        const { data: inserted, error: ie } = await db.from("telegram_signal_events")
-          .insert({ user_id: recipient.user_id, symbol: signal.symbol, side, signal_key: signalKey, payload })
+      const key = String(signal.symbol).toUpperCase()+"|"+String(signal.side).toUpperCase();
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key)!.push(signal);
+    }
+    for (const [groupKey, items] of groups) {
+      const [symbol,side]=groupKey.split("|");
+      if(!["BUY","SELL"].includes(side))continue;
+      const valid=items.filter((x:any)=>Number.isFinite(Date.parse(String(x.expires_at||"")))&&Date.parse(x.expires_at)>now.getTime());
+      if(!valid.length)continue;
+      valid.sort((a:any,b:any)=>Number(b.confluence_score||0)-Number(a.confluence_score||0));
+      const best=valid[0];
+      const tfList=[...new Set(valid.map((x:any)=>String(x.timeframe||"—")))];
+      const groupKeyTime=Math.floor(now.getTime()/(30*60*1000));
+      const signalKey="zero-floating-group:"+symbol+":"+side+":"+groupKeyTime;
+      for(const recipient of activeRecipients){
+        const {data:recent,error:re}=await db.from("telegram_signal_events").select("id,payload,status")
+          .eq("user_id",recipient.user_id).eq("symbol",symbol).eq("side",side)
+          .eq("status","sent").gte("sent_at",new Date(now.getTime()-30*60*1000).toISOString()).limit(20);
+        if(re)throw re;
+        const alreadyGrouped=(recent||[]).some((x:any)=>String(x.payload?.source||"")==="owner_zero_floating_group");
+        if(alreadyGrouped){skipped++;continue;}
+        const expiry=valid.reduce((min:number,x:any)=>Math.min(min,Date.parse(x.expires_at)),Number.POSITIVE_INFINITY);
+        const remaining=Math.max(0,Math.ceil((expiry-now.getTime())/1000));
+        const detail=valid.map((x:any)=>[
+          "• <b>"+esc(x.timeframe)+"</b> · skor "+Number(x.confluence_score||0)+"%",
+          "  Entry "+esc(price(x.entry_low))+"–"+esc(price(x.entry_high))+" | SL "+esc(price(x.stop_loss)),
+          "  TP1 "+esc(price(x.take_profit_1))+" | TP2 "+esc(price(x.take_profit_2)),
+          "  "+esc(String(x.reason||"Konfluensi zona/struktur").slice(0,260))
+        ].join("\n")).join("\n\n");
+        const msg=[
+          "━━━━━━━━━━━━━━━━━━━━","🤖 <b>RITELAI CHART VISION</b>",
+          "📡 <b>ZERO FLOATING · "+(side==="BUY"?"🟢 BUY / LONG":"🔴 SELL / SHORT")+"</b>",
+          "💹 <b>"+esc(symbol)+"</b> · "+tfList.length+" timeframe searah",
+          "TF pendukung: <b>"+esc(tfList.join(", "))+"</b>",
+          "Setup terbaik: <b>"+esc(best.timeframe)+" · "+Number(best.confluence_score||0)+"%</b>",
+          "━━━━━━━━━━━━━━━━━━━━","",detail,"",
+          "⏳ Berlaku paling cepat "+Math.floor(remaining/60)+"m "+(remaining%60)+"s",
+          "🕒 "+now.toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"})+" WIB",
+          "⚠️ <i>Skor adalah konfluensi teknikal, bukan probabilitas profit. Setup virtual, bukan transaksi broker.</i>",
+          "━━━━━━━━━━━━━━━━━━━━"
+        ].join("\n");
+        const payload={source:"owner_zero_floating_group",symbol,side,timeframes:tfList,signal_ids:valid.map((x:any)=>x.id),signals:valid.map((x:any)=>({timeframe:x.timeframe,entry_low:x.entry_low,entry_high:x.entry_high,entry_price:x.entry_price,stop_loss:x.stop_loss,tp1:x.take_profit_1,tp2:x.take_profit_2,score:x.confluence_score,expires_at:x.expires_at}))};
+        const {data:inserted,error:ie}=await db.from("telegram_signal_events")
+          .insert({user_id:recipient.user_id,symbol,side,signal_key:signalKey,payload})
           .select("id").maybeSingle();
-        if (ie) {
-          if (String(ie.code) === "23505") { skipped++; continue; }
-          failed++; failures.push({ user_id: recipient.user_id, signal_id: signal.id, error: String(ie).slice(0, 250) });
-          continue;
-        }
-        try {
-          const mid = await send(Number(recipient.chat_id), msg);
-          const { error: ue } = await db.from("telegram_signal_events")
-            .update({ status: "sent", telegram_message_id: mid, sent_at: new Date().toISOString() })
-            .eq("id", inserted.id);
-          if (ue) throw ue;
-          sent++;
-        } catch (e) {
-          const err = String(e).slice(0, 500);
-          await db.from("telegram_signal_events").update({ status: "failed", error: err }).eq("id", inserted.id);
-          failed++; failures.push({ user_id: recipient.user_id, signal_id: signal.id, error: err });
+        if(ie){if(String(ie.code)==="23505"){skipped++;continue;}failed++;failures.push({user_id:recipient.user_id,error:String(ie).slice(0,220)});continue;}
+        try{
+          const mid=await send(Number(recipient.chat_id),msg);
+          const {error:ue}=await db.from("telegram_signal_events").update({status:"sent",telegram_message_id:mid,sent_at:new Date().toISOString()}).eq("id",inserted.id);
+          if(ue)throw ue;sent++;
+        }catch(e){
+          const err=String(e).slice(0,400);
+          await db.from("telegram_signal_events").update({status:"failed",error:err}).eq("id",inserted.id);
+          failed++;failures.push({user_id:recipient.user_id,error:err});
         }
       }
     }
