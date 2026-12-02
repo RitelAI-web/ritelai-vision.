@@ -1,0 +1,367 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+const URL=Deno.env.get("SUPABASE_URL")!, ANON=Deno.env.get("SUPABASE_ANON_KEY")!, SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
+const reply=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:cors});
+const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
+const PRIORITY_SYMBOLS=["XAUUSD","BTCUSD"];
+const pip=(s:string)=>s==="BTCUSD"?1:s==="USDJPY"?0.01:s==="XAUUSD"?0.01:s==="US30"?1:s.endsWith("USD")&&["ETHUSD","SOLUSD"].includes(s)?0.01:0.0001;
+async function market(userId:string,body:any){
+ const r=await fetch(URL+"/functions/v1/market-engine",{method:"POST",headers:{"Content-Type":"application/json","apikey":SERVICE,"Authorization":"Bearer "+SERVICE},body:JSON.stringify({...body,internal_user_id:userId}),signal:AbortSignal.timeout(55000)});
+ const d=await r.json();if(!r.ok)throw new Error(d?.error||"Market engine error "+r.status);return d;
+}
+Deno.serve(async(req)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="POST")return reply({error:"POST required"},405);
+ try{
+  const cronSecret=req.headers.get("x-cron-secret")||"";
+  let userId="";
+  let cronMode=false;
+  if(cronSecret){
+   const {data:cronOwner,error:cronAuthError}=await db.rpc("ritelai_owner_for_cron",{p_secret:cronSecret});
+   if(cronAuthError||!cronOwner)return reply({error:"Invalid internal scheduler credential"},401);
+   userId=String(cronOwner);cronMode=true;
+  }else{
+   const auth=req.headers.get("Authorization")||"";
+   if(!auth.startsWith("Bearer "))return reply({error:"Login required"},401);
+   const userClient=createClient(URL,ANON,{global:{headers:{Authorization:auth}},auth:{persistSession:false}});
+   const {data:{user},error:ue}=await userClient.auth.getUser();if(ue||!user)return reply({error:"Invalid session"},401);
+   const {data:profile,error:pe}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();
+   if(pe||!["owner","super_admin"].includes(String(profile?.role||"").toLowerCase().trim()))return reply({error:"Owner/Super Admin only"},403);
+   userId=user.id;
+  }
+  const body=await req.json(),action=String(body.action||"snapshot");
+  if(cronMode&&action!=="scan")return reply({error:"Internal scheduler may only scan"},403);
+  if(action==="test_push"){
+   const {data:subs,error:subsError}=await db.from("push_subscriptions").select("id,subscription").eq("user_id",userId);
+   if(subsError)throw subsError;
+   if(!(subs||[]).length)return reply({status:"not_enabled",sent:0,failed:0,message:"Belum ada perangkat terdaftar untuk push."});
+   const {data:privateKey,error:keyError}=await db.rpc("get_news_push_vapid_private_key");
+   if(keyError||!privateKey)throw new Error("VAPID private key unavailable");
+   const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
+   webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev",publicKey,String(privateKey));
+   let sent=0,failed=0;
+   for(const sub of subs||[]){
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"RitelAI · Tes Notifikasi Berhasil",body:"Perangkat ini terhubung. Notifikasi sinyal Zero Floating siap diterima.",url:"./",tag:"ritelai-push-test-"+Date.now(),renotify:true}));sent++;}
+    catch(err:any){failed++;if(err?.statusCode===404||err?.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id);}
+   }
+   return reply({status:failed?"partial":"ok",sent,failed,subscriptions:(subs||[]).length});
+  }
+  if(action==="scan"){
+   const scanSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
+   const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H4:240,D1:1440};
+   const nowIso=new Date().toISOString();
+   await db.from("owner_virtual_signals").delete().eq("user_id",userId).or("status.eq.EXPIRED,status.eq.INVALID,and(status.eq.FRESH,expires_at.lte."+nowIso+")");
+   const freshCreated:any[]=[];
+   const results=await Promise.all(scanSymbols.map(async(symbol:string)=>{
+    try{
+     // Jangan hentikan pemindaian sinyal hanya karena ada posisi virtual aktif.
+     // Setiap timeframe tetap dievaluasi agar peluang lain dapat ditampilkan untuk diperiksa owner.
+     const d=await market(userId,{action:"smc_multi_timeframe",symbol,timeframe:"M15"});
+     const rows=(d.timeframes||[]).filter((x:any)=>x.status==="ok");
+     const qr=await market(userId,{action:"broker_quote",symbol});
+     const quote=qr.broker_quote||{},live=Number(quote.mid),age=Number(quote.quote_age_seconds);
+     const quoteLive=["LIVE","CLOSED"].includes(quote.status)&&live>0&&Number.isFinite(age)&&age<=300;
+     const candidates:any[]=[];
+     if(quoteLive){
+      for(const row of rows){
+       const tf=String(row.timeframe||"");if(!(tf in tfMinutes))continue;
+       const pxTf=Number(row.last_price);if(!(pxTf>0))continue;
+       const cs=Array.isArray(row.chart_candles)?row.chart_candles:[];
+       if(cs.length<5)continue;
+       const bars=cs.slice(-16);
+       const ranges=bars.map((b:any)=>Math.max(Number(b.high)-Number(b.low),Math.abs(Number(b.high)-Number(b.close)),Math.abs(Number(b.low)-Number(b.close)))).filter((v:number)=>Number.isFinite(v)&&v>0);
+       const atrTf=ranges.length?ranges.reduce((a:number,b:number)=>a+b,0)/ranges.length:0;if(!(atrTf>0))continue;
+       const last=bars[bars.length-1],prior=bars[bars.length-4];
+       const move=Number(last.close)-Number(prior.close),momentum=move/atrTf;
+       const ema20=Number(row.ema20),ema50=Number(row.ema50);
+       const trend=String(row.trend||"").toUpperCase();
+       const ev=(row.events||[]).map((x:any)=>String(x.type||"").toUpperCase());
+       const bullStruct=ev.some((x:string)=>/BULLISH BOS|BULLISH CHOCH/.test(x))||/BULLISH|HH \\+ HL/i.test(String(row.structure||""))||row.sweep_low===true;
+       const bearStruct=ev.some((x:string)=>/BEARISH BOS|BEARISH CHOCH/.test(x))||/BEARISH|LH \\+ LL/i.test(String(row.structure||""))||row.sweep_high===true;
+       const emaBull=Number.isFinite(ema20)&&Number.isFinite(ema50)&&ema20>ema50;
+       const emaBear=Number.isFinite(ema20)&&Number.isFinite(ema50)&&ema20<ema50;
+       const candleBull=momentum>0.12,candleBear=momentum< -0.12;
+       const buyPts=(trend==="BULLISH"?2:0)+(emaBull?1:0)+(candleBull?2:0)+(bullStruct?1:0);
+       const sellPts=(trend==="BEARISH"?2:0)+(emaBear?1:0)+(candleBear?2:0)+(bearStruct?1:0);
+       if(buyPts===sellPts)continue;
+       const sideTf=buyPts>sellPts?"BUY":"SELL",buyPct=Math.round(buyPts/6*100),sellPct=Math.round(sellPts/6*100),scoreTf=Math.min(96,Math.round(36+Math.max(buyPts,sellPts)*10+Math.min(14,Math.abs(momentum)*10)));
+       const structureTf=sideTf==="BUY"?bullStruct:bearStruct;
+       const sweepTf=sideTf==="BUY"?(row.sweep_low===true||ev.some((x:string)=>/LIQUIDITY SWEEP LOW/.test(x))):(row.sweep_high===true||ev.some((x:string)=>/LIQUIDITY SWEEP HIGH/.test(x)));
+       const fvgRows=Array.isArray(row.fvg)?row.fvg:[];
+       const fvgConfluence=fvgRows.some((z:any)=>String(z.type||"").toUpperCase()===(sideTf==="BUY"?"BULLISH FVG":"BEARISH FVG"));
+       const obConfluence=Boolean(sideTf==="BUY"?(row.demand||row.buy_zone):(row.supply||row.sell_zone));
+       const srLevel=Number(sideTf==="BUY"?row.nearest_swing_low:row.nearest_swing_high);
+       const srConfluence=Number.isFinite(srLevel)&&srLevel>0&&Math.abs(live-srLevel)<=atrTf;
+       const directionalMomentum=sideTf==="BUY"?momentum>0.12:momentum< -0.12;
+       const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
+       const stageTf=strongMomentum?"FRESH":(directionalMomentum||structureTf)?"READY":"WATCH";
+       const riskTf=Math.min(Math.max(atrTf*.85,live*.0003),live*.012);
+       const loTf=live-atrTf*.10,hiTf=live+atrTf*.10;
+       const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"OB/Demand/Supply mendukung":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null].filter(Boolean);
+       candidates.push({tf,sideTf,loTf,hiTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
+      }
+     }
+     // Pilih satu setup terbaik lintas timeframe per simbol; tie-break timeframe lebih tinggi untuk menghindari duplikasi.
+     const tfRank:Record<string,number>={M1:1,M5:2,M15:3,M30:4,H1:5,H4:6,D1:7,W1:8};
+     candidates.sort((a:any,b:any)=>b.scoreTf-a.scoreTf||(tfRank[b.tf]||0)-(tfRank[a.tf]||0));
+     const {data:activeSignals,error:activeError}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol",symbol).in("status",["WATCH","READY","FRESH"]).gt("expires_at",nowIso).order("created_at",{ascending:false});
+     if(activeError)throw activeError;
+     // Satu setup utama per simbol: pilih skor tertinggi, timeframe lebih tinggi sebagai tie-break.
+     const primaryCandidate=candidates[0]||null;
+     if(primaryCandidate){
+      for(const previous of activeSignals||[]){
+       const keep=previous.timeframe===primaryCandidate.tf&&previous.side===primaryCandidate.side&&previous.status===primaryCandidate.stageTf;
+       if(!keep)await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Digantikan setup utama lintas timeframe."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
+      }
+     }
+     for(const candidate of candidates.slice(0,1)){
+      const {tf,sideTf,loTf,hiTf,atrTf,riskTf,scoreTf,buyPct,sellPct,stageTf,reasonsTf}=candidate;
+      const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
+      const retained=sameTf.find((x:any)=>x.side===sideTf&&x.status===stageTf&&Date.parse(x.expires_at||"")>Date.now());
+      if(retained){
+       // Retry delivery after cooldown even when the primary setup itself has not changed.
+       if(["WATCH","READY","FRESH"].includes(String(retained.status)))freshCreated.push(retained);
+       continue;
+      }
+      for(const previous of sameTf){
+       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Status diperbarui oleh scanner SMC."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
+      }
+      const entryTf=live,slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
+      const exp=new Date(Date.now()+Math.max(tfMinutes[tf],5)*60000).toISOString();
+      const reasonText="Zero Floating "+stageTf+" "+tf+" · Skor arah teknis BUY "+buyPct+"% / SELL "+sellPct+"% · Skor setup "+scoreTf+"% (heuristik konfluensi, bukan win rate/garansi profit) · Bias dan momentum live menjadi pemicu; SMC sebagai konfluensi · "+reasonsTf.join(" + ");
+      const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
+      if(!se&&sig)freshCreated.push(sig);
+     }
+     const createdPositions:any[]=[];
+     for(const row of rows){
+      const tf=String(row.timeframe||"");
+      if(!(tf in tfMinutes))continue;
+      const px=Number(row.last_price);
+      if(!(px>0))continue;
+      const side=row.trend==="BULLISH"?"BUY":row.trend==="BEARISH"?"SELL":"";
+      if(!side)continue;
+      const zone=side==="BUY"?(row.demand||row.buy_zone):(row.supply||row.sell_zone);
+      if(!zone||!Number.isFinite(Number(zone.low))||!Number.isFinite(Number(zone.high)))continue;
+      const lo=Math.min(Number(zone.low),Number(zone.high)),hi=Math.max(Number(zone.low),Number(zone.high));
+      const candles=Array.isArray(row.chart_candles)?row.chart_candles:[];
+      const ranges=candles.slice(-15).map((b:any)=>Math.max(Number(b.high)-Number(b.low),Math.abs(Number(b.high)-Number(b.close)),Math.abs(Number(b.low)-Number(b.close)))).filter((v:number)=>Number.isFinite(v)&&v>0);
+      const atr=ranges.length?ranges.reduce((a:number,b:number)=>a+b,0)/ranges.length:0;
+      if(!(atr>0))continue;
+      const near=quoteLive&&live>=lo-atr*.35&&live<=hi+atr*.35;
+      const ev=(row.events||[]).map((x:any)=>String(x.type||""));
+      const confirmation=side==="BUY"
+       ?ev.some((x:string)=>/BULLISH BOS|LIQUIDITY SWEEP LOW|BULLISH CHoCH/.test(x))
+       :ev.some((x:string)=>/BEARISH BOS|LIQUIDITY SWEEP HIGH|BEARISH CHoCH/.test(x));
+      const livePad=Math.max((hi-lo)*.5,Math.abs(live)*.0002);
+      const liveInEntry=quoteLive&&live>=lo&&live<=hi;
+      if(!quoteLive||!near||!liveInEntry)continue;
+      const entry=live,sl=side==="BUY"?lo-atr*.25:hi+atr*.25,risk=Math.abs(entry-sl);
+      if(!(risk>0)||!Number.isFinite(risk)||risk/px>.02)continue;
+      const {data:existing,error:existingError}=await db.from("owner_virtual_positions")
+       .select("id,side,status").eq("user_id",userId).eq("symbol",symbol).eq("timeframe",tf)
+       .in("status",["OPEN","TP1"]).order("opened_at",{ascending:false}).limit(1).maybeSingle();
+      if(existingError)throw existingError;
+      if(existing)continue;
+      const score=Math.round((rows.filter((x:any)=>x.trend===row.trend).length/Math.max(1,rows.length))*100);
+      const reason="Setup "+tf+" · "+(near?"harga dekat zona":"konfirmasi struktur")+" · "+(confirmation?"BOS/sweep terdeteksi":"menunggu retest")+" · "+score+"% konfluensi multi-timeframe.";
+      const {data:inserted,error:ie}=await db.from("owner_virtual_positions").insert({
+       user_id:userId,symbol,side,timeframe:tf,entry_price:entry,current_price:live,
+       stop_loss:sl,take_profit_1:side==="BUY"?entry+2*risk:entry-2*risk,
+       take_profit_2:side==="BUY"?entry+3*risk:entry-3*risk,current_pips:0,best_pips:0,
+       protected_pips:0,status:"OPEN",reason,confluence_score:score,source:"BiQuote live · Zero Floating "+tf
+      }).select("*").single();
+      if(ie){if(ie.code==="23505")continue;throw ie;}
+      createdPositions.push(inserted);
+     }
+     return {symbol,created:createdPositions.length>0,created_count:createdPositions.length,positions:createdPositions,valid_timeframes:rows.length};
+    }catch(e){return {symbol,created:false,error:String(e).slice(0,300)};}
+   }));
+   const created=results.filter((x:any)=>x.created);
+   let pushResult:any={status:"not_needed",sent:0,failed:0};
+   if(freshCreated.length){
+    try{
+     const {data:subs,error:subsError}=await db.from("push_subscriptions").select("id,subscription").eq("user_id",userId);
+     if(subsError)throw subsError;
+     if((subs||[]).length){
+      const {data:privateKey,error:keyError}=await db.rpc("get_news_push_vapid_private_key");
+      if(keyError||!privateKey)throw new Error("VAPID private key unavailable");
+      const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
+      webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev",publicKey,String(privateKey));
+      let sent=0,failed=0,suppressed=0;
+      const grouped=new Map<string,any[]>();
+      for(const sig of freshCreated.filter((x:any)=>["WATCH","READY","FRESH"].includes(x.status)&&ALL_SYMBOLS.includes(String(x.symbol||"").toUpperCase()))){
+       const k=String(sig.symbol).toUpperCase()+"|"+String(sig.side).toUpperCase();
+       grouped.set(k,[...(grouped.get(k)||[]),sig]);
+      }
+      for(const [key,items] of grouped){
+       const [symbol,side]=key.split("|");
+       const rank=(x:any)=>({D1:7,H4:6,H1:5,M30:4,M15:3,M5:2,M1:1}[String(x.timeframe)]||0);
+       items.sort((x:any,y:any)=>Number(y.confluence_score||0)+rank(y)*1.5-Number(x.confluence_score||0)-rank(x)*1.5);
+       const best=items[0],tfList=[...new Set(items.map((x:any)=>String(x.timeframe)))].join(", ");
+       const {data:cool,error:coolErr}=await db.from("owner_zero_push_cooldowns").select("last_sent_at").eq("user_id",userId).eq("symbol",symbol).eq("side",side).maybeSingle();
+       if(coolErr)throw coolErr;
+       if(cool?.last_sent_at&&Date.now()-Date.parse(cool.last_sent_at)<30*60*1000){suppressed++;continue;}
+       const title="RitelAI · "+side+" "+symbol+" · TF utama "+best.timeframe;
+       const expiry=best.expires_at?new Date(best.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}):"—";
+       const bodyText=["ARAH: "+side+" "+symbol,"BUY vs SELL dan skor setup dijelaskan di website","Skor setup "+Number(best.confluence_score||0)+"% (heuristik konfluensi; bukan win rate)","TF utama: "+best.timeframe,"TF searah: "+tfList,"Zona entry "+Number(best.entry_low)+"–"+Number(best.entry_high),"Harga entry "+Number(best.entry_price),"SL "+Number(best.stop_loss),"TP1 "+Number(best.take_profit_1),"TP2 "+Number(best.take_profit_2),"Berlaku sampai "+expiry+" WIB",String(best.reason||"Konfluensi SMC")].join(" · ");
+       let ok=0;
+       for(const sub of subs||[]){
+        try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./",tag:"ritelai-zero-floating-"+symbol+"-"+side,renotify:false}));sent++;ok++;}
+        catch(err:any){failed++;if(err?.statusCode===404||err?.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id);}
+       }
+       if(ok){const {error:uerr}=await db.from("owner_zero_push_cooldowns").upsert({user_id:userId,symbol,side,last_sent_at:new Date().toISOString()},{onConflict:"user_id,symbol,side"});if(uerr)throw uerr;}
+      }
+      pushResult={status:"attempted",sent,failed,suppressed_by_cooldown:suppressed,grouped:grouped.size};
+     }else pushResult={status:"not_enabled",sent:0,failed:0};
+    }catch(pushError){pushResult={status:"error",message:String(pushError).slice(0,220),sent:0,failed:0};}
+   }
+   let telegramDispatch:any={status:"not_triggered",sent:0,failed:0};
+   // Trigger Telegram immediately after this scan creates/retains FRESH candidates.
+   // This avoids a race with the separate one-minute cron dispatcher.
+   if(cronMode&&freshCreated.some((x:any)=>String(x.status)==="FRESH")){
+    try{
+     const tr=await fetch(URL+"/functions/v1/owner-zero-floating-telegram",{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON,"x-cron-secret":cronSecret},body:JSON.stringify({source:"owner-virtual-tracker",signals:freshCreated.filter((x:any)=>String(x.status)==="FRESH")}),signal:AbortSignal.timeout(20000)});
+     const td=await tr.json().catch(()=>({}));
+     telegramDispatch={http_status:tr.status,...td};
+    }catch(e){telegramDispatch={status:"error",message:String(e).slice(0,220),sent:0,failed:0};}
+   }
+   return reply({status:"ok",scanned:scanSymbols.length,scan_scope:body.scan_scope==="priority"?"priority":"all",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
+  }
+  if(action==="snapshot"){
+   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("status",["OPEN","TP1"]).order("opened_at",{ascending:false}).limit(40);
+   if(error)throw error;
+   const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
+   const updated=[];
+   const targetAlerts:any[]=[];
+   for(const p of positions||[]){
+    try{
+     const q=await market(userId,{action:"broker_quote",symbol:p.symbol});
+     const quote=q.broker_quote||{},now=Number(quote.mid);
+     const quoteAge=Number(quote.quote_age_seconds);
+     if(!["LIVE","CLOSED"].includes(quote.status)||!(now>0)||!Number.isFinite(quoteAge)||quoteAge>300){
+      const closedAt=new Date().toISOString();
+      const reason="STALE: feed tidak valid/terlalu lama; posisi virtual dikeluarkan dari daftar aktif sampai harga live tersedia.";
+      const patch={status:"CLOSED_STALE",closed_at:closedAt,close_reason:reason,last_tick_at:closedAt};
+      const {error:feedCloseError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
+      if(feedCloseError)throw feedCloseError;
+      await db.from("owner_virtual_signals").delete().eq("user_id",userId).eq("symbol",p.symbol).eq("status","FRESH");
+      updated.push({...p,...patch,feed_status:quote.status==="LIVE"||quote.status==="CLOSED"?"STALE":(quote.status||"UNAVAILABLE"),feed_reason:quote.reason||(Number.isFinite(quoteAge)?"Kutipan harga sudah berumur "+Math.round(quoteAge)+" detik":"Usia data harga tidak tersedia"),quote_age_seconds:Number.isFinite(quoteAge)?quoteAge:null});
+      continue;
+     }
+     const unit=pip(p.symbol),raw=(p.side==="BUY"?(now-Number(p.entry_price)):(Number(p.entry_price)-now))/unit;
+     // Independent 10-minute validity window for every timeframe.
+     const openedAt=Date.parse(p.opened_at||p.created_at||"");
+     const ageMs=Number.isFinite(openedAt)?Date.now()-openedAt:0;
+     if(ageMs>=10*60*1000){
+      const closedAt=new Date().toISOString();
+      const reason="STALE: batas validitas 10 menit tercapai pada timeframe "+p.timeframe+".";
+      const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_STALE",closed_at:closedAt,close_reason:reason,last_tick_at:closedAt};
+      const {error:staleError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
+      if(staleError)throw staleError;
+      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
+      continue;
+     }
+     // Revalidate an open virtual position against current multi-timeframe structure.
+     let structureInvalid=false,structureReason="";
+     try{
+      const liveAnalysis=await market(userId,{action:"smc_multi_timeframe",symbol:p.symbol,timeframe:"M15"});
+      const validRows=(liveAnalysis.timeframes||[]).filter((x:any)=>x.status==="ok");
+      const ownTf=validRows.find((x:any)=>String(x.timeframe||"")===String(p.timeframe||""));
+      const opposite=!!ownTf&&(p.side==="BUY"?ownTf.trend==="BEARISH":ownTf.trend==="BULLISH");
+      if(opposite){structureInvalid=true;structureReason="Struktur timeframe "+p.timeframe+" berbalik berlawanan dengan posisi "+p.side+".";}
+     }catch{}
+     if(structureInvalid){
+      const closedAt=new Date().toISOString();
+      const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_INVALID",closed_at:closedAt,close_reason:structureReason,last_tick_at:closedAt};
+      const {error:closeError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
+      if(closeError)throw closeError;
+      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
+      continue;
+     }
+     const best=Math.max(Number(p.best_pips||0),raw);
+     const be=Number(settings?.break_even_trigger_pips??5),lockAt=Number(settings?.profit_lock_trigger_pips??10),lock=Number(settings?.profit_lock_pips??2),trail=Number(settings?.trailing_distance_pips??5);
+     let protectedPips=Number(p.protected_pips||0);
+     if(raw>=be)protectedPips=Math.max(protectedPips,0);
+     if(raw>=lockAt)protectedPips=Math.max(protectedPips,Math.min(lock,raw-trail));
+     let status=String(p.status);
+     if(p.side==="BUY"&&now<=Number(p.stop_loss)||p.side==="SELL"&&now>=Number(p.stop_loss))status="SL";
+     if(p.side==="BUY"&&now>=Number(p.take_profit_2)||p.side==="SELL"&&now<=Number(p.take_profit_2))status="TP2";
+     if(p.side==="BUY"&&now>=Number(p.take_profit_1)||p.side==="SELL"&&now<=Number(p.take_profit_1))status=status==="OPEN"?"TP1":status;
+     const closed=["SL","TP2"].includes(status);
+     if(status==="TP1"&&String(p.status)==="OPEN")targetAlerts.push({position:p,target:"TP1",price:now});
+     if(status==="TP2"&&String(p.status)!=="TP2")targetAlerts.push({position:p,target:"TP2",price:now});
+     const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),status,last_tick_at:new Date().toISOString(),closed_at:closed?new Date().toISOString():null};
+     const {error:up}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId);if(up)throw up;
+     updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
+    }catch(e){
+     const closedAt=new Date().toISOString();
+     const reason="STALE: pemeriksaan feed/snapshot gagal; posisi dikeluarkan dari daftar aktif.";
+     const patch={status:"CLOSED_STALE",closed_at:closedAt,close_reason:reason,last_tick_at:closedAt};
+     await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
+     await db.from("owner_virtual_signals").delete().eq("user_id",userId).eq("symbol",p.symbol).eq("status","FRESH");
+     updated.push({...p,...patch,feed_status:"ERROR",feed_reason:String(e)});
+    }
+   }
+   let targetPush:any={sent:0,failed:0};
+   if(targetAlerts.length){
+    try{
+     const {data:subs,error:subErr}=await db.from("push_subscriptions").select("id,subscription").eq("user_id",userId);
+     if(subErr)throw subErr;
+     const {data:privateKey,error:keyErr}=await db.rpc("get_news_push_vapid_private_key");
+     if(keyErr||!privateKey)throw new Error("VAPID key unavailable");
+     const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
+     webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev",publicKey,String(privateKey));
+     for(const event of targetAlerts){
+      const p=event.position,title="RitelAI · "+event.target+" HIT · "+p.side+" "+p.symbol;
+      const body=["TF "+p.timeframe,"Harga "+event.price,"Entry "+p.entry_price,"SL "+p.stop_loss,"TP1 "+p.take_profit_1,"TP2 "+p.take_profit_2].join(" · ");
+      for(const sub of subs||[]){
+       try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body,url:"./",tag:"ritelai-target-"+p.id+"-"+event.target,renotify:false}));targetPush.sent++;}
+       catch(err:any){targetPush.failed++;if(err?.statusCode===404||err?.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id);}
+      }
+     }
+    }catch(e){targetPush.error=String(e).slice(0,180);}
+   }
+   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
+   const freshWithQuotes=[];
+   for(const signal of freshSignals||[]){
+    try{
+     const q=await market(userId,{action:"broker_quote",symbol:signal.symbol});
+     const quote=q.broker_quote||{},live=Number(quote.mid),age=Number(quote.quote_age_seconds);
+     const quoteLive=["LIVE","CLOSED"].includes(quote.status)&&live>0&&Number.isFinite(age)&&age<=300;
+     const entry=Number(signal.entry_price||((Number(signal.entry_low)+Number(signal.entry_high))/2));
+     const currentPips=quoteLive&&entry>0?+((signal.side==="BUY"?(live-entry):(entry-live))/pip(signal.symbol)).toFixed(1):null;
+     const expiry=Date.parse(signal.expires_at||"");
+     let displayStatus=String(signal.status||"FRESH");
+     let validationReason="";
+     if(displayStatus==="FRESH"&&(!Number.isFinite(expiry)||expiry<=Date.now())){
+      displayStatus="EXPIRED";validationReason="Masa berlaku sinyal habis.";
+      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
+     }else if(displayStatus==="FRESH"&&quoteLive&&Number(signal.stop_loss)>0&&((signal.side==="BUY"&&live<=Number(signal.stop_loss))||(signal.side==="SELL"&&live>=Number(signal.stop_loss)))){
+      displayStatus="INVALID";validationReason="Harga live telah menyentuh/melewati Stop Loss.";
+      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
+     }else if(displayStatus!=="FRESH"&&!quoteLive){
+      validationReason="Feed belum live; kandidat ditahan dan tidak dipromosikan menjadi entry.";
+     }else if(displayStatus==="WATCH"||displayStatus==="READY"){
+      validationReason=(displayStatus==="WATCH"?"Harga mendekati zona; pantau konfirmasi.":"Setup mendekati valid; tunggu harga masuk area entry untuk FRESH.")+(signal.reason?" · "+signal.reason:"");
+     }else if(displayStatus==="FRESH"&&!quoteLive){
+      displayStatus="INVALID";validationReason="Feed ERROR/STALE; sinyal entry tidak lagi valid.";
+      await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
+     }else if(displayStatus==="FRESH"){
+      const lo=Math.min(Number(signal.entry_low),Number(signal.entry_high)),hi=Math.max(Number(signal.entry_low),Number(signal.entry_high));
+      const pad=Math.max((hi-lo)*0.5,Math.abs(live)*0.0002);
+      const inEntry=live>=lo-pad&&live<=hi+pad;
+      if(!inEntry){
+       // Keep the opportunity visible as READY while price is outside the entry band; wait for a retest instead of deleting it.
+       displayStatus="READY";validationReason="Harga live sedang di luar zona entry; setup tetap dipantau dan menunggu retest ke area. "+(signal.reason||"");
+      }else validationReason="Harga live berada di area entry dan belum menyentuh Stop Loss."+(signal.reason?" · "+signal.reason:"");
+     }
+     freshWithQuotes.push({...signal,display_status:displayStatus,validation_reason:validationReason,fresh_is_valid:displayStatus==="FRESH",fresh_live_price:quoteLive?live:null,fresh_current_pips:currentPips,fresh_feed_status:quoteLive?quote.status:"STALE"});
+    }catch{freshWithQuotes.push({...signal,fresh_live_price:null,fresh_current_pips:null,fresh_feed_status:"UNAVAILABLE"});}
+   }
+   return reply({status:"ok",positions:updated,target_notifications:targetPush,target_events:targetAlerts.map((x:any)=>({symbol:x.position.symbol,timeframe:x.position.timeframe,target:x.target,price:x.price})),fresh_signals:freshWithQuotes,scanned_at:new Date().toISOString(),source:"BiQuote website tick feed",settings:settings||null,disclaimer:"Pips dihitung dari posisi virtual website. Spread, komisi, slippage, ukuran lot dan P/L broker tidak dihitung."});
+  }
+  return reply({error:"Unknown action"},400);
+ }catch(e){return reply({error:e instanceof Error?e.message:String(e)},500);}
+});
