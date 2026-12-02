@@ -1416,7 +1416,8 @@ table{border-color:var(--rv-border)}
 <label class="text-[11px] muted block mb-1">Email</label><input id="authEmail" type="email" class="field mb-3" placeholder="nama@email.com" autocomplete="email">
 <label class="text-[11px] muted block mb-1">Password</label><input id="authPassword" type="password" class="field mb-3" placeholder="Minimal 8 karakter" autocomplete="current-password">
 <div class="grid grid-cols-2 gap-2"><button id="authSignInBtn" type="button" class="btn primary">Masuk</button><button class="btn border border-slate-700" onclick="signUp()">Daftar</button></div>
-<button class="text-xs text-cyan-300 mt-3" onclick="resetPassword()">Lupa password?</button></div>
+<button class="text-xs text-cyan-300 mt-3" onclick="resetPassword()">Lupa password?</button>
+<button class="text-xs text-cyan-300 mt-3 ml-3" onclick="resendConfirmationEmail()">Kirim ulang konfirmasi email</button></div>
 <div id="authRecoveryPanel" class="hidden mt-4"><p class="text-sm font-semibold text-cyan-300">Buat password baru</p><p class="muted text-xs mt-1 mb-3">Masukkan password baru untuk akun RitelAI. Minimal 8 karakter.</p><label class="text-[11px] muted block mb-1" for="recoveryPassword">Password baru</label><input id="recoveryPassword" type="password" class="field mb-3" placeholder="Minimal 8 karakter" autocomplete="new-password"><label class="text-[11px] muted block mb-1" for="recoveryPasswordConfirm">Ulangi password baru</label><input id="recoveryPasswordConfirm" type="password" class="field mb-3" placeholder="Ulangi password baru" autocomplete="new-password"><div class="grid grid-cols-2 gap-2"><button type="button" class="btn primary" onclick="saveRecoveredPassword()">Simpan password</button><button type="button" class="btn border border-slate-700" onclick="cancelPasswordRecovery()">Batal</button></div></div>
 <div id="authSignedIn" class="hidden mt-4"><div class="text-xs muted">Akun aktif</div><div id="signedInEmail" class="font-bold mt-1 break-all"></div><div id="signedInRole" class="text-xs cyan mt-1">Customer</div><div class="mt-4 rounded-xl border border-cyan-800/50 bg-slate-950/60 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">Hubungkan Telegram</b><span id="telegramLinkBadge" class="pill">Belum diperiksa</span></div><p class="muted text-[10px] mt-2">Hubungkan akun website ini ke @RitelAI_BOT. Jangan pernah memasukkan password website ke Telegram.</p><div id="telegramLinkedInfo" class="text-[11px] mt-2"></div><button id="telegramCreateCodeBtn" type="button" class="btn primary w-full mt-3" onclick="createTelegramLinkCode()">Buat kode penghubung</button><div id="telegramLinkCodeBox" class="hidden mt-3 rounded-lg border border-cyan-700/50 p-3 text-center"><div class="muted text-[9px]">KODE SEKALI PAKAI · BERLAKU 10 MENIT</div><b id="telegramLinkCode" class="block text-2xl tracking-[.25em] mt-1 text-cyan-200"></b><button type="button" class="btn border border-slate-700 mt-2" onclick="copyTelegramLinkCode()">Salin kode</button></div><p id="telegramLinkStatus" class="muted text-[10px] mt-2" role="status">Login dengan akun website, lalu buat kode untuk ditautkan ke bot.</p><a href="https://t.me/RitelAI_BOT" target="_blank" rel="noopener noreferrer" class="block text-center text-xs text-cyan-300 mt-3">Buka @RitelAI_BOT</a></div><button class="btn border border-slate-700 w-full mt-4" onclick="signOut()">Keluar</button></div>
 <div id="authMessage" class="text-xs muted mt-3" role="status"></div>
@@ -2300,12 +2301,25 @@ async function signUp(){
  const buttons=document.querySelectorAll('#authSignedOut button');buttons.forEach(b=>b.disabled=true);
  authMessage('Membuat akun...');
  try{
-  const {data,error}=await supabaseClient.auth.signUp({email,password});
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:'https://ritelai-web.github.io/ritelai-vision./'}});
   if(error)throw error;
   if(data.session){await refreshAuth();closeModal('accountModal');authMessage('Pendaftaran berhasil.');}
   else authMessage('Pendaftaran diterima. Periksa email untuk verifikasi sebelum login.');
  }catch(e){authMessage(e?.message||'Pendaftaran gagal.',true);}
  finally{buttons.forEach(b=>b.disabled=false);}
+}
+async function resendConfirmationEmail(){
+ if(!supabaseClient){authMessage('Koneksi akun belum siap. Muat ulang halaman.',true);return;}
+ const email=document.getElementById('authEmail')?.value?.trim();
+ if(!email||!email.includes('@')||!email.split('@')[1]?.includes('.')){authMessage('Masukkan email yang digunakan saat mendaftar.',true);return;}
+ const button=document.querySelector('#authSignedOut button[onclick="resendConfirmationEmail()"]');
+ if(button){button.disabled=true;button.textContent='Mengirim...';}
+ try{
+  const {error}=await supabaseClient.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://ritelai-web.github.io/ritelai-vision./'}});
+  if(error)throw error;
+  authMessage('Permintaan konfirmasi dikirim. Buka email terbaru, lalu periksa folder Spam/Promosi. Tautan lama mungkin sudah tidak berlaku.');
+ }catch(e){console.error('resendConfirmationEmail:',e);authMessage(e?.message||'Email konfirmasi belum berhasil dikirim. Coba lagi beberapa saat.',true);}
+ finally{if(button){button.disabled=false;button.textContent='Kirim ulang konfirmasi email';}}
 }
 async function signOut(){
  if(!supabaseClient)return;
