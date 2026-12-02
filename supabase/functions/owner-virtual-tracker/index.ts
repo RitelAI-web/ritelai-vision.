@@ -386,8 +386,10 @@ Deno.serve(async(req)=>{
       const pad=Math.max((hi-lo)*0.5,Math.abs(live)*0.0002);
       const inEntry=live>=lo-pad&&live<=hi+pad;
       if(!inEntry){
-       // Keep the opportunity visible as READY while price is outside the entry band; wait for a retest instead of deleting it.
-       displayStatus="READY";validationReason="Harga live sedang di luar zona entry; setup tetap dipantau dan menunggu retest ke area. "+(signal.reason||"");
+       // A FRESH entry that moved away is no longer actionable; remove it and let the next scan validate a replacement.
+       displayStatus="INVALID";validationReason="Momentum FRESH sudah lewat dari zona entry; sinyal lama digugurkan dan menunggu pengganti tervalidasi.";
+       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
+       continue;
       }else validationReason="Harga live berada di area entry dan belum menyentuh Stop Loss."+(signal.reason?" · "+signal.reason:"");
      }
      freshWithQuotes.push({...signal,display_status:displayStatus,validation_reason:validationReason,fresh_is_valid:displayStatus==="FRESH",fresh_live_price:quoteLive?live:null,fresh_current_pips:currentPips,fresh_feed_status:quoteLive?quote.status:"STALE"});
