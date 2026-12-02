@@ -183,7 +183,27 @@ Deno.serve(async(req)=>{
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
+     // Every published FRESH Zero Floating setup becomes a tracked virtual position immediately.
+     // Entry is the setup's published entry_price (not a later scan price), so pips include
+     // the move that happens after the setup is issued—even if the owner entered externally.
      const createdPositions:any[]=[];
+     for(const sig of freshCreated.filter((x:any)=>String(x.symbol||"").toUpperCase()==="XAUUSD"&&String(x.status||"").toUpperCase()==="FRESH"&&Date.parse(x.expires_at||"")>Date.now())){
+      const tf=String(sig.timeframe||"");
+      const entry=Number(sig.entry_price),sl=Number(sig.stop_loss),tp1=Number(sig.take_profit_1),tp2=Number(sig.take_profit_2);
+      if(!(tf in tfMinutes)||!(entry>0)||!(sl>0)||!(tp1>0)||!(tp2>0)||!["BUY","SELL"].includes(String(sig.side||"").toUpperCase()))continue;
+      const {data:existing,error:existingError}=await db.from("owner_virtual_positions").select("id").eq("user_id",userId).eq("symbol","XAUUSD").eq("timeframe",tf).in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · SETUP TRACKED%");
+      if(existingError)throw existingError;
+      if(existing?.length)continue;
+      const trackedReason="ZERO FLOATING · SETUP TRACKED · "+tf+" "+sig.side+" XAUUSD · pips dihitung sejak setup diterbitkan; harga entry acuan mengikuti entry setup · "+String(sig.reason||"");
+      const {data:tracked,error:trackError}=await db.from("owner_virtual_positions").insert({
+       user_id:userId,symbol:"XAUUSD",side:sig.side,timeframe:tf,entry_price:entry,current_price:entry,
+       stop_loss:sl,take_profit_1:tp1,take_profit_2:tp2,current_pips:0,best_pips:0,protected_pips:0,
+       status:"OPEN",reason:trackedReason,confluence_score:Number(sig.confluence_score||0),
+       source:"Zero Floating published setup · "+tf,opened_at:sig.created_at||nowIso
+      }).select("*").single();
+      if(trackError){if(trackError.code==="23505")continue;throw trackError;}
+      createdPositions.push(tracked);
+     }
      for(const row of rows){
       const tf=String(row.timeframe||"");
       if(!(tf in tfMinutes))continue;
