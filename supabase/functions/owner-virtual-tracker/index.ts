@@ -93,19 +93,21 @@ Deno.serve(async(req)=>{
        const sweepTf=sideTf==="BUY"?(row.sweep_low===true||ev.some((x:string)=>/LIQUIDITY SWEEP LOW/.test(x))):(row.sweep_high===true||ev.some((x:string)=>/LIQUIDITY SWEEP HIGH/.test(x)));
        const fvgRows=Array.isArray(row.fvg)?row.fvg:[];
        const fvgConfluence=fvgRows.some((z:any)=>String(z.type||"").toUpperCase()===(sideTf==="BUY"?"BULLISH FVG":"BEARISH FVG"));
-       const obConfluence=Boolean(sideTf==="BUY"?(row.demand||row.buy_zone):(row.supply||row.sell_zone));
+       const obConfluence=Boolean(row.order_block||(sideTf==="BUY"?(row.demand||row.buy_zone):(row.supply||row.sell_zone)));
+       const pdPosition=String(row.premium_discount?.position||"").toUpperCase();
+       const pdConfluence=sideTf==="BUY"?pdPosition==="DISCOUNT":pdPosition==="PREMIUM";
        const srLevel=Number(sideTf==="BUY"?row.nearest_swing_low:row.nearest_swing_high);
        const srConfluence=Number.isFinite(srLevel)&&srLevel>0&&Math.abs(live-srLevel)<=atrTf;
        const directionalMomentum=sideTf==="BUY"?momentum>0.12:momentum< -0.12;
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
-       const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
+       const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
        const scoreTf=Math.min(98,evidencePts);
        if(!directionalMomentum||scoreTf<60)continue;
        const buyPct=sideTf==="BUY"?scoreTf:100-scoreTf,sellPct=sideTf==="SELL"?scoreTf:100-scoreTf;
        const stageTf="FRESH";
        const riskTf=Math.min(Math.max(atrTf*.85,live*.0003),live*.012);
        const loTf=live-atrTf*.10,hiTf=live+atrTf*.10;
-       const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"OB/Demand/Supply mendukung":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null].filter(Boolean);
+       const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null].filter(Boolean);
        candidates.push({tf,sideTf,loTf,hiTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
       }
      }
