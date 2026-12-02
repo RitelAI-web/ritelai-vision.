@@ -107,18 +107,24 @@ Deno.serve(async(req)=>{
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
        const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
        const scoreTf=Math.min(98,evidencePts);
-       if(!directionalMomentum)continue;
-       const buyPct=sideTf==="BUY"?scoreTf:100-scoreTf,sellPct=sideTf==="SELL"?scoreTf:100-scoreTf;
-       const loTf=fvgZone?Number(fvgZone.low):pxTf-atrTf*.10;
-       const hiTf=fvgZone?Number(fvgZone.high):pxTf+atrTf*.10;
+       if(!directionalMomentum||scoreTf<65)continue;
+       // Entry zone must come from a detected market structure zone, not an invented ATR band.
+       const zoneOptions:any[]=[
+        ...(matchingFvgs||[]),
+        ...(sideTf==="BUY"?[row.demand,row.buy_zone]:[row.supply,row.sell_zone])
+       ].filter((z:any)=>z&&Number.isFinite(Number(z.low))&&Number.isFinite(Number(z.high))&&Number(z.high)>Number(z.low));
+       if(!zoneOptions.length)continue;
+       zoneOptions.sort((a:any,b:any)=>Math.abs((Number(a.low)+Number(a.high))/2-referencePrice)-Math.abs((Number(b.low)+Number(b.high))/2-referencePrice));
+       const selectedZone=zoneOptions[0];
+       const loTf=Number(selectedZone.low),hiTf=Number(selectedZone.high);
        const entryTf=(loTf+hiTf)/2;
        const zoneDistance=Math.abs(referencePrice-entryTf);
-       if(zoneDistance>atrTf*1.5)continue; // Reject obsolete FVG/OB zones far from the current live market.
+       if(zoneDistance>atrTf*1.5)continue; // Reject zones too far from current market; only real FVG/OB/demand/supply/swing zones qualify.
        const inEntry=quoteLive&&live>=loTf&&live<=hiTf;
        const stageTf=inEntry?"FRESH":"READY";
        const riskTf=Math.min(Math.max(atrTf*.35,Math.abs(entryTf-(sideTf==="BUY"?loTf:hiTf))*.25,referencePrice*.0003),referencePrice*.012);
        const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null].filter(Boolean);
-       candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
+       candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
       }
      }
      // Pertahankan SEMUA setup valid per timeframe; jangan menyembunyikan peluang lain di balik satu sinyal utama.
@@ -147,7 +153,8 @@ Deno.serve(async(req)=>{
        return Number.isFinite(oldMid)&&Math.abs(oldMid-newMid)<=driftLimit;
       });
       if(retained){
-       const nextExpiry=stageTf==="FRESH"?new Date(Date.now()+10*60000).toISOString():retained.expires_at;
+       // Never extend a setup's life on every polling cycle; expiry is fixed from its first validation.
+       const nextExpiry=retained.expires_at;
        const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,validated_at:nowIso};
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
