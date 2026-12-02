@@ -303,7 +303,7 @@ Deno.serve(async(req)=>{
    return reply({status:"ok",scanned:scanSymbols.length,scan_scope:body.scan_scope==="priority"?"priority":"all",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
   if(action==="snapshot"){
-   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).eq("symbol","XAUUSD").in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · ENTRY VALID LIVE%").order("opened_at",{ascending:false}).limit(40);
+   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).eq("symbol","XAUUSD").in("status",["OPEN","TP1"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%").order("opened_at",{ascending:false}).limit(40);
    if(error)throw error;
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
    const updated=[];
