@@ -128,10 +128,16 @@ Deno.serve(async (req) => {
       for(const recipient of activeRecipients){
         const {data:recent,error:re}=await db.from("telegram_signal_events").select("id,payload,status")
           .eq("user_id",recipient.user_id).eq("symbol",symbol).eq("side",side)
-          .eq("status","sent").gte("sent_at",new Date(now.getTime()-30*60*1000).toISOString()).limit(20);
+          .eq("status","sent").gte("sent_at",new Date(now.getTime()-4*60*60*1000).toISOString()).limit(40);
         if(re)throw re;
-        const alreadyGrouped=(recent||[]).some((x:any)=>String(x.payload?.source||"")==="owner_zero_floating_group");
-        if(alreadyGrouped){skipped++;continue;}
+        const currentIds=valid.map((x:any)=>String(x.id));
+        const sameGroupAlreadySent=(recent||[]).some((x:any)=>{
+          if(String(x.payload?.source||"")!=="owner_zero_floating_group")return false;
+          const priorIds=Array.isArray(x.payload?.signal_ids)?x.payload.signal_ids.map(String):[];
+          return currentIds.length>0&&currentIds.every((id:string)=>priorIds.includes(id));
+        });
+        const recentGroupCooldown=(recent||[]).some((x:any)=>String(x.payload?.source||"")==="owner_zero_floating_group"&&Date.parse(x.payload?.sent_at||"")>now.getTime()-30*60*1000);
+        if(sameGroupAlreadySent||recentGroupCooldown){skipped++;continue;}
         const expiry=valid.reduce((min:number,x:any)=>Math.min(min,Date.parse(x.expires_at)),Number.POSITIVE_INFINITY);
         const remaining=Math.max(0,Math.ceil((expiry-now.getTime())/1000));
         const detail=valid.map((x:any)=>[
