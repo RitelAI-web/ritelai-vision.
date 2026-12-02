@@ -185,7 +185,10 @@ Deno.serve(async(req)=>{
     if(activeFvg.length)events.push({type:"FAIR VALUE GAP",bias:"NEUTRAL",detail:activeFvg.length+" gap belum sepenuhnya invalid."});
     const mins:Record<string,number>={"1m":1,"5m":5,"15m":15,"30m":30,"1h":60,"2h":120,"4h":240,"8h":480,"12h":720,"1d":1440,"1w":10080};
     const age=Date.now()-Date.parse(last.openTime),stale=!Number.isFinite(age)||age<0||age>mins[interval]*60000*3;
-    return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
+    const equilibrium=(recentHigh+recentLow)/2;
+    const orderBlock=demandZone||supplyZone;
+    const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
+    return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
     }catch(err){return {timeframe:label,status:"feed_unavailable",candle_count:0,error:err instanceof Error?err.message:"Feed timeframe tidak tersedia"};}
    });
    const settled=await Promise.all(tasks);
