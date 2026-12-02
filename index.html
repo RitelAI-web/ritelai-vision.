@@ -2602,25 +2602,48 @@ document.addEventListener('visibilitychange',()=>{
 
 const NEWS_PUSH_VAPID_PUBLIC_KEY = "BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
 function urlBase64ToUint8Array(base64String){const padding="=".repeat((4-base64String.length%4)%4);const raw=atob((base64String+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...raw].map(ch=>ch.charCodeAt(0)));}
-async function enableRitelAIPush(){
- const status=document.getElementById("pushStatus"),button=document.getElementById("enablePushBtn"),say=s=>{if(status)status.textContent=s};
+async function syncRitelAIPushSubscription({requestPermission=false}={}){
+ const status=document.getElementById("pushStatus"),button=document.getElementById("enablePushBtn"),say=t=>{if(status)status.textContent=t};
+ if(!("serviceWorker"in navigator)||!("PushManager"in window)||!("Notification"in window)){say("Browser ini belum mendukung push notification.");return false}
+ if(!supabaseClient){say("Menunggu koneksi akun…");return false}
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(!session){say("Login Owner diperlukan untuk notifikasi Zero Floating.");return false}
+ if(!["owner","super_admin"].includes(String(currentRole||"").toLowerCase())){say("Notifikasi Zero Floating hanya untuk akun Owner.");return false}
+ if(!NEWS_PUSH_VAPID_PUBLIC_KEY){say("Konfigurasi push server belum tersedia.");return false}
+ if(Notification.permission==="denied"){say("Izin notifikasi diblokir. Ubah izin situs Chrome menjadi Izinkan.");return false}
+ if(Notification.permission!=="granted"){
+  if(!requestPermission){say("Aktivasi awal diperlukan satu kali: izinkan notifikasi Chrome.");return false}
+  if(await Notification.requestPermission()!=="granted"){say("Izin notifikasi belum diberikan.");return false}
+ }
+ if(button)button.disabled=true;
  try{
-  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){say("Browser ini belum mendukung push notification.");return}
-  if(!supabaseClient){say("Silakan login terlebih dahulu.");return}
-  const {data:{session}}=await supabaseClient.auth.getSession();if(!session){say("Silakan login terlebih dahulu.");openModal("accountModal");return}
-  if(!NEWS_PUSH_VAPID_PUBLIC_KEY){say("Menunggu konfigurasi kunci VAPID dari admin server.");return}
-  if(Notification.permission==="denied"){say("Izin notifikasi diblokir. Ubah izin situs menjadi Allow.");return}
-  if(button)button.disabled=true;
-  if(await Notification.requestPermission()!=="granted"){say("Izin notifikasi belum diberikan.");return}
   const registration=await navigator.serviceWorker.register(new URL("sw.js",document.baseURI),{scope:new URL("./",document.baseURI).pathname});
-  const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(NEWS_PUSH_VAPID_PUBLIC_KEY)});
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+   if(!requestPermission){say("Izin sudah ada, tetapi langganan perangkat belum dibuat. Tekan aktivasi satu kali.");return false}
+   subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(NEWS_PUSH_VAPID_PUBLIC_KEY)});
+  }
   const {data,error}=await supabaseClient.functions.invoke("news-push",{body:{action:"subscribe",subscription:subscription.toJSON()}});
   if(error||data?.error)throw new Error(data?.error||error.message);
-  say("Notifikasi aktif pada perangkat ini.");
- }catch(e){say("Belum berhasil: "+(e.message||"Periksa izin browser."));}finally{if(button)button.disabled=false}
+  say("Otomatis aktif · Chrome perangkat ini terhubung. Tidak perlu menekan tombol untuk setiap sinyal.");
+  if(button)button.innerHTML='<i class="fa-solid fa-bell mr-1"></i>Push Zero Floating aktif';
+  return true;
+ }catch(e){say("Sinkronisasi push gagal: "+(e.message||"Periksa izin Chrome."));return false}
+ finally{if(button)button.disabled=false}
 }
-async function refreshRitelAIPushStatus(){const s=document.getElementById("pushStatus");if(!s)return;if(!("serviceWorker"in navigator)||!("PushManager"in window)){s.textContent="Push notification tidak didukung browser ini.";return}try{const r=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname),sub=r&&await r.pushManager.getSubscription();s.textContent=sub?"Notifikasi aktif di perangkat ini.":"Notifikasi belum diaktifkan pada perangkat ini."}catch{s.textContent="Status notifikasi belum dapat diperiksa."}}
-
+async function enableRitelAIPush(){return syncRitelAIPushSubscription({requestPermission:true});}
+async function refreshRitelAIPushStatus(){
+ const status=document.getElementById("pushStatus");if(!status)return;
+ if(!("serviceWorker"in navigator)||!("PushManager"in window)){status.textContent="Push notification tidak didukung browser ini.";return}
+ try{
+  const registration=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);
+  const subscription=registration&&await registration.pushManager.getSubscription();
+  if(Notification.permission==="granted"&&subscription&&supabaseClient)await syncRitelAIPushSubscription({requestPermission:false});
+  else if(Notification.permission==="granted")status.textContent="Izin Chrome aktif. Langganan perangkat perlu diaktifkan satu kali.";
+  else if(Notification.permission==="denied")status.textContent="Izin notifikasi Chrome diblokir. Ubah menjadi Izinkan.";
+  else status.textContent="Aktivasi notifikasi diperlukan satu kali pada perangkat ini.";
+ }catch(e){status.textContent="Status notifikasi belum dapat disinkronkan.";}
+}
  document.addEventListener('DOMContentLoaded',()=>{void refreshRitelAIPushStatus();const pushButton=document.getElementById("enablePushBtn");if(pushButton&&!pushButton.dataset.bound){pushButton.dataset.bound="true";pushButton.addEventListener("click",event=>{event.preventDefault();enableRitelAIPush();});}});
 document.addEventListener('DOMContentLoaded',updateMT5ProfileOptions);
 document.getElementById('mt5Broker')?.addEventListener('change',updateMT5ProfileOptions);
@@ -2657,7 +2680,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   }
   const signInButton=document.getElementById('authSignInBtn');
   if(signInButton&&!signInButton.dataset.bound){signInButton.dataset.bound='1';signInButton.addEventListener('click',()=>{void signIn();});}
-  await refreshAuth();await loadPlans();
+  await refreshAuth();await refreshRitelAIPushStatus();await loadPlans();
   await loadMarketIntelligence({silent:true});
   scheduleSMCAutoRefresh(true);
   startMarketAutoRefresh();
