@@ -130,7 +130,7 @@ Deno.serve(async(req)=>{
       }
       const entryTf=live,slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
       const exp=new Date(Date.now()+Math.max(tfMinutes[tf],5)*60000).toISOString();
-      const reasonText="ZERO FLOATING · VALID "+tf+" · "+sideTf+" "+symbol+" · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · Arah "+(sideTf==="BUY"?"naik":"turun")+" terkonfirmasi; sideways dan candle ekspansi ekstrem difilter · "+reasonsTf.join(" + ")+" · Berlaku sampai "+exp;
+      const reasonText="ZERO FLOATING · VALID "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · Arah "+(sideTf==="BUY"?"naik":"turun")+" terkonfirmasi; sideways dan candle ekspansi ekstrem difilter · "+reasonsTf.join(" + ")+" · Berlaku sampai "+exp;
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,status:"FRESH",expires_at:exp,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
