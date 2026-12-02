@@ -50,7 +50,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="scan"){
    const scanSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
-   const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H4:240,D1:1440};
+   const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const nowIso=new Date().toISOString();
    await db.from("owner_virtual_signals").delete().eq("user_id",userId).or("status.eq.EXPIRED,status.eq.INVALID,and(status.eq.FRESH,expires_at.lte."+nowIso+")");
    const freshCreated:any[]=[];
@@ -73,6 +73,8 @@ Deno.serve(async(req)=>{
        const bars=cs.slice(-16);
        const ranges=bars.map((b:any)=>Math.max(Number(b.high)-Number(b.low),Math.abs(Number(b.high)-Number(b.close)),Math.abs(Number(b.low)-Number(b.close)))).filter((v:number)=>Number.isFinite(v)&&v>0);
        const atrTf=ranges.length?ranges.reduce((a:number,b:number)=>a+b,0)/ranges.length:0;if(!(atrTf>0))continue;
+       const lastRange=ranges[ranges.length-1]||0;
+       if(lastRange>atrTf*2.2)continue; // Avoid chasing abnormal expansion candles.
        const last=bars[bars.length-1],prior=bars[bars.length-4];
        const move=Number(last.close)-Number(prior.close),momentum=move/atrTf;
        const ema20=Number(row.ema20),ema50=Number(row.ema50);
@@ -83,10 +85,10 @@ Deno.serve(async(req)=>{
        const emaBull=Number.isFinite(ema20)&&Number.isFinite(ema50)&&ema20>ema50;
        const emaBear=Number.isFinite(ema20)&&Number.isFinite(ema50)&&ema20<ema50;
        const candleBull=momentum>0.12,candleBear=momentum< -0.12;
-       const buyPts=(trend==="BULLISH"?2:0)+(emaBull?1:0)+(candleBull?2:0)+(bullStruct?1:0);
-       const sellPts=(trend==="BEARISH"?2:0)+(emaBear?1:0)+(candleBear?2:0)+(bearStruct?1:0);
-       if(buyPts===sellPts)continue;
-       const sideTf=buyPts>sellPts?"BUY":"SELL",buyPct=Math.round(buyPts/6*100),sellPct=Math.round(sellPts/6*100),scoreTf=Math.min(96,Math.round(36+Math.max(buyPts,sellPts)*10+Math.min(14,Math.abs(momentum)*10)));
+       const buyPts=(trend==="BULLISH"?25:0)+(emaBull?20:0)+(candleBull?20:0)+(bullStruct?15:0);
+       const sellPts=(trend==="BEARISH"?25:0)+(emaBear?20:0)+(candleBear?20:0)+(bearStruct?15:0);
+       if(trend==="SIDEWAYS"||buyPts===sellPts)continue;
+       const sideTf=buyPts>sellPts?"BUY":"SELL";
        const structureTf=sideTf==="BUY"?bullStruct:bearStruct;
        const sweepTf=sideTf==="BUY"?(row.sweep_low===true||ev.some((x:string)=>/LIQUIDITY SWEEP LOW/.test(x))):(row.sweep_high===true||ev.some((x:string)=>/LIQUIDITY SWEEP HIGH/.test(x)));
        const fvgRows=Array.isArray(row.fvg)?row.fvg:[];
@@ -96,42 +98,40 @@ Deno.serve(async(req)=>{
        const srConfluence=Number.isFinite(srLevel)&&srLevel>0&&Math.abs(live-srLevel)<=atrTf;
        const directionalMomentum=sideTf==="BUY"?momentum>0.12:momentum< -0.12;
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
-       const stageTf=strongMomentum?"FRESH":(directionalMomentum||structureTf)?"READY":"WATCH";
+       const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
+       const scoreTf=Math.min(98,evidencePts);
+       if(!strongMomentum||!structureTf||scoreTf<80)continue;
+       const buyPct=sideTf==="BUY"?scoreTf:100-scoreTf,sellPct=sideTf==="SELL"?scoreTf:100-scoreTf;
+       const stageTf="FRESH";
        const riskTf=Math.min(Math.max(atrTf*.85,live*.0003),live*.012);
        const loTf=live-atrTf*.10,hiTf=live+atrTf*.10;
        const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"OB/Demand/Supply mendukung":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null].filter(Boolean);
        candidates.push({tf,sideTf,loTf,hiTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
       }
      }
-     // Pilih satu setup terbaik lintas timeframe per simbol; tie-break timeframe lebih tinggi untuk menghindari duplikasi.
-     const tfRank:Record<string,number>={M1:1,M5:2,M15:3,M30:4,H1:5,H4:6,D1:7,W1:8};
+     // Pertahankan SEMUA setup valid per timeframe; jangan menyembunyikan peluang lain di balik satu sinyal utama.
+     const tfRank:Record<string,number>={M1:1,M5:2,M15:3,M30:4,H1:5,H2:6,H4:7,H8:8,H12:9,D1:10,W1:11};
      candidates.sort((a:any,b:any)=>b.scoreTf-a.scoreTf||(tfRank[b.tf]||0)-(tfRank[a.tf]||0));
      const {data:activeSignals,error:activeError}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol",symbol).in("status",["WATCH","READY","FRESH"]).gt("expires_at",nowIso).order("created_at",{ascending:false});
      if(activeError)throw activeError;
-     // Satu setup utama per simbol: pilih skor tertinggi, timeframe lebih tinggi sebagai tie-break.
-     const primaryCandidate=candidates[0]||null;
-     if(primaryCandidate){
-      for(const previous of activeSignals||[]){
-       const keep=previous.timeframe===primaryCandidate.tf&&previous.side===primaryCandidate.side&&previous.status===primaryCandidate.stageTf;
-       if(!keep)await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Digantikan setup utama lintas timeframe."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
+     const validKeys=new Set(candidates.map((c:any)=>c.tf+"|"+c.sideTf));
+     for(const previous of activeSignals||[]){
+      if(!validKeys.has(String(previous.timeframe)+"|"+String(previous.side))){
+       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Setup tidak lagi memenuhi filter arah, momentum, atau konfluensi; scanner mencari setup baru."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
       }
      }
-     for(const candidate of candidates.slice(0,1)){
-      const {tf,sideTf,loTf,hiTf,atrTf,riskTf,scoreTf,buyPct,sellPct,stageTf,reasonsTf}=candidate;
+     for(const candidate of candidates){
+      const {tf,sideTf,loTf,hiTf,atrTf,riskTf,scoreTf,buyPct,sellPct,reasonsTf}=candidate;
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
-      const retained=sameTf.find((x:any)=>x.side===sideTf&&x.status===stageTf&&Date.parse(x.expires_at||"")>Date.now());
-      if(retained){
-       // Retry delivery after cooldown even when the primary setup itself has not changed.
-       if(["WATCH","READY","FRESH"].includes(String(retained.status)))freshCreated.push(retained);
-       continue;
-      }
+      const retained=sameTf.find((x:any)=>x.side===sideTf&&x.status==="FRESH"&&Date.parse(x.expires_at||"")>Date.now());
+      if(retained){freshCreated.push(retained);continue;}
       for(const previous of sameTf){
-       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Status diperbarui oleh scanner SMC."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
+       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso,reason:String(previous.reason||"")+" · Arah/setup timeframe berubah; menunggu setup baru yang valid."}).eq("id",previous.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
       }
       const entryTf=live,slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
       const exp=new Date(Date.now()+Math.max(tfMinutes[tf],5)*60000).toISOString();
-      const reasonText="Zero Floating "+stageTf+" "+tf+" · Skor arah teknis BUY "+buyPct+"% / SELL "+sellPct+"% · Skor setup "+scoreTf+"% (heuristik konfluensi, bukan win rate/garansi profit) · Bias dan momentum live menjadi pemicu; SMC sebagai konfluensi · "+reasonsTf.join(" + ");
-      const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
+      const reasonText="ZERO FLOATING · VALID "+tf+" · "+sideTf+" "+symbol+" · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · Arah "+(sideTf==="BUY"?"naik":"turun")+" terkonfirmasi; sideways dan candle ekspansi ekstrem difilter · "+reasonsTf.join(" + ")+" · Berlaku sampai "+exp;
+      const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,status:"FRESH",expires_at:exp,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
      const createdPositions:any[]=[];
@@ -205,7 +205,7 @@ Deno.serve(async(req)=>{
        if(cool?.last_sent_at&&Date.now()-Date.parse(cool.last_sent_at)<30*60*1000){suppressed++;continue;}
        const title="RitelAI · "+side+" "+symbol+" · TF utama "+best.timeframe;
        const expiry=best.expires_at?new Date(best.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}):"—";
-       const bodyText=["ARAH: "+side+" "+symbol,"BUY vs SELL dan skor setup dijelaskan di website","Skor setup "+Number(best.confluence_score||0)+"% (heuristik konfluensi; bukan win rate)","TF utama: "+best.timeframe,"TF searah: "+tfList,"Zona entry "+Number(best.entry_low)+"–"+Number(best.entry_high),"Harga entry "+Number(best.entry_price),"SL "+Number(best.stop_loss),"TP1 "+Number(best.take_profit_1),"TP2 "+Number(best.take_profit_2),"Berlaku sampai "+expiry+" WIB",String(best.reason||"Konfluensi SMC")].join(" · ");
+       const bodyText=["ARAH: "+side+" "+symbol,"Skor konfluensi: "+Number(best.confluence_score||0)+"% (bukan win rate)","TF utama: "+best.timeframe,"Entry: "+Number(best.entry_price),"SL: "+Number(best.stop_loss),"TP1: "+Number(best.take_profit_1)+" · TP2: "+Number(best.take_profit_2),"Berlaku sampai: "+expiry+" WIB","TF searah: "+tfList,"Zona entry "+Number(best.entry_low)+"–"+Number(best.entry_high),"Harga entry "+Number(best.entry_price),"SL "+Number(best.stop_loss),"TP1 "+Number(best.take_profit_1),"TP2 "+Number(best.take_profit_2),"Berlaku sampai "+expiry+" WIB",String(best.reason||"Konfluensi SMC")].join(" · ");
        let ok=0;
        for(const sub of subs||[]){
         try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./",tag:"ritelai-zero-floating-"+symbol+"-"+side,renotify:false}));sent++;ok++;}
