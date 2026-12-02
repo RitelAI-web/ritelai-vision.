@@ -4,8 +4,8 @@ const URL=Deno.env.get("SUPABASE_URL")!, ANON=Deno.env.get("SUPABASE_ANON_KEY")!
 const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:cors});
-const ALL_SYMBOLS=["XAUUSD"];
-const PRIORITY_SYMBOLS=["XAUUSD"];
+const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
+const PRIORITY_SYMBOLS=["XAUUSD","BTCUSD"];
 const pip=(s:string)=>s==="BTCUSD"?1:s==="USDJPY"?0.01:s==="XAUUSD"?0.01:s==="US30"?1:s.endsWith("USD")&&["ETHUSD","SOLUSD"].includes(s)?0.01:0.0001;
 async function market(userId:string,body:any){
  const r=await fetch(URL+"/functions/v1/market-engine",{method:"POST",headers:{"Content-Type":"application/json","apikey":SERVICE,"Authorization":"Bearer "+SERVICE},body:JSON.stringify({...body,internal_user_id:userId}),signal:AbortSignal.timeout(55000)});
@@ -50,8 +50,9 @@ Deno.serve(async(req)=>{
   }
   if(action==="scan"){
    const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());
-   if(!["Mon","Tue","Wed","Thu","Fri"].includes(weekday))return reply({status:"skipped",reason:"XAUUSD Zero Floating dijadwalkan Senin–Jumat WIB.",weekday,scanned:0});
-   const scanSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
+   const isWeekday=["Mon","Tue","Wed","Thu","Fri"].includes(weekday);
+   const requestedSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
+   const scanSymbols=requestedSymbols.filter((symbol:string)=>symbol!=="XAUUSD"||isWeekday);
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const nowIso=new Date().toISOString();
    await db.from("owner_virtual_signals").delete().eq("user_id",userId).in("status",["EXPIRED","INVALID"]);
@@ -140,6 +141,7 @@ Deno.serve(async(req)=>{
         const projectionTarget=projectionLevels.length?(sideTf==="BUY"?Math.min(...projectionLevels):Math.max(...projectionLevels)):directionalExtreme;
         const projectionPips=projectionTarget===null?null:Math.abs(projectionTarget-entryTf)/0.01;
         const estimatedTargetMinutes=projectionTarget===null?null:Math.max(1,Math.min(1440,Math.ceil((Math.abs(projectionTarget-entryTf)/Math.max(atrTf*0.55,pip(symbol)))*tfMinutes[tf])));
+        if(quoteLive&&projectionTarget!==null&&((sideTf==="BUY"&&live>=projectionTarget)||(sideTf==="SELL"&&live<=projectionTarget)))continue; // Target sudah tersentuh/terlewati: jangan terbitkan setup lama.
         const projectionReason=projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes+" · TARGET_BASIS="+(projectionLevels.length?"swing liquidity terkonfirmasi":"ekstrem candle historis");
         const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,projectionReason].filter(Boolean);
         candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
@@ -155,7 +157,11 @@ Deno.serve(async(req)=>{
       const replacement=candidates.find((c:any)=>c.tf===old.timeframe&&c.sideTf===old.side);
       const oldMid=(Number(old.entry_low)+Number(old.entry_high))/2;
       const driftLimit=replacement?Math.max(replacement.atrTf*.35,Math.abs((replacement.loTf+replacement.hiTf)/2)*.0002):0;
-      if(!replacement||!Number.isFinite(oldMid)||Math.abs(oldMid-((replacement.loTf+replacement.hiTf)/2))>driftLimit){
+      const oldTargetMatch=String(old.reason||"").match(/PROYEKSI_TARGET=([0-9]+(?:\.[0-9]+)?)/);
+      const oldTarget=oldTargetMatch?Number(oldTargetMatch[1]):null;
+      const targetReached=quoteLive&&oldTarget!==null&&Number.isFinite(oldTarget)&&((old.side==="BUY"&&live>=oldTarget)||(old.side==="SELL"&&live<=oldTarget));
+      const expired=!old.expires_at||Date.parse(old.expires_at)<=Date.now();
+      if(targetReached||expired||!replacement||!Number.isFinite(oldMid)||Math.abs(oldMid-((replacement.loTf+replacement.hiTf)/2))>driftLimit){
        await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);
       }
      }
@@ -165,16 +171,17 @@ Deno.serve(async(req)=>{
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
       const reasonText="ZERO FLOATING · "+(stageTf==="FRESH"?"FRESH LIVE":"READY / MENUNGGU VALIDASI HARGA")+" · "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · "+(fvgZone?"Zona "+String(fvgZone.type)+" "+loTf+"–"+hiTf+" · terbentuk "+String(fvgZone.formed_at||""):"Zona teknikal berdasarkan candle tertutup")+" · "+(quoteLive?(stageTf==="FRESH"?"Harga live berada di zona entry.":"Harga live belum masuk zona entry; tunggu retest."):"Feed quote OFFLINE; kandidat dari candle tertutup, bukan entry live.")+" · "+reasonsTf.join(" + ");
       const retained=sameTf.find((x:any)=>{
-       if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status))return false;
+       if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status)||!x.expires_at||Date.parse(x.expires_at)<=Date.now())return false;
+       if(x.status==="FRESH"&&stageTf!=="FRESH")return false;
        const oldMid=(Number(x.entry_low)+Number(x.entry_high))/2,newMid=(loTf+hiTf)/2;
        const driftLimit=Math.max(atrTf*.35,Math.abs((loTf+hiTf)/2)*.0002);
        return Number.isFinite(oldMid)&&Math.abs(oldMid-newMid)<=driftLimit;
       });
       if(retained){
-       // Never extend a setup's life on every polling cycle; expiry is fixed from its first validation.
-       const etaMinutes=Number(candidate.estimatedTargetMinutes)||Math.max(15,tfMinutes[tf]);
-       const nextExpiry=new Date(Date.now()+etaMinutes*60000).toISOString();
-       const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,validated_at:nowIso};
+       // Fixed 10-minute setup lifetime. Preserve the deadline while state is unchanged; READY -> FRESH starts a new clock.
+       const becameFresh=stageTf==="FRESH"&&retained.status!=="FRESH";
+       const nextExpiry=becameFresh?new Date(Date.now()+10*60000).toISOString():retained.expires_at;
+       const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,fresh_at:becameFresh?nowIso:(retained.fresh_at||null),validated_at:nowIso};
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
        if(updatedSignal)freshCreated.push(updatedSignal);
@@ -183,30 +190,29 @@ Deno.serve(async(req)=>{
       // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
       for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
-      // Fresh entry is short-lived; waiting candidates are bounded by their timeframe and rescanned continuously.
-      const lifetimeMinutes=Number(candidate.estimatedTargetMinutes)||Math.max(15,tfMinutes[tf]);
-      const exp=new Date(Date.now()+lifetimeMinutes*60000).toISOString();
-      const finalReason=reasonText+" · Estimasi target sekitar "+lifetimeMinutes+" menit (diperbarui saat scan; bukan batas validitas setup).";
-      const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
+      // Countdown is setup validity, not projected travel time. READY and FRESH are re-scanned within 10 minutes.
+      const exp=new Date(Date.now()+10*60000).toISOString();
+      const finalReason=reasonText+" · Masa berlaku setup 10 menit; estimasi target dihitung terpisah.";
+      const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,fresh_at:stageTf==="FRESH"?nowIso:null,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
      // Every published FRESH Zero Floating setup becomes a tracked virtual position immediately.
      // Entry is the setup's published entry_price (not a later scan price), so pips include
      // the move that happens after the setup is issued—even if the owner entered externally.
      const createdPositions:any[]=[];
-     for(const sig of freshCreated.filter((x:any)=>String(x.symbol||"").toUpperCase()==="XAUUSD"&&String(x.status||"").toUpperCase()==="FRESH"&&Date.parse(x.expires_at||"")>Date.now())){
+     for(const sig of freshCreated.filter((x:any)=>["XAUUSD","BTCUSD"].includes(String(x.symbol||"").toUpperCase())&&String(x.status||"").toUpperCase()==="FRESH"&&Date.parse(x.expires_at||"")>Date.now())){
       const tf=String(sig.timeframe||"");
       const entry=Number(sig.entry_price),sl=Number(sig.stop_loss),tp1=Number(sig.take_profit_1),tp2=Number(sig.take_profit_2);
       if(!(tf in tfMinutes)||!(entry>0)||!(sl>0)||!(tp1>0)||!(tp2>0)||!["BUY","SELL"].includes(String(sig.side||"").toUpperCase()))continue;
-      const {data:existing,error:existingError}=await db.from("owner_virtual_positions").select("id").eq("user_id",userId).eq("symbol","XAUUSD").eq("timeframe",tf).in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · SETUP TRACKED%");
+      const {data:existing,error:existingError}=await db.from("owner_virtual_positions").select("id").eq("user_id",userId).eq("symbol",sig.symbol).eq("timeframe",tf).in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · SETUP TRACKED%");
       if(existingError)throw existingError;
       if(existing?.length)continue;
-      const trackedReason="ZERO FLOATING · SETUP TRACKED · "+tf+" "+sig.side+" XAUUSD · pips dihitung sejak setup diterbitkan; harga entry acuan mengikuti entry setup · "+String(sig.reason||"");
+      const trackedReason="ZERO FLOATING · SETUP TRACKED · "+tf+" "+sig.side+" "+sig.symbol+" · pips dihitung sejak setup diterbitkan; harga entry acuan mengikuti entry setup · "+String(sig.reason||"");
       const {data:tracked,error:trackError}=await db.from("owner_virtual_positions").insert({
-       user_id:userId,symbol:"XAUUSD",side:sig.side,timeframe:tf,entry_price:entry,current_price:entry,
+       user_id:userId,symbol:sig.symbol,side:sig.side,timeframe:tf,entry_price:entry,current_price:entry,
        stop_loss:sl,take_profit_1:tp1,take_profit_2:tp2,current_pips:0,best_pips:0,protected_pips:0,
        status:"OPEN",reason:trackedReason,confluence_score:Number(sig.confluence_score||0),
-       source:"Zero Floating published setup · "+tf,opened_at:sig.created_at||nowIso
+       source:"Zero Floating published setup · "+sig.symbol+" · "+tf,opened_at:sig.created_at||nowIso
       }).select("*").single();
       if(trackError){if(trackError.code==="23505")continue;throw trackError;}
       createdPositions.push(tracked);
@@ -259,58 +265,13 @@ Deno.serve(async(req)=>{
     }catch(e){return {symbol,created:false,error:String(e?.message||e).slice(0,300),stage:"scan_symbol"};}
    }));
    const created=results.filter((x:any)=>x.created);
-   let pushResult:any={status:"not_needed",sent:0,failed:0};
-   if(freshCreated.length){
-    try{
-     const {data:subs,error:subsError}=await db.from("push_subscriptions").select("id,subscription").eq("user_id",userId);
-     if(subsError)throw subsError;
-     if((subs||[]).length){
-      const {data:privateKey,error:keyError}=await db.rpc("get_news_push_vapid_private_key");
-      if(keyError||!privateKey)throw new Error("VAPID private key unavailable");
-      const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
-      webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev",publicKey,String(privateKey));
-      let sent=0,failed=0,suppressed=0;
-      const grouped=new Map<string,any[]>();
-      for(const sig of freshCreated.filter((x:any)=>["WATCH","READY","FRESH"].includes(x.status)&&String(x.symbol||"").toUpperCase()==="XAUUSD")){
-       const k=String(sig.symbol).toUpperCase()+"|"+String(sig.side).toUpperCase();
-       grouped.set(k,[...(grouped.get(k)||[]),sig]);
-      }
-      for(const [key,items] of grouped){
-       const [symbol,side]=key.split("|");
-       const rank=(x:any)=>({D1:7,H4:6,H1:5,M30:4,M15:3,M5:2,M1:1}[String(x.timeframe)]||0);
-       items.sort((x:any,y:any)=>Number(y.confluence_score||0)+rank(y)*1.5-Number(x.confluence_score||0)-rank(x)*1.5);
-       const best=items[0],tfList=[...new Set(items.map((x:any)=>String(x.timeframe)))].join(", ");
-       const {data:cool,error:coolErr}=await db.from("owner_zero_push_cooldowns").select("last_sent_at").eq("user_id",userId).eq("symbol",symbol).eq("side",side).maybeSingle();
-       if(coolErr)throw coolErr;
-       if(cool?.last_sent_at&&Date.now()-Date.parse(cool.last_sent_at)<30*60*1000){suppressed++;continue;}
-       const title="RitelAI · "+side+" "+symbol+" · TF utama "+best.timeframe;
-       const expiry=best.expires_at?new Date(best.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}):"—";
-       const bodyText=["ARAH: "+side+" "+symbol,"Skor konfluensi: "+Number(best.confluence_score||0)+"% (bukan win rate)","TF utama: "+best.timeframe,"Entry: "+Number(best.entry_price),"SL: "+Number(best.stop_loss),"TP1: "+Number(best.take_profit_1)+" · TP2: "+Number(best.take_profit_2),"Estimasi target: "+Number(best.reason?.match(/ESTIMASI_TARGET_MENIT=(\\d+)/)?.[1]||0)+" menit","TF searah: "+tfList,"Zona entry "+Number(best.entry_low)+"–"+Number(best.entry_high),"Harga entry "+Number(best.entry_price),"SL "+Number(best.stop_loss),"TP1 "+Number(best.take_profit_1),"TP2 "+Number(best.take_profit_2),"Estimasi target sekitar "+Number(best.reason?.match(/ESTIMASI_TARGET_MENIT=(\\d+)/)?.[1]||0)+" menit",String(best.reason||"Konfluensi SMC")].join(" · ");
-       let ok=0;
-       for(const sub of subs||[]){
-        try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./",tag:"ritelai-zero-floating-"+symbol+"-"+side,renotify:false}));sent++;ok++;}
-        catch(err:any){failed++;if(err?.statusCode===404||err?.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id);}
-       }
-       if(ok){const {error:uerr}=await db.from("owner_zero_push_cooldowns").upsert({user_id:userId,symbol,side,last_sent_at:new Date().toISOString()},{onConflict:"user_id,symbol,side"});if(uerr)throw uerr;}
-      }
-      pushResult={status:"attempted",sent,failed,suppressed_by_cooldown:suppressed,grouped:grouped.size};
-     }else pushResult={status:"not_enabled",sent:0,failed:0};
-    }catch(pushError){pushResult={status:"error",message:String(pushError).slice(0,220),sent:0,failed:0};}
-   }
-   let telegramDispatch:any={status:"not_triggered",sent:0,failed:0};
-   // Trigger Telegram immediately after this scan creates/retains FRESH candidates.
-   // This avoids a race with the separate one-minute cron dispatcher.
-   if(cronMode&&freshCreated.some((x:any)=>String(x.status)==="FRESH")){
-    try{
-     const tr=await fetch(URL+"/functions/v1/owner-zero-floating-telegram",{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON,"x-cron-secret":cronSecret},body:JSON.stringify({source:"owner-virtual-tracker",signals:freshCreated.filter((x:any)=>String(x.status)==="FRESH")}),signal:AbortSignal.timeout(20000)});
-     const td=await tr.json().catch(()=>({}));
-     telegramDispatch={http_status:tr.status,...td};
-    }catch(e){telegramDispatch={status:"error",message:String(e).slice(0,220),sent:0,failed:0};}
-   }
+   // Setup alerts are delivered in the ChatGPT conversation only; no browser-push or Telegram dispatch.
+   const pushResult:any={status:"chat_conversation_only",sent:0,failed:0};
+   const telegramDispatch:any={status:"disabled_by_user",sent:0,failed:0};
    return reply({status:"ok",scanned:scanSymbols.length,scan_scope:body.scan_scope==="priority"?"priority":"all",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
   if(action==="snapshot"){
-   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).eq("symbol","XAUUSD").in("status",["OPEN","TP1"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%").order("opened_at",{ascending:false}).limit(40);
+   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",["XAUUSD","BTCUSD"]).in("status",["OPEN","TP1"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%").order("opened_at",{ascending:false}).limit(40);
    if(error)throw error;
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
    const updated=[];
@@ -384,7 +345,7 @@ Deno.serve(async(req)=>{
      }
     }catch(e){targetPush.error=String(e).slice(0,180);}
    }
-   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol","XAUUSD").in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
+   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).in("symbol",["XAUUSD","BTCUSD"]).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
    const freshWithQuotes=[];
    for(const signal of freshSignals||[]){
     try{
@@ -396,7 +357,7 @@ Deno.serve(async(req)=>{
      const expiry=Date.parse(signal.expires_at||"");
      let displayStatus=String(signal.status||"FRESH");
      let validationReason="";
-     // expires_at is a rolling ETA countdown, not a hard validity cutoff; scanner replaces invalid setups.
+     // expires_at is a fixed 10-minute setup-validity countdown; target ETA is separate.
      if(displayStatus==="FRESH"&&(!Number.isFinite(expiry)||expiry<=Date.now())){
       displayStatus="EXPIRED";validationReason="Masa berlaku sinyal habis.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
