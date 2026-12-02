@@ -137,7 +137,7 @@ Deno.serve(async(req)=>{
       });
       if(retained){freshCreated.push(retained);continue;}
       // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
-      for(const old of sameTf){if(old.side===sideTf||old.side!==sideTf||Math.abs(((Number(old.entry_low)+Number(old.entry_high))/2)-((loTf+hiTf)/2))>Math.max(atrTf*.35,Math.abs(referencePrice)*.0002))await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
+      for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
       // Fresh entry is short-lived; waiting candidates are bounded by their timeframe and rescanned continuously.
       const lifetimeMinutes=stageTf==="FRESH"?10:Math.max(tfMinutes[tf]*2,10);
