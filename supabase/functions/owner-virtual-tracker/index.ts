@@ -107,6 +107,9 @@ Deno.serve(async(req)=>{
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
        const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
        const scoreTf=Math.min(98,evidencePts);
+       const totalDirectionalPts=buyPts+sellPts;
+       const buyPct=totalDirectionalPts?Math.round(buyPts/totalDirectionalPts*100):50;
+       const sellPct=100-buyPct;
        if(!directionalMomentum||scoreTf<65)continue;
        // Entry zone must come from a detected market structure zone, not an invented ATR band.
        const zoneOptions:any[]=[
@@ -154,7 +157,10 @@ Deno.serve(async(req)=>{
       });
       if(retained){
        // Never extend a setup's life on every polling cycle; expiry is fixed from its first validation.
-       const nextExpiry=retained.expires_at;
+       const createdAtMs=Date.parse(retained.created_at||nowIso);
+       const hardExpiryMs=createdAtMs+10*60*1000;
+       const nextExpiry=new Date(Math.min(Date.parse(retained.expires_at||nowIso),hardExpiryMs)).toISOString();
+       if(Date.parse(nextExpiry)<=Date.now()){await db.from("owner_virtual_signals").delete().eq("id",retained.id).eq("user_id",userId);continue;}
        const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,validated_at:nowIso};
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
@@ -165,7 +171,7 @@ Deno.serve(async(req)=>{
       for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
       // Fresh entry is short-lived; waiting candidates are bounded by their timeframe and rescanned continuously.
-      const lifetimeMinutes=stageTf==="FRESH"?10:Math.max(tfMinutes[tf]*2,10);
+      const lifetimeMinutes=10;
       const exp=new Date(Date.now()+lifetimeMinutes*60000).toISOString();
       const finalReason=reasonText+" · Berlaku sampai "+exp;
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
@@ -216,8 +222,8 @@ Deno.serve(async(req)=>{
       if(ie){if(ie.code==="23505")continue;throw ie;}
       createdPositions.push(inserted);
      }
-     return {symbol,created:createdPositions.length>0,created_count:createdPositions.length,positions:createdPositions,valid_timeframes:rows.length};
-    }catch(e){return {symbol,created:false,error:String(e).slice(0,300)};}
+     return {symbol,created:createdPositions.length>0,created_count:createdPositions.length,positions:createdPositions,valid_timeframes:rows.length,candidate_timeframes:candidates.length,quote_status:quote.status||"UNKNOWN",quote_age_seconds:Number.isFinite(age)?age:null};
+    }catch(e){return {symbol,created:false,error:String(e?.message||e).slice(0,300),stage:"scan_symbol"};}
    }));
    const created=results.filter((x:any)=>x.created);
    let pushResult:any={status:"not_needed",sent:0,failed:0};
@@ -308,16 +314,17 @@ Deno.serve(async(req)=>{
      const best=Math.max(Number(p.best_pips||0),raw);
      const be=Number(settings?.break_even_trigger_pips??5),lockAt=Number(settings?.profit_lock_trigger_pips??10),lock=Number(settings?.profit_lock_pips??2),trail=Number(settings?.trailing_distance_pips??5);
      let protectedPips=Number(p.protected_pips||0);
-     if(raw>=be)protectedPips=Math.max(protectedPips,0);
-     if(raw>=lockAt)protectedPips=Math.max(protectedPips,Math.min(lock,raw-trail));
+     let protectedStop=Number(p.stop_loss);
+     if(raw>=be){protectedPips=Math.max(protectedPips,0);protectedStop=p.side==="BUY"?Math.max(protectedStop,Number(p.entry_price)):Math.min(protectedStop,Number(p.entry_price));}
+     if(raw>=lockAt){const lockValue=Math.max(0,Math.min(lock,raw-trail));protectedPips=Math.max(protectedPips,lockValue);const lockPrice=Number(p.entry_price)+(p.side==="BUY"?1:-1)*lockValue*unit;protectedStop=p.side==="BUY"?Math.max(protectedStop,lockPrice):Math.min(protectedStop,lockPrice);}
      let status=String(p.status);
-     if(p.side==="BUY"&&now<=Number(p.stop_loss)||p.side==="SELL"&&now>=Number(p.stop_loss))status="SL";
+     if(p.side==="BUY"&&now<=protectedStop||p.side==="SELL"&&now>=protectedStop)status="SL";
      if(p.side==="BUY"&&now>=Number(p.take_profit_2)||p.side==="SELL"&&now<=Number(p.take_profit_2))status="TP2";
      if(p.side==="BUY"&&now>=Number(p.take_profit_1)||p.side==="SELL"&&now<=Number(p.take_profit_1))status=status==="OPEN"?"TP1":status;
      const closed=["SL","TP2"].includes(status);
      if(status==="TP1"&&String(p.status)==="OPEN")targetAlerts.push({position:p,target:"TP1",price:now});
      if(status==="TP2"&&String(p.status)!=="TP2")targetAlerts.push({position:p,target:"TP2",price:now});
-     const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),status,last_tick_at:new Date().toISOString(),closed_at:closed?new Date().toISOString():null};
+     const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),stop_loss:protectedStop,status,last_tick_at:new Date().toISOString(),closed_at:closed?new Date().toISOString():null};
      const {error:up}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId);if(up)throw up;
      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
     }catch(e){
