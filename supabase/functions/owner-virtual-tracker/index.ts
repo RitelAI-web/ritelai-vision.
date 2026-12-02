@@ -87,7 +87,7 @@ Deno.serve(async(req)=>{
        const candleBull=momentum>0.12,candleBear=momentum< -0.12;
        const buyPts=(trend==="BULLISH"?25:0)+(emaBull?20:0)+(candleBull?20:0)+(bullStruct?15:0);
        const sellPts=(trend==="BEARISH"?25:0)+(emaBear?20:0)+(candleBear?20:0)+(bearStruct?15:0);
-       if(trend==="SIDEWAYS"||buyPts===sellPts)continue;
+       if(buyPts===sellPts)continue;
        const sideTf=buyPts>sellPts?"BUY":"SELL";
        const structureTf=sideTf==="BUY"?bullStruct:bearStruct;
        const sweepTf=sideTf==="BUY"?(row.sweep_low===true||ev.some((x:string)=>/LIQUIDITY SWEEP LOW/.test(x))):(row.sweep_high===true||ev.some((x:string)=>/LIQUIDITY SWEEP HIGH/.test(x)));
@@ -100,7 +100,7 @@ Deno.serve(async(req)=>{
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
        const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
        const scoreTf=Math.min(98,evidencePts);
-       if(!strongMomentum||!structureTf||scoreTf<80)continue;
+       if(!directionalMomentum||scoreTf<60)continue;
        const buyPct=sideTf==="BUY"?scoreTf:100-scoreTf,sellPct=sideTf==="SELL"?scoreTf:100-scoreTf;
        const stageTf="FRESH";
        const riskTf=Math.min(Math.max(atrTf*.85,live*.0003),live*.012);
@@ -130,7 +130,7 @@ Deno.serve(async(req)=>{
       }
       const entryTf=live,slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
       const exp=new Date(Date.now()+Math.max(tfMinutes[tf],5)*60000).toISOString();
-      const reasonText="ZERO FLOATING · VALID "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · Arah "+(sideTf==="BUY"?"naik":"turun")+" terkonfirmasi; sideways dan candle ekspansi ekstrem difilter · "+reasonsTf.join(" + ")+" · Berlaku sampai "+exp;
+      const reasonText="ZERO FLOATING · VALID "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · Arah "+(sideTf==="BUY"?"naik":"turun")+" terkonfirmasi; zona dan konfluensi lintas timeframe dinilai; kondisi sideways tetap dipantau bila ada arah momentum dan bukti zona · "+reasonsTf.join(" + ")+" · Berlaku sampai "+exp;
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,status:"FRESH",expires_at:exp,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
