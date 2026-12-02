@@ -54,7 +54,7 @@ Deno.serve(async(req)=>{
    const scanSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const nowIso=new Date().toISOString();
-   await db.from("owner_virtual_signals").delete().eq("user_id",userId).or("status.eq.EXPIRED,status.eq.INVALID,and(status.in.(WATCH,READY,FRESH),expires_at.lte."+nowIso+")");
+   await db.from("owner_virtual_signals").delete().eq("user_id",userId).in("status",["EXPIRED","INVALID"]);
    const freshCreated:any[]=[];
    const results=await Promise.all(scanSymbols.map(async(symbol:string)=>{
     try{
@@ -139,15 +139,16 @@ Deno.serve(async(req)=>{
         const directionalExtreme=directionalPrices.length?(sideTf==="BUY"?Math.max(...directionalPrices):Math.min(...directionalPrices)):null;
         const projectionTarget=projectionLevels.length?(sideTf==="BUY"?Math.min(...projectionLevels):Math.max(...projectionLevels)):directionalExtreme;
         const projectionPips=projectionTarget===null?null:Math.abs(projectionTarget-entryTf)/0.01;
-        const projectionReason=projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · TARGET_BASIS="+(projectionLevels.length?"swing liquidity terkonfirmasi":"ekstrem candle historis");
+        const estimatedTargetMinutes=projectionTarget===null?null:Math.max(1,Math.min(1440,Math.ceil((Math.abs(projectionTarget-entryTf)/Math.max(atrTf*0.55,pip(symbol)))*tfMinutes[tf])));
+        const projectionReason=projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes+" · TARGET_BASIS="+(projectionLevels.length?"swing liquidity terkonfirmasi":"ekstrem candle historis");
         const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,projectionReason].filter(Boolean);
-        candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf});
+        candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
       }
      }
      // Pertahankan SEMUA setup valid per timeframe; jangan menyembunyikan peluang lain di balik satu sinyal utama.
      const tfRank:Record<string,number>={M1:1,M5:2,M15:3,M30:4,H1:5,H2:6,H4:7,H8:8,H12:9,D1:10,W1:11};
      candidates.sort((a:any,b:any)=>b.scoreTf-a.scoreTf||(tfRank[b.tf]||0)-(tfRank[a.tf]||0));
-     const {data:activeSignals,error:activeError}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol",symbol).in("status",["WATCH","READY","FRESH"]).gt("expires_at",nowIso).order("created_at",{ascending:false});
+     const {data:activeSignals,error:activeError}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol",symbol).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false});
      if(activeError)throw activeError;
      // Remove active setups whose timeframe/side no longer has a qualified nearby live-market candidate.
      for(const old of activeSignals||[]){
@@ -164,17 +165,15 @@ Deno.serve(async(req)=>{
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
       const reasonText="ZERO FLOATING · "+(stageTf==="FRESH"?"FRESH LIVE":"READY / MENUNGGU VALIDASI HARGA")+" · "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · "+(fvgZone?"Zona "+String(fvgZone.type)+" "+loTf+"–"+hiTf+" · terbentuk "+String(fvgZone.formed_at||""):"Zona teknikal berdasarkan candle tertutup")+" · "+(quoteLive?(stageTf==="FRESH"?"Harga live berada di zona entry.":"Harga live belum masuk zona entry; tunggu retest."):"Feed quote OFFLINE; kandidat dari candle tertutup, bukan entry live.")+" · "+reasonsTf.join(" + ");
       const retained=sameTf.find((x:any)=>{
-       if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status)||Date.parse(x.expires_at||"")<=Date.now())return false;
+       if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status))return false;
        const oldMid=(Number(x.entry_low)+Number(x.entry_high))/2,newMid=(loTf+hiTf)/2;
        const driftLimit=Math.max(atrTf*.35,Math.abs((loTf+hiTf)/2)*.0002);
        return Number.isFinite(oldMid)&&Math.abs(oldMid-newMid)<=driftLimit;
       });
       if(retained){
        // Never extend a setup's life on every polling cycle; expiry is fixed from its first validation.
-       const createdAtMs=Date.parse(retained.created_at||nowIso);
-       const hardExpiryMs=createdAtMs+10*60*1000;
-       const nextExpiry=new Date(Math.min(Date.parse(retained.expires_at||nowIso),hardExpiryMs)).toISOString();
-       if(Date.parse(nextExpiry)<=Date.now()){await db.from("owner_virtual_signals").delete().eq("id",retained.id).eq("user_id",userId);continue;}
+       const etaMinutes=Number(candidate.estimatedTargetMinutes)||Math.max(15,tfMinutes[tf]);
+       const nextExpiry=new Date(Date.now()+etaMinutes*60000).toISOString();
        const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,validated_at:nowIso};
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
@@ -185,9 +184,9 @@ Deno.serve(async(req)=>{
       for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
       // Fresh entry is short-lived; waiting candidates are bounded by their timeframe and rescanned continuously.
-      const lifetimeMinutes=10;
+      const lifetimeMinutes=Number(candidate.estimatedTargetMinutes)||Math.max(15,tfMinutes[tf]);
       const exp=new Date(Date.now()+lifetimeMinutes*60000).toISOString();
-      const finalReason=reasonText+" · Berlaku sampai "+exp;
+      const finalReason=reasonText+" · Estimasi target sekitar "+lifetimeMinutes+" menit (diperbarui saat scan; bukan batas validitas setup).";
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
@@ -286,7 +285,7 @@ Deno.serve(async(req)=>{
        if(cool?.last_sent_at&&Date.now()-Date.parse(cool.last_sent_at)<30*60*1000){suppressed++;continue;}
        const title="RitelAI · "+side+" "+symbol+" · TF utama "+best.timeframe;
        const expiry=best.expires_at?new Date(best.expires_at).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit"}):"—";
-       const bodyText=["ARAH: "+side+" "+symbol,"Skor konfluensi: "+Number(best.confluence_score||0)+"% (bukan win rate)","TF utama: "+best.timeframe,"Entry: "+Number(best.entry_price),"SL: "+Number(best.stop_loss),"TP1: "+Number(best.take_profit_1)+" · TP2: "+Number(best.take_profit_2),"Berlaku sampai: "+expiry+" WIB","TF searah: "+tfList,"Zona entry "+Number(best.entry_low)+"–"+Number(best.entry_high),"Harga entry "+Number(best.entry_price),"SL "+Number(best.stop_loss),"TP1 "+Number(best.take_profit_1),"TP2 "+Number(best.take_profit_2),"Berlaku sampai "+expiry+" WIB",String(best.reason||"Konfluensi SMC")].join(" · ");
+       const bodyText=["ARAH: "+side+" "+symbol,"Skor konfluensi: "+Number(best.confluence_score||0)+"% (bukan win rate)","TF utama: "+best.timeframe,"Entry: "+Number(best.entry_price),"SL: "+Number(best.stop_loss),"TP1: "+Number(best.take_profit_1)+" · TP2: "+Number(best.take_profit_2),"Estimasi target: "+Number(best.reason?.match(/ESTIMASI_TARGET_MENIT=(\\d+)/)?.[1]||0)+" menit","TF searah: "+tfList,"Zona entry "+Number(best.entry_low)+"–"+Number(best.entry_high),"Harga entry "+Number(best.entry_price),"SL "+Number(best.stop_loss),"TP1 "+Number(best.take_profit_1),"TP2 "+Number(best.take_profit_2),"Estimasi target sekitar "+Number(best.reason?.match(/ESTIMASI_TARGET_MENIT=(\\d+)/)?.[1]||0)+" menit",String(best.reason||"Konfluensi SMC")].join(" · ");
        let ok=0;
        for(const sub of subs||[]){
         try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./",tag:"ritelai-zero-floating-"+symbol+"-"+side,renotify:false}));sent++;ok++;}
@@ -397,11 +396,7 @@ Deno.serve(async(req)=>{
      const expiry=Date.parse(signal.expires_at||"");
      let displayStatus=String(signal.status||"FRESH");
      let validationReason="";
-     if(["WATCH","READY","FRESH"].includes(displayStatus)&&(!Number.isFinite(expiry)||expiry<=Date.now())){
-      displayStatus="EXPIRED";validationReason="Masa berlaku setup habis; kandidat dihapus dan menunggu hasil scan terbaru.";
-      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
-      continue;
-     }
+     // expires_at is a rolling ETA countdown, not a hard validity cutoff; scanner replaces invalid setups.
      if(displayStatus==="FRESH"&&(!Number.isFinite(expiry)||expiry<=Date.now())){
       displayStatus="EXPIRED";validationReason="Masa berlaku sinyal habis.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
