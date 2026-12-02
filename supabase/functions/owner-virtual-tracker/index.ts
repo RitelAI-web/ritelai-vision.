@@ -130,7 +130,7 @@ Deno.serve(async(req)=>{
      for(const old of activeSignals||[]){
       const replacement=candidates.find((c:any)=>c.tf===old.timeframe&&c.sideTf===old.side);
       const oldMid=(Number(old.entry_low)+Number(old.entry_high))/2;
-      const driftLimit=replacement?Math.max(replacement.atrTf*.35,Math.abs(referencePrice)*.0002):0;
+      const driftLimit=replacement?Math.max(replacement.atrTf*.35,Math.abs((replacement.loTf+replacement.hiTf)/2)*.0002):0;
       if(!replacement||!Number.isFinite(oldMid)||Math.abs(oldMid-((replacement.loTf+replacement.hiTf)/2))>driftLimit){
        await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);
       }
