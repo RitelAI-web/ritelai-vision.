@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
       const groupKeyTime=Math.floor(now.getTime()/(30*60*1000));
       const signalKey="zero-floating-group:"+symbol+":"+side+":"+groupKeyTime;
       for(const recipient of activeRecipients){
-        const {data:recent,error:re}=await db.from("telegram_signal_events").select("id,payload,status")
+        const {data:recent,error:re}=await db.from("telegram_signal_events").select("id,payload,status,sent_at")
           .eq("user_id",recipient.user_id).eq("symbol",symbol).eq("side",side)
           .eq("status","sent").gte("sent_at",new Date(now.getTime()-4*60*60*1000).toISOString()).limit(40);
         if(re)throw re;
@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
           const priorIds=Array.isArray(x.payload?.signal_ids)?x.payload.signal_ids.map(String):[];
           return currentIds.length>0&&currentIds.every((id:string)=>priorIds.includes(id));
         });
-        const recentGroupCooldown=(recent||[]).some((x:any)=>String(x.payload?.source||"")==="owner_zero_floating_group"&&Date.parse(x.payload?.sent_at||"")>now.getTime()-30*60*1000);
+        const recentGroupCooldown=(recent||[]).some((x:any)=>String(x.payload?.source||"")==="owner_zero_floating_group"&&Date.parse(x.sent_at||"")>now.getTime()-30*60*1000);
         if(sameGroupAlreadySent||recentGroupCooldown){skipped++;continue;}
         const expiry=valid.reduce((min:number,x:any)=>Math.min(min,Date.parse(x.expires_at)),Number.POSITIVE_INFINITY);
         const remaining=Math.max(0,Math.ceil((expiry-now.getTime())/1000));
