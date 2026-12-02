@@ -1964,7 +1964,7 @@ async function refreshOwnerVirtualSnapshot(){
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Snapshot gagal');
-  const positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1'].includes(x.status)&&['XAUUSD','BTCUSD'].includes(String(x.symbol||'').toUpperCase())&&String(x.reason||'').startsWith('ZERO FLOATING · ENTRY VALID LIVE'));
+  const positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1'].includes(String(x.status||'').toUpperCase())&&['XAUUSD','BTCUSD'].includes(String(x.symbol||'').toUpperCase()));
   const sum=active.reduce((n,x)=>n+Number(x.current_pips||0),0),best=active.reduce((n,x)=>Math.max(n,Number(x.best_pips||0)),0);
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v);};
   put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',active.length?(active.every(x=>String(x.feed_status||'').toUpperCase()==='LIVE')?'LIVE':(active.some(x=>String(x.feed_status||'').toUpperCase()==='LIVE')?'PARTIAL':'OFFLINE · PIPS TERAKHIR')):'BiQuote');
