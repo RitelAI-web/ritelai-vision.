@@ -4,8 +4,8 @@ const URL=Deno.env.get("SUPABASE_URL")!, ANON=Deno.env.get("SUPABASE_ANON_KEY")!
 const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:cors});
-const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
-const PRIORITY_SYMBOLS=["XAUUSD","BTCUSD"];
+const ALL_SYMBOLS=["XAUUSD"];
+const PRIORITY_SYMBOLS=["XAUUSD"];
 const pip=(s:string)=>s==="BTCUSD"?1:s==="USDJPY"?0.01:s==="XAUUSD"?0.01:s==="US30"?1:s.endsWith("USD")&&["ETHUSD","SOLUSD"].includes(s)?0.01:0.0001;
 async function market(userId:string,body:any){
  const r=await fetch(URL+"/functions/v1/market-engine",{method:"POST",headers:{"Content-Type":"application/json","apikey":SERVICE,"Authorization":"Bearer "+SERVICE},body:JSON.stringify({...body,internal_user_id:userId}),signal:AbortSignal.timeout(55000)});
@@ -49,6 +49,8 @@ Deno.serve(async(req)=>{
    return reply({status:failed?"partial":"ok",sent,failed,subscriptions:(subs||[]).length});
   }
   if(action==="scan"){
+   const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());
+   if(cronMode&&!["Mon","Tue","Wed","Thu","Fri"].includes(weekday))return reply({status:"skipped",reason:"XAUUSD Zero Floating dijadwalkan Senin–Jumat WIB.",weekday,scanned:0});
    const scanSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const nowIso=new Date().toISOString();
@@ -242,7 +244,7 @@ Deno.serve(async(req)=>{
       webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev",publicKey,String(privateKey));
       let sent=0,failed=0,suppressed=0;
       const grouped=new Map<string,any[]>();
-      for(const sig of freshCreated.filter((x:any)=>["WATCH","READY","FRESH"].includes(x.status)&&ALL_SYMBOLS.includes(String(x.symbol||"").toUpperCase()))){
+      for(const sig of freshCreated.filter((x:any)=>["WATCH","READY","FRESH"].includes(x.status)&&String(x.symbol||"").toUpperCase()==="XAUUSD")){
        const k=String(sig.symbol).toUpperCase()+"|"+String(sig.side).toUpperCase();
        grouped.set(k,[...(grouped.get(k)||[]),sig]);
       }
@@ -281,7 +283,7 @@ Deno.serve(async(req)=>{
    return reply({status:"ok",scanned:scanSymbols.length,scan_scope:body.scan_scope==="priority"?"priority":"all",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
   if(action==="snapshot"){
-   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",ALL_SYMBOLS).in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · ENTRY VALID LIVE%").order("opened_at",{ascending:false}).limit(40);
+   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).eq("symbol","XAUUSD").in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · ENTRY VALID LIVE%").order("opened_at",{ascending:false}).limit(40);
    if(error)throw error;
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
    const updated=[];
@@ -355,7 +357,7 @@ Deno.serve(async(req)=>{
      }
     }catch(e){targetPush.error=String(e).slice(0,180);}
    }
-   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
+   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol","XAUUSD").in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
    const freshWithQuotes=[];
    for(const signal of freshSignals||[]){
     try{
