@@ -112,6 +112,8 @@ Deno.serve(async(req)=>{
        const loTf=fvgZone?Number(fvgZone.low):pxTf-atrTf*.10;
        const hiTf=fvgZone?Number(fvgZone.high):pxTf+atrTf*.10;
        const entryTf=(loTf+hiTf)/2;
+       const zoneDistance=Math.abs(referencePrice-entryTf);
+       if(zoneDistance>atrTf*1.5)continue; // Reject obsolete FVG/OB zones far from the current live market.
        const inEntry=quoteLive&&live>=loTf&&live<=hiTf;
        const stageTf=inEntry?"FRESH":"READY";
        const riskTf=Math.min(Math.max(atrTf*.35,Math.abs(entryTf-(sideTf==="BUY"?loTf:hiTf))*.25,referencePrice*.0003),referencePrice*.012);
@@ -124,8 +126,16 @@ Deno.serve(async(req)=>{
      candidates.sort((a:any,b:any)=>b.scoreTf-a.scoreTf||(tfRank[b.tf]||0)-(tfRank[a.tf]||0));
      const {data:activeSignals,error:activeError}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol",symbol).in("status",["WATCH","READY","FRESH"]).gt("expires_at",nowIso).order("created_at",{ascending:false});
      if(activeError)throw activeError;
-     // Do not invalidate a stored zone merely because one fresh candle changes the bias.
-     // Retain each candidate until expiry; new opposite-side candidates can coexist per timeframe.
+     // Remove active setups whose timeframe/side no longer has a qualified nearby live-market candidate.
+     for(const old of activeSignals||[]){
+      const replacement=candidates.find((c:any)=>c.tf===old.timeframe&&c.sideTf===old.side);
+      const oldMid=(Number(old.entry_low)+Number(old.entry_high))/2;
+      const driftLimit=replacement?Math.max(replacement.atrTf*.35,Math.abs(referencePrice)*.0002):0;
+      if(!replacement||!Number.isFinite(oldMid)||Math.abs(oldMid-((replacement.loTf+replacement.hiTf)/2))>driftLimit){
+       await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);
+      }
+     }
+     // Replace stale setups promptly; only nearby, currently qualified candidates survive.
      for(const candidate of candidates){
       const {tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,reasonsTf,stageTf,fvgZone}=candidate;
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
