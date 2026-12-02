@@ -52,7 +52,7 @@ Deno.serve(async(req)=>{
    const scanSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const nowIso=new Date().toISOString();
-   await db.from("owner_virtual_signals").delete().eq("user_id",userId).or("status.eq.EXPIRED,status.eq.INVALID,and(status.eq.FRESH,expires_at.lte."+nowIso+")");
+   await db.from("owner_virtual_signals").delete().eq("user_id",userId).or("status.eq.EXPIRED,status.eq.INVALID,and(status.in.(WATCH,READY,FRESH),expires_at.lte."+nowIso+")");
    const freshCreated:any[]=[];
    const results=await Promise.all(scanSymbols.map(async(symbol:string)=>{
     try{
@@ -129,11 +129,19 @@ Deno.serve(async(req)=>{
      for(const candidate of candidates){
       const {tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,reasonsTf,stageTf,fvgZone}=candidate;
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
-      const retained=sameTf.find((x:any)=>x.side===sideTf&&["WATCH","READY","FRESH"].includes(x.status)&&Date.parse(x.expires_at||"")>Date.now());
+      const retained=sameTf.find((x:any)=>{
+       if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status)||Date.parse(x.expires_at||"")<=Date.now())return false;
+       const oldMid=(Number(x.entry_low)+Number(x.entry_high))/2,newMid=(loTf+hiTf)/2;
+       const driftLimit=Math.max(atrTf*.35,Math.abs(referencePrice)*.0002);
+       return Number.isFinite(oldMid)&&Math.abs(oldMid-newMid)<=driftLimit;
+      });
       if(retained){freshCreated.push(retained);continue;}
+      // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
+      for(const old of sameTf){if(old.side===sideTf||old.side!==sideTf||Math.abs(((Number(old.entry_low)+Number(old.entry_high))/2)-((loTf+hiTf)/2))>Math.max(atrTf*.35,Math.abs(referencePrice)*.0002))await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
-      // Keep short-timeframe zones alive for retests; minimum one hour before expiry.
-      const exp=new Date(Date.now()+Math.max(tfMinutes[tf]*4,60)*60000).toISOString();
+      // Fresh entry is short-lived; waiting candidates are bounded by their timeframe and rescanned continuously.
+      const lifetimeMinutes=stageTf==="FRESH"?10:Math.max(tfMinutes[tf]*2,10);
+      const exp=new Date(Date.now()+lifetimeMinutes*60000).toISOString();
       const reasonText="ZERO FLOATING · "+(stageTf==="FRESH"?"FRESH LIVE":"READY / MENUNGGU VALIDASI HARGA")+" · "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · "+(fvgZone?"Zona "+String(fvgZone.type)+" "+loTf+"–"+hiTf+" · terbentuk "+String(fvgZone.formed_at||""):"Zona teknikal berdasarkan candle tertutup")+" · "+(quoteLive?(stageTf==="FRESH"?"Harga live berada di zona entry.":"Harga live belum masuk zona entry; tunggu retest."):"Feed quote OFFLINE; kandidat dari candle tertutup, bukan entry live.")+" · "+reasonsTf.join(" + ")+" · Berlaku sampai "+exp;
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,status:stageTf,expires_at:exp,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
@@ -323,6 +331,11 @@ Deno.serve(async(req)=>{
      const expiry=Date.parse(signal.expires_at||"");
      let displayStatus=String(signal.status||"FRESH");
      let validationReason="";
+     if(["WATCH","READY","FRESH"].includes(displayStatus)&&(!Number.isFinite(expiry)||expiry<=Date.now())){
+      displayStatus="EXPIRED";validationReason="Masa berlaku setup habis; kandidat dihapus dan menunggu hasil scan terbaru.";
+      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+      continue;
+     }
      if(displayStatus==="FRESH"&&(!Number.isFinite(expiry)||expiry<=Date.now())){
       displayStatus="EXPIRED";validationReason="Masa berlaku sinyal habis.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
