@@ -50,7 +50,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="scan"){
    const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());
-   if(cronMode&&!["Mon","Tue","Wed","Thu","Fri"].includes(weekday))return reply({status:"skipped",reason:"XAUUSD Zero Floating dijadwalkan Senin–Jumat WIB.",weekday,scanned:0});
+   if(!["Mon","Tue","Wed","Thu","Fri"].includes(weekday))return reply({status:"skipped",reason:"XAUUSD Zero Floating dijadwalkan Senin–Jumat WIB.",weekday,scanned:0});
    const scanSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const nowIso=new Date().toISOString();
