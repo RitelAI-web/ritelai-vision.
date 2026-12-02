@@ -120,6 +120,10 @@ Deno.serve(async(req)=>{
        zoneOptions.sort((a:any,b:any)=>Math.abs((Number(a.low)+Number(a.high))/2-referencePrice)-Math.abs((Number(b.low)+Number(b.high))/2-referencePrice));
        const selectedZone=zoneOptions[0];
        const loTf=Number(selectedZone.low),hiTf=Number(selectedZone.high);
+       const zoneWidthTf=Math.abs(hiTf-loTf);
+       // Broad higher-timeframe zones are context, not precise immediate-entry zones.
+       // Reject zones wider than 0.5% of live/reference price to prevent false FRESH labels.
+       if(!(zoneWidthTf>0)||zoneWidthTf/Math.max(referencePrice,1)>0.005)continue;
        const entryTf=(loTf+hiTf)/2;
        const zoneDistance=Math.abs(referencePrice-entryTf);
        if(zoneDistance>atrTf*1.5)continue; // Reject zones too far from current market; only real FVG/OB/demand/supply/swing zones qualify.
@@ -383,7 +387,13 @@ Deno.serve(async(req)=>{
       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
      }else if(displayStatus==="FRESH"){
       const lo=Math.min(Number(signal.entry_low),Number(signal.entry_high)),hi=Math.max(Number(signal.entry_low),Number(signal.entry_high));
-      const pad=Math.max((hi-lo)*0.5,Math.abs(live)*0.0002);
+      const zoneWidth=hi-lo;
+      if(!(zoneWidth>0)||zoneWidth/Math.max(live,1)>0.005){
+       displayStatus="INVALID";validationReason="Zona entry terlalu lebar untuk entry presisi (lebih dari 0,5% harga); sinyal digugurkan dan menunggu zona pengganti.";
+       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+       continue;
+      }
+      const pad=Math.max(Math.min(zoneWidth*0.1,Math.abs(live)*0.00005),Math.abs(live)*0.00002);
       const inEntry=live>=lo-pad&&live<=hi+pad;
       if(!inEntry){
        // A FRESH entry that moved away is no longer actionable; remove it and let the next scan validate a replacement.
