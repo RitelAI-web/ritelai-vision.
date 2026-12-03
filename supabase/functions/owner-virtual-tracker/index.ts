@@ -55,7 +55,7 @@ Deno.serve(async(req)=>{
    // Keep mapping XAUUSD while the market is closed so READY pre-market plans are prepared from the latest closed candles.
    const scanSymbols=requestedSymbols;
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
-   const setupLifetimeMs=(status:string)=>status==="FRESH"?10*60*1000:24*60*60*1000;
+   const setupLifetimeMs=(_status:string)=>10*60*1000;
    const nowIso=new Date().toISOString();
    await db.from("owner_virtual_signals").delete().eq("user_id",userId).in("status",["EXPIRED","INVALID"]);
    const freshCreated:any[]=[];
@@ -218,9 +218,9 @@ Deno.serve(async(req)=>{
       // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
       for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
-      // Pre-market READY plans remain available for the next session; the strict 10-minute clock starts only on FRESH.
+      // All candidates are short-lived: READY/WATCH must be revalidated within 10 minutes; FRESH has the same hard expiry.
       const exp=new Date(Date.now()+setupLifetimeMs(stageTf)).toISOString();
-      const finalReason=reasonText+(stageTf==="FRESH"?" · Validitas entry FRESH 10 menit; estimasi target dihitung terpisah.":" · Rencana pre-market READY berlaku maksimal 24 jam dan wajib tervalidasi ulang saat feed LIVE; belum boleh entry.");
+      const finalReason=reasonText+(stageTf==="FRESH"?" · Validitas entry FRESH maksimal 10 menit; estimasi target dihitung terpisah.":" · Kandidat READY wajib tervalidasi ulang dalam 10 menit; belum boleh entry.");
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:tp1Target,take_profit_2:tp2Target,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,fresh_at:stageTf==="FRESH"?nowIso:null,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
@@ -385,9 +385,13 @@ Deno.serve(async(req)=>{
      const expiry=Date.parse(signal.expires_at||"");
      let displayStatus=String(signal.status||"FRESH");
      let validationReason="";
-     // READY/WATCH pre-market plan can live up to 24h; the 10-minute entry clock applies only after FRESH.
+     // Every setup state is short-lived and revalidated against a fresh live quote.
      if(["WATCH","READY","FRESH"].includes(displayStatus)&&(!Number.isFinite(expiry)||expiry<=Date.now())){
       displayStatus="EXPIRED";validationReason="Masa berlaku setup 10 menit habis; setup lama dihapus agar diganti hasil scan terbaru.";
+      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+      continue;
+     }else if(quoteLive&&((Number(signal.take_profit_1)>0&&(signal.side==="BUY"?live>=Number(signal.take_profit_1):live<=Number(signal.take_profit_1)))||(Number(signal.take_profit_2)>0&&(signal.side==="BUY"?live>=Number(signal.take_profit_2):live<=Number(signal.take_profit_2))))){
+      displayStatus="COMPLETED";validationReason="Target TP setup sudah tercapai/terlewati; setup ditutup dan tidak boleh ditawarkan lagi.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
       continue;
      }else if(displayStatus==="FRESH"&&quoteLive&&Number(signal.stop_loss)>0&&((signal.side==="BUY"&&live<=Number(signal.stop_loss))||(signal.side==="SELL"&&live>=Number(signal.stop_loss)))){
