@@ -81,7 +81,7 @@ Deno.serve(async(req)=>{
        const ranges=bars.map((b:any)=>Math.max(Number(b.high)-Number(b.low),Math.abs(Number(b.high)-Number(b.close)),Math.abs(Number(b.low)-Number(b.close)))).filter((v:number)=>Number.isFinite(v)&&v>0);
        const atrTf=ranges.length?ranges.reduce((a:number,b:number)=>a+b,0)/ranges.length:0;if(!(atrTf>0))continue;
        const lastRange=ranges[ranges.length-1]||0;
-       if(lastRange>atrTf*2.2)continue; // Avoid chasing abnormal expansion candles.
+       if(lastRange>atrTf*4.0)continue; // Keep genuine early momentum candles eligible; zone-distance and live-entry checks still prevent chasing.
        const last=bars[bars.length-1],prior=bars[bars.length-4];
        const move=Number(last.close)-Number(prior.close),momentum=move/atrTf;
        const ema20=Number(row.ema20),ema50=Number(row.ema50);
