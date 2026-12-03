@@ -150,13 +150,21 @@ Deno.serve(async(req)=>{
         for(let pi=2;pi<projectionBars.length-2;pi++){const pb=projectionBars[pi],left=projectionBars.slice(pi-2,pi),right=projectionBars.slice(pi+1,pi+3);if(sideTf==="BUY"&&left.every((x:any)=>Number(pb.high)>=Number(x.high))&&right.every((x:any)=>Number(pb.high)>=Number(x.high))&&Number(pb.high)>entryTf)projectionLevels.push(Number(pb.high));if(sideTf==="SELL"&&left.every((x:any)=>Number(pb.low)<=Number(x.low))&&right.every((x:any)=>Number(pb.low)<=Number(x.low))&&Number(pb.low)<entryTf)projectionLevels.push(Number(pb.low));}
         const directionalPrices=projectionBars.flatMap((b:any)=>sideTf==="BUY"?[Number(b.high)]:[Number(b.low)]).filter((v:number)=>Number.isFinite(v)&&(sideTf==="BUY"?v>entryTf:v<entryTf));
         const directionalExtreme=directionalPrices.length?(sideTf==="BUY"?Math.max(...directionalPrices):Math.min(...directionalPrices)):null;
+        // Build a target ladder from actual mapped swing liquidity across timeframes.
+        // TP1 is nearest liquidity, TP2 the next; extended projection is the farthest mapped HTF swing.
         const mtfSwingTargets=rows.map((r:any)=>Number(sideTf==="BUY"?r.nearest_swing_high:r.nearest_swing_low)).filter((v:number)=>Number.isFinite(v)&&(sideTf==="BUY"?v>entryTf:v<entryTf));
-        const targetPool=[...projectionLevels,...mtfSwingTargets];
-        const projectionTarget=targetPool.length?(sideTf==="BUY"?Math.min(...targetPool):Math.max(...targetPool)):directionalExtreme;
+        const targetPool=[...projectionLevels,...mtfSwingTargets].filter((v:number)=>Number.isFinite(v)&&(sideTf==="BUY"?v>entryTf:v<entryTf));
+        const targetLevels=[...new Set(targetPool.map((v:number)=>Number(v.toFixed(5))))].sort((a:number,b:number)=>sideTf==="BUY"?a-b:b-a);
+        const fallbackTp1=sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf;
+        const fallbackTp2=sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf;
+        const tp1Target=targetLevels[0]??fallbackTp1;
+        const tp2Target=targetLevels[1]??fallbackTp2;
+        const extendedMtfTargets=mtfSwingTargets.filter((v:number)=>Number.isFinite(v));
+        const projectionTarget=extendedMtfTargets.length?(sideTf==="BUY"?Math.max(...extendedMtfTargets):Math.min(...extendedMtfTargets)):(directionalExtreme??(targetLevels.length?targetLevels[targetLevels.length-1]:null));
         const projectionPips=projectionTarget===null?null:Math.abs(projectionTarget-entryTf)/pip(symbol);
         const estimatedTargetMinutes=projectionTarget===null?null:Math.max(1,Math.min(1440,Math.ceil((Math.abs(projectionTarget-entryTf)/Math.max(atrTf*0.55,pip(symbol)))*tfMinutes[tf])));
         if(quoteLive&&projectionTarget!==null&&((sideTf==="BUY"&&live>=projectionTarget)||(sideTf==="SELL"&&live<=projectionTarget)))continue; // Target sudah tersentuh/terlewati: jangan terbitkan setup lama.
-        const projectionReason=projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes+" · TARGET_BASIS="+(mtfSwingTargets.includes(projectionTarget)?"swing liquidity multi-timeframe":projectionLevels.length?"swing liquidity timeframe pemicu":"ekstrem candle historis");
+        const projectionReason="TP1_TARGET="+tp1Target.toFixed(3)+" · TP2_TARGET="+tp2Target.toFixed(3)+" · "+(projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes)+" · TARGET_BASIS="+(mtfSwingTargets.includes(projectionTarget)?"swing liquidity multi-timeframe":projectionLevels.length?"swing liquidity timeframe pemicu":"ekstrem candle historis");
         const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,mtfReason,projectionReason].filter(Boolean);
         candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
       }
@@ -196,7 +204,7 @@ Deno.serve(async(req)=>{
        const becameFresh=stageTf==="FRESH"&&retained.status!=="FRESH";
        const hardExpiry=Date.parse(retained.created_at)+setupLifetimeMs(stageTf);
        const nextExpiry=becameFresh?new Date(Date.now()+setupLifetimeMs("FRESH")).toISOString():new Date(Math.min(Date.parse(retained.expires_at),hardExpiry)).toISOString();
-       const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,fresh_at:becameFresh?nowIso:(retained.fresh_at||null),validated_at:nowIso};
+       const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:tp1Target,take_profit_2:tp2Target,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,fresh_at:becameFresh?nowIso:(retained.fresh_at||null),validated_at:nowIso};
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
        if(updatedSignal)freshCreated.push(updatedSignal);
@@ -208,7 +216,7 @@ Deno.serve(async(req)=>{
       // Pre-market READY plans remain available for the next session; the strict 10-minute clock starts only on FRESH.
       const exp=new Date(Date.now()+setupLifetimeMs(stageTf)).toISOString();
       const finalReason=reasonText+(stageTf==="FRESH"?" · Validitas entry FRESH 10 menit; estimasi target dihitung terpisah.":" · Rencana pre-market READY berlaku maksimal 24 jam dan wajib tervalidasi ulang saat feed LIVE; belum boleh entry.");
-      const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,fresh_at:stageTf==="FRESH"?nowIso:null,validated_at:nowIso}).select("*").single();
+      const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:tp1Target,take_profit_2:tp2Target,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,fresh_at:stageTf==="FRESH"?nowIso:null,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
      // Every published FRESH Zero Floating setup becomes a tracked virtual position immediately.
