@@ -125,7 +125,9 @@ Deno.serve(async(req)=>{
        const totalDirectionalPts=buyPts+sellPts;
        const buyPct=totalDirectionalPts?Math.round(buyPts/totalDirectionalPts*100):50;
        const sellPct=100-buyPct;
-       const directionalBias=trend===(sideTf==="BUY"?"BULLISH":"BEARISH")||(sideTf==="BUY"?emaBull:emaBear);\n       const earlyTrigger=structureTf||sweepTf||(directionalMomentum&&directionalBias);\n       // HTF alignment is a score bonus/context, not a mandatory gate: early trigger TFs must not be blocked while higher TFs are still forming.\n       if(!earlyTrigger||scoreTf<40||(!fvgConfluence&&!obConfluence))continue;
+       const directionalBias=trend===(sideTf==="BUY"?"BULLISH":"BEARISH")||(sideTf==="BUY"?emaBull:emaBear);
+       const earlyTrigger=structureTf||sweepTf||(directionalMomentum&&directionalBias);
+       // HTF alignment is a score bonus/context, not a mandatory gate: early trigger TFs must not be blocked while higher TFs are still forming.\n       if(!earlyTrigger||scoreTf<40||(!fvgConfluence&&!obConfluence))continue;
        // Entry zone must come from a detected market structure zone, not an invented ATR band.
        const zoneOptions:any[]=[
         ...(matchingFvgs||[]),
