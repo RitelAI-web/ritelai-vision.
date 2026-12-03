@@ -126,9 +126,10 @@ Deno.serve(async(req)=>{
        const buyPct=totalDirectionalPts?Math.round(buyPts/totalDirectionalPts*100):50;
        const sellPct=100-buyPct;
        const directionalBias=trend===(sideTf==="BUY"?"BULLISH":"BEARISH")||(sideTf==="BUY"?emaBull:emaBear);
-       const earlyTrigger=structureTf||sweepTf||(directionalMomentum&&directionalBias);
-       // HTF alignment is a score bonus/context, not a mandatory gate: early trigger TFs must not be blocked while higher TFs are still forming.
-       if(!earlyTrigger||scoreTf<40)continue;
+       const mappedZoneContext=Boolean(row.demand||row.buy_zone||row.supply||row.sell_zone||matchingFvgs.length||row.order_block);
+       const earlyTrigger=structureTf||sweepTf||(directionalMomentum&&directionalBias)||(directionalBias&&mappedZoneContext);
+       // Early anticipation: a mapped same-side zone plus directional EMA/trend context is enough to publish WATCH before displacement/BOS. This is a heads-up, never a claim of guaranteed entry.
+       if(!earlyTrigger||scoreTf<35)continue;
        // A mapped swing demand/supply zone is a valid early WATCH/READY base even before an FVG or displacement OB forms.
        // Build the directional zone list first; do not require FVG/OB when a real same-side swing zone exists.
        const zoneOptions:any[]=[
@@ -145,9 +146,9 @@ Deno.serve(async(req)=>{
        if(!(zoneWidthTf>0)||zoneWidthTf/Math.max(referencePrice,1)>0.005)continue;
        const entryTf=(loTf+hiTf)/2;
        const zoneDistance=Math.abs(referencePrice-entryTf);
-       if(zoneDistance>atrTf*2.5)continue; // Reject zones too far from current market; only real FVG/OB/demand/supply/swing zones qualify.
+       if(zoneDistance>atrTf*6.0)continue; // Map the approach early; WATCH can appear several ATR before price reaches the zone so momentum is not missed.
        const inEntry=quoteLive&&live>=loTf&&live<=hiTf;
-       const stageTf=inEntry?"FRESH":"READY";
+       const stageTf=inEntry?"FRESH":(zoneDistance>atrTf*2.5?"WATCH":"READY");
        const riskTf=Math.min(Math.max(atrTf*.35,Math.abs(entryTf-(sideTf==="BUY"?loTf:hiTf))*.25,referencePrice*.0003),referencePrice*.012);
        const projectionBars=(Array.isArray(row.chart_candles)?row.chart_candles:[]).slice(-70);
         const projectionLevels:number[]=[];
@@ -169,7 +170,7 @@ Deno.serve(async(req)=>{
         const estimatedTargetMinutes=projectionTarget===null?null:Math.max(1,Math.min(1440,Math.ceil((Math.abs(projectionTarget-entryTf)/Math.max(atrTf*0.55,pip(symbol)))*tfMinutes[tf])));
         if(quoteLive&&projectionTarget!==null&&((sideTf==="BUY"&&live>=projectionTarget)||(sideTf==="SELL"&&live<=projectionTarget)))continue; // Target sudah tersentuh/terlewati: jangan terbitkan setup lama.
         const projectionReason="TP1_TARGET="+tp1Target.toFixed(3)+" · TP2_TARGET="+tp2Target.toFixed(3)+" · "+(projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes)+" · TARGET_BASIS="+(mtfSwingTargets.includes(projectionTarget)?"swing liquidity multi-timeframe":projectionLevels.length?"swing liquidity timeframe pemicu":"ekstrem candle historis");
-        const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,mtfReason,projectionReason].filter(Boolean);
+        const reasonsTf=[stageTf==="WATCH"?"ANTISIPASI AWAL · zona terpetakan sebelum harga masuk":null,trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,mtfReason,projectionReason].filter(Boolean);
         candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,tp1Target,tp2Target,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
        }
       }
