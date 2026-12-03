@@ -394,9 +394,9 @@ Deno.serve(async(req)=>{
       displayStatus="COMPLETED";validationReason="Target TP setup sudah tercapai/terlewati; setup ditutup dan tidak boleh ditawarkan lagi.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
       continue;
-     }else if(displayStatus==="FRESH"&&quoteLive&&Number(signal.stop_loss)>0&&((signal.side==="BUY"&&live<=Number(signal.stop_loss))||(signal.side==="SELL"&&live>=Number(signal.stop_loss)))){
-      displayStatus="INVALID";validationReason="Harga live telah menyentuh/melewati Stop Loss.";
-      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
+     }else if(quoteLive&&Number(signal.stop_loss)>0&&((signal.side==="BUY"&&live<=Number(signal.stop_loss))||(signal.side==="SELL"&&live>=Number(signal.stop_loss)))){
+      displayStatus="INVALID";validationReason="Harga live telah menyentuh/melewati Stop Loss; setup digugurkan.";
+      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
      }else if(displayStatus!=="FRESH"&&!quoteLive){
       validationReason="Feed belum live; kandidat ditahan dan tidak dipromosikan menjadi entry.";
      }else if(displayStatus==="WATCH"||displayStatus==="READY"){
