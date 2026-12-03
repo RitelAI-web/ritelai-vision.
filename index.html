@@ -2010,7 +2010,7 @@ async function refreshOwnerVirtualSnapshot(){
   if(signalHost)signalHost.innerHTML=activeSignals.length?activeSignals.map(s=>{
    const st=String(s.display_status||s.status||'READY').toUpperCase(),isFresh=st==='FRESH',side=String(s.side||'').toUpperCase(),sideClass=side==='BUY'?'text-emerald-300':'text-rose-300';
    const isTopFresh=!!bestFreshSignalId&&s.id===bestFreshSignalId;
-   const score=Number(s.confluence_score||0),pips=!isFresh||s.fresh_current_pips==null?null:Number(s.fresh_current_pips),live=s.fresh_live_price==null?'—':Number(s.fresh_live_price).toPrecision(7);
+   const score=Number(s.confluence_score||0),pips=s.fresh_current_pips==null?null:Number(s.fresh_current_pips),live=s.fresh_live_price==null?'—':Number(s.fresh_live_price).toPrecision(7);
    const expiry=Date.parse(s.expires_at||'')||0,detected=Date.parse(s.fresh_at||s.created_at||s.validated_at||'')||0,entry=Number(s.entry_price),low=Number(s.entry_low),high=Number(s.entry_high);
    const stateClass=isFresh?'text-emerald-300 border-emerald-700/50 bg-emerald-950/30':'text-amber-300 border-amber-700/50 bg-amber-950/20';
    const reason=s.validation_reason||s.reason||'Menunggu retest dan konfirmasi harga live.';
