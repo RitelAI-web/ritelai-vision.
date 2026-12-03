@@ -128,8 +128,9 @@ Deno.serve(async(req)=>{
        const directionalBias=trend===(sideTf==="BUY"?"BULLISH":"BEARISH")||(sideTf==="BUY"?emaBull:emaBear);
        const earlyTrigger=structureTf||sweepTf||(directionalMomentum&&directionalBias);
        // HTF alignment is a score bonus/context, not a mandatory gate: early trigger TFs must not be blocked while higher TFs are still forming.
-       if(!earlyTrigger||scoreTf<40||(!fvgConfluence&&!obConfluence))continue;
-       // Entry zone must come from a detected market structure zone, not an invented ATR band.
+       if(!earlyTrigger||scoreTf<40)continue;
+       // A mapped swing demand/supply zone is a valid early WATCH/READY base even before an FVG or displacement OB forms.
+       // Build the directional zone list first; do not require FVG/OB when a real same-side swing zone exists.
        const zoneOptions:any[]=[
         ...(matchingFvgs||[]),
         ...(sideTf==="BUY"?[row.demand,row.buy_zone]:[row.supply,row.sell_zone])
