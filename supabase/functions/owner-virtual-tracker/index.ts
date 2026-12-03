@@ -65,7 +65,7 @@ Deno.serve(async(req)=>{
      const rows=(d.timeframes||[]).filter((x:any)=>x.status==="ok");
      const qr=await market(userId,{action:"broker_quote",symbol});
      const quote=qr.broker_quote||{},live=Number(quote.mid),age=Number(quote.quote_age_seconds);
-     const quoteLive=["LIVE","CLOSED"].includes(quote.status)&&live>0&&Number.isFinite(age)&&age<=300;
+     const quoteLive=quote.status==="LIVE"&&live>0&&Number.isFinite(age)&&age<=300;
      const candidates:any[]=[];
      {
       // Candle analysis can create READY candidates while tick quote is offline; never promote them to FRESH.
@@ -109,11 +109,15 @@ Deno.serve(async(req)=>{
        const directionalMomentum=sideTf==="BUY"?momentum>0.12:momentum< -0.12;
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
        const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
-       const scoreTf=Math.min(98,evidencePts);
+       const tfBias=(r:any)=>{const tr=String(r.trend||"").toUpperCase();if(tr==="BULLISH"||tr==="BEARISH")return tr;const a=Number(r.ema20),b=Number(r.ema50);return Number.isFinite(a)&&Number.isFinite(b)&&a>b?"BULLISH":Number.isFinite(a)&&Number.isFinite(b)&&a<b?"BEARISH":"MIXED";};
+       const alignedRows=rows.filter((r:any)=>String(r.timeframe||"")!==tf&&r.status==="ok"&&tfBias(r)===(sideTf==="BUY"?"BULLISH":"BEARISH"));
+       const opposingRows=rows.filter((r:any)=>String(r.timeframe||"")!==tf&&r.status==="ok"&&tfBias(r)===(sideTf==="BUY"?"BEARISH":"BULLISH"));
+       const scoreTf=Math.min(98,evidencePts+Math.min(10,alignedRows.length*2));
+       const mtfReason="Pemetaan multi-timeframe searah: "+[tf,...alignedRows.map((r:any)=>String(r.timeframe))].join(", ")+" · timeframe berlawanan: "+(opposingRows.map((r:any)=>String(r.timeframe)).join(", ")||"tidak ada");
        const totalDirectionalPts=buyPts+sellPts;
        const buyPct=totalDirectionalPts?Math.round(buyPts/totalDirectionalPts*100):50;
        const sellPct=100-buyPct;
-       if(!directionalMomentum||scoreTf<65)continue;
+       if(!directionalMomentum||scoreTf<65||!structureTf||(!fvgConfluence&&!obConfluence))continue;
        // Entry zone must come from a detected market structure zone, not an invented ATR band.
        const zoneOptions:any[]=[
         ...(matchingFvgs||[]),
@@ -138,12 +142,14 @@ Deno.serve(async(req)=>{
         for(let pi=2;pi<projectionBars.length-2;pi++){const pb=projectionBars[pi],left=projectionBars.slice(pi-2,pi),right=projectionBars.slice(pi+1,pi+3);if(sideTf==="BUY"&&left.every((x:any)=>Number(pb.high)>=Number(x.high))&&right.every((x:any)=>Number(pb.high)>=Number(x.high))&&Number(pb.high)>entryTf)projectionLevels.push(Number(pb.high));if(sideTf==="SELL"&&left.every((x:any)=>Number(pb.low)<=Number(x.low))&&right.every((x:any)=>Number(pb.low)<=Number(x.low))&&Number(pb.low)<entryTf)projectionLevels.push(Number(pb.low));}
         const directionalPrices=projectionBars.flatMap((b:any)=>sideTf==="BUY"?[Number(b.high)]:[Number(b.low)]).filter((v:number)=>Number.isFinite(v)&&(sideTf==="BUY"?v>entryTf:v<entryTf));
         const directionalExtreme=directionalPrices.length?(sideTf==="BUY"?Math.max(...directionalPrices):Math.min(...directionalPrices)):null;
-        const projectionTarget=projectionLevels.length?(sideTf==="BUY"?Math.min(...projectionLevels):Math.max(...projectionLevels)):directionalExtreme;
-        const projectionPips=projectionTarget===null?null:Math.abs(projectionTarget-entryTf)/0.01;
+        const mtfSwingTargets=rows.map((r:any)=>Number(sideTf==="BUY"?r.nearest_swing_high:r.nearest_swing_low)).filter((v:number)=>Number.isFinite(v)&&(sideTf==="BUY"?v>entryTf:v<entryTf));
+        const targetPool=[...projectionLevels,...mtfSwingTargets];
+        const projectionTarget=targetPool.length?(sideTf==="BUY"?Math.min(...targetPool):Math.max(...targetPool)):directionalExtreme;
+        const projectionPips=projectionTarget===null?null:Math.abs(projectionTarget-entryTf)/pip(symbol);
         const estimatedTargetMinutes=projectionTarget===null?null:Math.max(1,Math.min(1440,Math.ceil((Math.abs(projectionTarget-entryTf)/Math.max(atrTf*0.55,pip(symbol)))*tfMinutes[tf])));
         if(quoteLive&&projectionTarget!==null&&((sideTf==="BUY"&&live>=projectionTarget)||(sideTf==="SELL"&&live<=projectionTarget)))continue; // Target sudah tersentuh/terlewati: jangan terbitkan setup lama.
-        const projectionReason=projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes+" · TARGET_BASIS="+(projectionLevels.length?"swing liquidity terkonfirmasi":"ekstrem candle historis");
-        const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,projectionReason].filter(Boolean);
+        const projectionReason=projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes+" · TARGET_BASIS="+(mtfSwingTargets.includes(projectionTarget)?"swing liquidity multi-timeframe":projectionLevels.length?"swing liquidity timeframe pemicu":"ekstrem candle historis");
+        const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,mtfReason,projectionReason].filter(Boolean);
         candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
       }
      }
@@ -282,7 +288,7 @@ Deno.serve(async(req)=>{
      const q=await market(userId,{action:"broker_quote",symbol:p.symbol});
      const quote=q.broker_quote||{},now=Number(quote.mid);
      const quoteAge=Number(quote.quote_age_seconds);
-     if(!["LIVE","CLOSED"].includes(quote.status)||!(now>0)||!Number.isFinite(quoteAge)||quoteAge>300){
+     if(quote.status!=="LIVE"||!(now>0)||!Number.isFinite(quoteAge)||quoteAge>300){
       // Feed offline must not erase/close an already-open virtual position.
       // Preserve last known running pips and show the feed as stale until the next valid tick.
       updated.push({...p,feed_status:quote.status==="LIVE"||quote.status==="CLOSED"?"STALE":(quote.status||"OFFLINE"),feed_reason:quote.reason||(Number.isFinite(quoteAge)?"Kutipan harga sudah berumur "+Math.round(quoteAge)+" detik":"Harga live belum tersedia"),quote_age_seconds:Number.isFinite(quoteAge)?quoteAge:null});
@@ -352,7 +358,7 @@ Deno.serve(async(req)=>{
     try{
      const q=await market(userId,{action:"broker_quote",symbol:signal.symbol});
      const quote=q.broker_quote||{},live=Number(quote.mid),age=Number(quote.quote_age_seconds);
-     const quoteLive=["LIVE","CLOSED"].includes(quote.status)&&live>0&&Number.isFinite(age)&&age<=300;
+     const quoteLive=quote.status==="LIVE"&&live>0&&Number.isFinite(age)&&age<=300;
      const entry=Number(signal.entry_price||((Number(signal.entry_low)+Number(signal.entry_high))/2));
      const currentPips=quoteLive&&entry>0?+((signal.side==="BUY"?(live-entry):(entry-live))/pip(signal.symbol)).toFixed(1):null;
      const expiry=Date.parse(signal.expires_at||"");
