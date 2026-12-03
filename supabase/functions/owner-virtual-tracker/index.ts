@@ -52,8 +52,10 @@ Deno.serve(async(req)=>{
    const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());
    const isWeekday=["Mon","Tue","Wed","Thu","Fri"].includes(weekday);
    const requestedSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
-   const scanSymbols=requestedSymbols.filter((symbol:string)=>symbol!=="XAUUSD"||isWeekday);
+   // Keep mapping XAUUSD while the market is closed so READY pre-market plans are prepared from the latest closed candles.
+   const scanSymbols=requestedSymbols;
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
+   const setupLifetimeMs=(status:string)=>status==="FRESH"?10*60*1000:24*60*60*1000;
    const nowIso=new Date().toISOString();
    await db.from("owner_virtual_signals").delete().eq("user_id",userId).in("status",["EXPIRED","INVALID"]);
    const freshCreated:any[]=[];
@@ -172,7 +174,7 @@ Deno.serve(async(req)=>{
       const oldTargetMatch=String(old.reason||"").match(/PROYEKSI_TARGET=([0-9]+(?:\.[0-9]+)?)/);
       const oldTarget=oldTargetMatch?Number(oldTargetMatch[1]):null;
       const targetReached=quoteLive&&oldTarget!==null&&Number.isFinite(oldTarget)&&((old.side==="BUY"&&live>=oldTarget)||(old.side==="SELL"&&live<=oldTarget));
-      const expired=!old.expires_at||Date.parse(old.expires_at)<=Date.now()||!old.created_at||Date.parse(old.created_at)+10*60000<=Date.now();
+      const expired=!old.expires_at||Date.parse(old.expires_at)<=Date.now();
       if(targetReached||expired||!replacement||!Number.isFinite(oldMid)||Math.abs(oldMid-((replacement.loTf+replacement.hiTf)/2))>driftLimit){
        await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);
       }
@@ -183,7 +185,7 @@ Deno.serve(async(req)=>{
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
       const reasonText="ZERO FLOATING · "+(stageTf==="FRESH"?"FRESH LIVE":"READY / MENUNGGU VALIDASI HARGA")+" · "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · "+(fvgZone?"Zona "+String(fvgZone.type)+" "+loTf+"–"+hiTf+" · terbentuk "+String(fvgZone.formed_at||""):"Zona teknikal berdasarkan candle tertutup")+" · "+(quoteLive?(stageTf==="FRESH"?"Harga live berada di zona entry.":"Harga live belum masuk zona entry; tunggu retest."):"Feed quote OFFLINE; kandidat dari candle tertutup, bukan entry live.")+" · "+reasonsTf.join(" + ");
       const retained=sameTf.find((x:any)=>{
-       if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status)||!x.expires_at||Date.parse(x.expires_at)<=Date.now()||!x.created_at||Date.parse(x.created_at)+10*60000<=Date.now())return false;
+       if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status)||!x.expires_at||Date.parse(x.expires_at)<=Date.now())return false;
        if(x.status==="FRESH"&&stageTf!=="FRESH")return false;
        const oldMid=(Number(x.entry_low)+Number(x.entry_high))/2,newMid=(loTf+hiTf)/2;
        const driftLimit=Math.max(atrTf*.35,Math.abs((loTf+hiTf)/2)*.0002);
@@ -192,8 +194,8 @@ Deno.serve(async(req)=>{
       if(retained){
        // Fixed 10-minute setup lifetime. Preserve the deadline while state is unchanged; READY -> FRESH starts a new clock.
        const becameFresh=stageTf==="FRESH"&&retained.status!=="FRESH";
-       const hardExpiry=Date.parse(retained.created_at)+10*60000;
-       const nextExpiry=becameFresh?new Date(Date.now()+10*60000).toISOString():new Date(Math.min(Date.parse(retained.expires_at),hardExpiry)).toISOString();
+       const hardExpiry=Date.parse(retained.created_at)+setupLifetimeMs(stageTf);
+       const nextExpiry=becameFresh?new Date(Date.now()+setupLifetimeMs("FRESH")).toISOString():new Date(Math.min(Date.parse(retained.expires_at),hardExpiry)).toISOString();
        const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,fresh_at:becameFresh?nowIso:(retained.fresh_at||null),validated_at:nowIso};
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
@@ -203,9 +205,9 @@ Deno.serve(async(req)=>{
       // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
       for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
       const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
-      // Countdown is setup validity, not projected travel time. READY and FRESH are re-scanned within 10 minutes.
-      const exp=new Date(Date.now()+10*60000).toISOString();
-      const finalReason=reasonText+" · Masa berlaku setup 10 menit; estimasi target dihitung terpisah.";
+      // Pre-market READY plans remain available for the next session; the strict 10-minute clock starts only on FRESH.
+      const exp=new Date(Date.now()+setupLifetimeMs(stageTf)).toISOString();
+      const finalReason=reasonText+(stageTf==="FRESH"?" · Validitas entry FRESH 10 menit; estimasi target dihitung terpisah.":" · Rencana pre-market READY berlaku maksimal 24 jam dan wajib tervalidasi ulang saat feed LIVE; belum boleh entry.");
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf,take_profit_2:sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,fresh_at:stageTf==="FRESH"?nowIso:null,validated_at:nowIso}).select("*").single();
       if(!se&&sig)freshCreated.push(sig);
      }
@@ -370,8 +372,8 @@ Deno.serve(async(req)=>{
      const expiry=Date.parse(signal.expires_at||"");
      let displayStatus=String(signal.status||"FRESH");
      let validationReason="";
-     // expires_at is a fixed 10-minute setup-validity countdown; target ETA is separate.
-     if(["WATCH","READY","FRESH"].includes(displayStatus)&&(!Number.isFinite(expiry)||expiry<=Date.now()||!Number.isFinite(Date.parse(signal.created_at||""))||Date.parse(signal.created_at)+10*60000<=Date.now())){
+     // READY/WATCH pre-market plan can live up to 24h; the 10-minute entry clock applies only after FRESH.
+     if(["WATCH","READY","FRESH"].includes(displayStatus)&&(!Number.isFinite(expiry)||expiry<=Date.now())){
       displayStatus="EXPIRED";validationReason="Masa berlaku setup 10 menit habis; setup lama dihapus agar diganti hasil scan terbaru.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
       continue;
