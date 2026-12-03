@@ -94,8 +94,8 @@ Deno.serve(async(req)=>{
        const candleBull=momentum>0.12,candleBear=momentum< -0.12;
        const buyPts=(trend==="BULLISH"?25:0)+(emaBull?20:0)+(candleBull?20:0)+(bullStruct?15:0);
        const sellPts=(trend==="BEARISH"?25:0)+(emaBear?20:0)+(candleBear?20:0)+(bearStruct?15:0);
-       if(buyPts===sellPts)continue;
-       const sideTf=buyPts>sellPts?"BUY":"SELL";
+       // Evaluate BUY and SELL independently. A stronger opposite score must never suppress a valid setup on the other side.
+       for(const sideTf of ["BUY","SELL"] as const){
        const structureTf=sideTf==="BUY"?bullStruct:bearStruct;
        const sweepTf=sideTf==="BUY"?(row.sweep_low===true||ev.some((x:string)=>/LIQUIDITY SWEEP LOW/.test(x))):(row.sweep_high===true||ev.some((x:string)=>/LIQUIDITY SWEEP HIGH/.test(x)));
        const fvgRows=Array.isArray(row.fvg)?row.fvg:[];
@@ -167,6 +167,7 @@ Deno.serve(async(req)=>{
         const projectionReason="TP1_TARGET="+tp1Target.toFixed(3)+" · TP2_TARGET="+tp2Target.toFixed(3)+" · "+(projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes)+" · TARGET_BASIS="+(mtfSwingTargets.includes(projectionTarget)?"swing liquidity multi-timeframe":projectionLevels.length?"swing liquidity timeframe pemicu":"ekstrem candle historis");
         const reasonsTf=[trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,mtfReason,projectionReason].filter(Boolean);
         candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
+       }
       }
      }
      // Pertahankan SEMUA setup valid per timeframe; jangan menyembunyikan peluang lain di balik satu sinyal utama.
