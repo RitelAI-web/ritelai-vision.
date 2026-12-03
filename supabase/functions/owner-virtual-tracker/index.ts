@@ -91,7 +91,7 @@ Deno.serve(async(req)=>{
        const bearStruct=ev.some((x:string)=>/BEARISH BOS|BEARISH CHOCH/.test(x))||/BEARISH|LH \\+ LL/i.test(String(row.structure||""))||row.sweep_high===true;
        const emaBull=Number.isFinite(ema20)&&Number.isFinite(ema50)&&ema20>ema50;
        const emaBear=Number.isFinite(ema20)&&Number.isFinite(ema50)&&ema20<ema50;
-       const candleBull=momentum>0.12,candleBear=momentum< -0.12;
+       const candleBull=momentum>0.05,candleBear=momentum< -0.05;
        const buyPts=(trend==="BULLISH"?25:0)+(emaBull?20:0)+(candleBull?20:0)+(bullStruct?15:0);
        const sellPts=(trend==="BEARISH"?25:0)+(emaBear?20:0)+(candleBear?20:0)+(bearStruct?15:0);
        // Evaluate BUY and SELL independently. A stronger opposite score must never suppress a valid setup on the other side.
@@ -108,7 +108,7 @@ Deno.serve(async(req)=>{
        const pdConfluence=sideTf==="BUY"?pdPosition==="DISCOUNT":pdPosition==="PREMIUM";
        const srLevel=Number(sideTf==="BUY"?row.nearest_swing_low:row.nearest_swing_high);
        const srConfluence=Number.isFinite(srLevel)&&srLevel>0&&Math.abs(referencePrice-srLevel)<=atrTf;
-       const directionalMomentum=sideTf==="BUY"?momentum>0.12:momentum< -0.12;
+       const directionalMomentum=sideTf==="BUY"?momentum>0.05:momentum< -0.05;
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
        const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
        const tfBias=(r:any)=>{const tr=String(r.trend||"").toUpperCase();if(tr==="BULLISH"||tr==="BEARISH")return tr;const a=Number(r.ema20),b=Number(r.ema50);return Number.isFinite(a)&&Number.isFinite(b)&&a>b?"BULLISH":Number.isFinite(a)&&Number.isFinite(b)&&a<b?"BEARISH":"MIXED";};
@@ -125,7 +125,7 @@ Deno.serve(async(req)=>{
        const totalDirectionalPts=buyPts+sellPts;
        const buyPct=totalDirectionalPts?Math.round(buyPts/totalDirectionalPts*100):50;
        const sellPct=100-buyPct;
-       if(!directionalMomentum||scoreTf<65||!structureTf||(!fvgConfluence&&!obConfluence)||!hasHigherContext)continue;
+       if((!directionalMomentum&&!sweepTf)||scoreTf<55||!structureTf||(!fvgConfluence&&!obConfluence)||!hasHigherContext)continue;
        // Entry zone must come from a detected market structure zone, not an invented ATR band.
        const zoneOptions:any[]=[
         ...(matchingFvgs||[]),
