@@ -4,8 +4,8 @@ const URL=Deno.env.get("SUPABASE_URL")!, ANON=Deno.env.get("SUPABASE_ANON_KEY")!
 const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:cors});
-const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
-const PRIORITY_SYMBOLS=["XAUUSD","BTCUSD"];
+const ALL_SYMBOLS=["XAUUSD"];
+const PRIORITY_SYMBOLS=["XAUUSD"];
 const pip=(s:string)=>s==="BTCUSD"?1:s==="USDJPY"?0.01:s==="XAUUSD"?0.01:s==="US30"?1:s.endsWith("USD")&&["ETHUSD","SOLUSD"].includes(s)?0.01:0.0001;
 async function market(userId:string,body:any){
  const r=await fetch(URL+"/functions/v1/market-engine",{method:"POST",headers:{"Content-Type":"application/json","apikey":SERVICE,"Authorization":"Bearer "+SERVICE},body:JSON.stringify({...body,internal_user_id:userId}),signal:AbortSignal.timeout(55000)});
@@ -207,7 +207,7 @@ Deno.serve(async(req)=>{
      // Entry is the setup's published entry_price (not a later scan price), so pips include
      // the move that happens after the setup is issued—even if the owner entered externally.
      const createdPositions:any[]=[];
-     for(const sig of freshCreated.filter((x:any)=>["XAUUSD","BTCUSD"].includes(String(x.symbol||"").toUpperCase())&&String(x.status||"").toUpperCase()==="FRESH"&&Date.parse(x.expires_at||"")>Date.now())){
+     for(const sig of freshCreated.filter((x:any)=>["XAUUSD"].includes(String(x.symbol||"").toUpperCase())&&String(x.status||"").toUpperCase()==="FRESH"&&Date.parse(x.expires_at||"")>Date.now())){
       const tf=String(sig.timeframe||"");
       const entry=Number(sig.entry_price),sl=Number(sig.stop_loss),tp1=Number(sig.take_profit_1),tp2=Number(sig.take_profit_2);
       if(!(tf in tfMinutes)||!(entry>0)||!(sl>0)||!(tp1>0)||!(tp2>0)||!["BUY","SELL"].includes(String(sig.side||"").toUpperCase()))continue;
@@ -278,7 +278,7 @@ Deno.serve(async(req)=>{
    return reply({status:"ok",scanned:scanSymbols.length,scan_scope:body.scan_scope==="priority"?"priority":"all",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
   if(action==="snapshot"){
-   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",["XAUUSD","BTCUSD"]).in("status",["OPEN","TP1"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%").order("opened_at",{ascending:false}).limit(40);
+   const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",["XAUUSD"]).in("status",["OPEN","TP1"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%").order("opened_at",{ascending:false}).limit(40);
    if(error)throw error;
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
    const updated=[];
@@ -352,7 +352,7 @@ Deno.serve(async(req)=>{
      }
     }catch(e){targetPush.error=String(e).slice(0,180);}
    }
-   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).in("symbol",["XAUUSD","BTCUSD"]).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
+   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).in("symbol",["XAUUSD"]).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
    const freshWithQuotes=[];
    for(const signal of freshSignals||[]){
     try{
