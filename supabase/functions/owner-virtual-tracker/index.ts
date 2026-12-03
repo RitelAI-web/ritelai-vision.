@@ -125,7 +125,7 @@ Deno.serve(async(req)=>{
        const totalDirectionalPts=buyPts+sellPts;
        const buyPct=totalDirectionalPts?Math.round(buyPts/totalDirectionalPts*100):50;
        const sellPct=100-buyPct;
-       if((!directionalMomentum&&!sweepTf)||scoreTf<55||!structureTf||(!fvgConfluence&&!obConfluence)||!hasHigherContext)continue;
+       const directionalBias=trend===(sideTf==="BUY"?"BULLISH":"BEARISH")||(sideTf==="BUY"?emaBull:emaBear);\n       const earlyTrigger=structureTf||sweepTf||(directionalMomentum&&directionalBias);\n       // HTF alignment is a score bonus/context, not a mandatory gate: early trigger TFs must not be blocked while higher TFs are still forming.\n       if(!earlyTrigger||scoreTf<40||(!fvgConfluence&&!obConfluence))continue;
        // Entry zone must come from a detected market structure zone, not an invented ATR band.
        const zoneOptions:any[]=[
         ...(matchingFvgs||[]),
@@ -141,7 +141,7 @@ Deno.serve(async(req)=>{
        if(!(zoneWidthTf>0)||zoneWidthTf/Math.max(referencePrice,1)>0.005)continue;
        const entryTf=(loTf+hiTf)/2;
        const zoneDistance=Math.abs(referencePrice-entryTf);
-       if(zoneDistance>atrTf*1.5)continue; // Reject zones too far from current market; only real FVG/OB/demand/supply/swing zones qualify.
+       if(zoneDistance>atrTf*2.5)continue; // Reject zones too far from current market; only real FVG/OB/demand/supply/swing zones qualify.
        const inEntry=quoteLive&&live>=loTf&&live<=hiTf;
        const stageTf=inEntry?"FRESH":"READY";
        const riskTf=Math.min(Math.max(atrTf*.35,Math.abs(entryTf-(sideTf==="BUY"?loTf:hiTf))*.25,referencePrice*.0003),referencePrice*.012);
