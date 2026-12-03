@@ -112,12 +112,18 @@ Deno.serve(async(req)=>{
        const tfBias=(r:any)=>{const tr=String(r.trend||"").toUpperCase();if(tr==="BULLISH"||tr==="BEARISH")return tr;const a=Number(r.ema20),b=Number(r.ema50);return Number.isFinite(a)&&Number.isFinite(b)&&a>b?"BULLISH":Number.isFinite(a)&&Number.isFinite(b)&&a<b?"BEARISH":"MIXED";};
        const alignedRows=rows.filter((r:any)=>String(r.timeframe||"")!==tf&&r.status==="ok"&&tfBias(r)===(sideTf==="BUY"?"BULLISH":"BEARISH"));
        const opposingRows=rows.filter((r:any)=>String(r.timeframe||"")!==tf&&r.status==="ok"&&tfBias(r)===(sideTf==="BUY"?"BEARISH":"BULLISH"));
-       const scoreTf=Math.min(98,evidencePts+Math.min(10,alignedRows.length*2));
-       const mtfReason="Pemetaan multi-timeframe searah: "+[tf,...alignedRows.map((r:any)=>String(r.timeframe))].join(", ")+" · timeframe berlawanan: "+(opposingRows.map((r:any)=>String(r.timeframe)).join(", ")||"tidak ada");
+       // Zero Floating needs a trigger TF plus at least one supporting higher-TF context.
+       // It does NOT require every timeframe to agree; lower-TF disagreement is reported, not an automatic veto.
+       const higherTf:Record<string,string[]>={M1:["M5","M15","M30","H1","H4","D1"],M5:["M15","M30","H1","H4","D1"],M15:["M30","H1","H4","D1"],M30:["H1","H4","D1"],H1:["H4","D1"],H2:["H4","D1"],H4:["D1"],H8:["D1"],H12:["D1"],D1:[]};
+       const higherAlignedRows=alignedRows.filter((r:any)=>(higherTf[tf]||[]).includes(String(r.timeframe||"")));
+       const higherOpposingRows=opposingRows.filter((r:any)=>(higherTf[tf]||[]).includes(String(r.timeframe||"")));
+       const hasHigherContext=tf==="D1"||higherAlignedRows.length>0;
+       const scoreTf=Math.min(98,evidencePts+Math.min(10,alignedRows.length*2)+(higherAlignedRows.length?5:0));
+       const mtfReason="TF pemicu "+tf+" · HTF searah: "+(higherAlignedRows.map((r:any)=>String(r.timeframe)).join(", ")|| (tf==="D1"?"tidak diperlukan":"belum ada"))+" · HTF berlawanan: "+(higherOpposingRows.map((r:any)=>String(r.timeframe)).join(", ")||"tidak ada")+" · TF lain searah: "+(alignedRows.map((r:any)=>String(r.timeframe)).join(", ")||"—")+" · TF berlawanan: "+(opposingRows.map((r:any)=>String(r.timeframe)).join(", ")||"tidak ada");
        const totalDirectionalPts=buyPts+sellPts;
        const buyPct=totalDirectionalPts?Math.round(buyPts/totalDirectionalPts*100):50;
        const sellPct=100-buyPct;
-       if(!directionalMomentum||scoreTf<65||!structureTf||(!fvgConfluence&&!obConfluence))continue;
+       if(!directionalMomentum||scoreTf<65||!structureTf||(!fvgConfluence&&!obConfluence)||!hasHigherContext)continue;
        // Entry zone must come from a detected market structure zone, not an invented ATR band.
        const zoneOptions:any[]=[
         ...(matchingFvgs||[]),
