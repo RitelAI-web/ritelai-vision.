@@ -1735,7 +1735,7 @@ function ritelRenderNfpDecision(){
  const host=document.getElementById('ritelNfpDecisionBody'),badge=document.getElementById('ritelNfpDecisionStatus');
  if(!host)return;
  const events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
- const nfp=events.filter(e=>/non.?farm|nonfarm payroll|\\bnfp\\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
+ const nfp=events.filter(e=>/non.?farm|nonfarm payroll|\bnfp\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
  if(!nfp){
   if(badge)badge.textContent='NFP BELUM DITEMUKAN';
   host.innerHTML='<p class="text-xs text-amber-200">Event NFP belum diterima dari layanan kalender. Tidak ada arah atau level entry yang dibuat dari data yang tidak tersedia.</p>';
@@ -1743,7 +1743,7 @@ function ritelRenderNfpDecision(){
  }
  const now=Date.now(),released=nfp._stamp<=now,actual=nfp.actual??nfp.actualValue??nfp.actual_value,forecast=nfp.forecast??nfp.consensus??nfp.forecastValue??nfp.forecast_value,previous=nfp.previous??nfp.previousValue??nfp.previous_value;
  const hasValue=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&!/^(n\/a|na|—|-|pending)$/i.test(String(v).trim());
- const number=v=>{if(!hasValue(v))return NaN;const s=String(v).replace(/,/g,'').trim(),m=s.match(/[-+]?\\d*\\.?\\d+/);if(!m)return NaN;let x=Number(m[0]);if(/\\bk\\b/i.test(s))x*=1000;if(/\\bm\\b/i.test(s))x*=1000000;return x;};
+ const number=v=>{if(!hasValue(v))return NaN;const s=String(v).replace(/,/g,'').trim(),m=s.match(/[-+]?\d*\\.?\d+/);if(!m)return NaN;let x=Number(m[0]);if(/\bk\b/i.test(s))x*=1000;if(/\bm\b/i.test(s))x*=1000000;return x;};
  const date=new Date(nfp._stamp),dateLabel=date.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'short'});
  const remain=Math.max(0,nfp._stamp-now),countdown=[Math.floor(remain/3600000),Math.floor(remain%3600000/60000),Math.floor(remain%60000/1000)].map((x,i)=>String(x).padStart(i?2:1,'0')).join(':');
  const ai=nfp.ai||nfp.ai_snapshot||{},fb=ai.fundamentalBias||{};
