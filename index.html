@@ -999,6 +999,7 @@ table{border-color:var(--rv-border)}
     <div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-sm"><i class="fa-solid fa-bolt text-amber-300 mr-2"></i>OWNER NEWS DECISION · NFP</div><span id="ritelNfpDecisionStatus" class="pill text-amber-200">MENUNGGU DATA KALENDER</span></div>
     <div id="ritelNfpDecisionBody" class="mt-3"><p class="muted text-xs">Keputusan pra-rilis akan dibuat otomatis dari event NFP, konsensus, previous, dan analisis AI yang tersedia. Tidak menggunakan level harga screenshot lama.</p></div>
    </div>
+   <div id="ritelMacroPrepDecisions" class="rounded-xl border border-cyan-800/60 bg-cyan-950/15 p-4 mt-4" aria-live="polite"><div class="font-bold text-sm">PERSIAPAN KEPUTUSAN NEWS · FOMC / CPI / PPI</div><p class="muted text-xs mt-2">Menyiapkan analisis pra-rilis berdasarkan agenda, konsensus, previous, dan data AI yang tersedia.</p></div>
    <div class="border-t border-slate-800 mt-5 pt-4"><div class="flex flex-wrap justify-between items-center gap-2"><div><h3 class="font-bold text-sm">Smart News Trading Signal · Semua News</h3><p class="muted text-[10px] mt-1">Hanya NFP, FOMC, CPI, dan PPI berdampak tinggi. Maksimal 5 agenda terdekat; berita yang sudah rilis otomatis masuk News History.</p></div><span id="calendarStatus" class="pill">Memuat jadwal...</span></div>
     <div class="flex flex-wrap gap-2 mt-3 text-[10px]"><span class="pill">Waktu Asia/Jakarta (WIB)</span><span class="pill">Semua tingkat dampak · HIGH diprioritaskan</span><span class="pill">Otomatis diperbarui</span></div>
     <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
@@ -1749,8 +1750,32 @@ function ritelRenderNfpDecision(){
  host.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><div><span class="muted text-[10px]">KEPUTUSAN AWAL NFP · 4 DESEMBER</span><b class="block text-sm text-cyan-200">'+dateLabel+' WIB</b></div><div class="text-right"><span class="muted text-[10px]">'+(released?'STATUS':'HITUNG MUNDUR')+'</span><b class="block text-sm tabular-nums">'+(released?'Menunggu evaluasi actual':countdown)+'</b></div></div><div class="rounded-xl border border-slate-700 bg-slate-950/70 p-3 mt-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm">Bias awal XAUUSD</b><span class="rounded-full bg-emerald-900/60 px-3 py-1 text-xs font-semibold text-emerald-300">Bullish bersyarat</span></div><b class="block text-2xl font-bold text-emerald-400 mt-3">USD cenderung melemah</b><p class="muted text-xs mt-2">Prakiraan sebelum rilis, bukan sinyal entry terkonfirmasi.</p>'+table+'<p class="muted text-[10px] mt-3">Sumber prakiraan NFP: <a class="text-cyan-300 underline" href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">ALM First</a> · Data ADP sesuai ringkasan pra-rilis.</p>'+scenarios+'<div class="rounded-lg border border-slate-700 p-3 mt-4"><b class="text-xs">VALIDASI ENTRY XAUUSD</b><p class="muted text-[10px] mt-1">Gunakan skenario ini sebagai bias fundamental. Entry tetap menunggu konfirmasi candle, struktur M5/M15, spread, dan harga broker terkini. Tidak ada jaminan arah atau profit.</p></div></div>';
 }
 
+function ritelRenderMacroPrepDecisions(){
+ const host=document.getElementById('ritelMacroPrepDecisions');if(!host)return;
+ const defs=[
+  {key:'FOMC',re:/fomc|federal funds rate|fed interest rate|interest rate decision/i},
+  {key:'CPI',re:/consumer price index|\\bcpi\\b|inflation rate/i},
+  {key:'PPI',re:/producer price index|\\bppi\\b|producer prices/i}
+ ];
+ const now=Date.now(),events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
+ const cards=defs.map(d=>{
+  const e=events.filter(x=>d.re.test(String(x.name||x.title||x.event||''))).map(x=>({...x,_stamp:Date.parse(x.time||x.event_time||x.date||'')})).filter(x=>Number.isFinite(x._stamp)&&x._stamp>now).sort((a,b)=>a._stamp-b._stamp)[0];
+  if(!e)return '<article class="rounded-lg border border-slate-700 p-3"><b class="text-sm">'+d.key+'</b><p class="muted text-xs mt-2">Jadwal mendatang belum tersedia dari kalender. Keputusan belum dibuat.</p></article>';
+  const ai=e.ai||e.ai_snapshot||{},fb=ai.fundamentalBias||{},derived=ritelDerivedNewsDecision(e);
+  let usd=String(fb.usd||derived.usd||'PENDING').toUpperCase(),gold=String(fb.gold||derived.gold||'PENDING').toUpperCase();
+  const reason=fb.reason||derived.reason||ai.reason||'Belum cukup data untuk menyimpulkan arah.';
+  const decision=(usd==='BEARISH'&&gold==='BULLISH')?'BIAS BUY GOLD BERSYARAT':(usd==='BULLISH'&&gold==='BEARISH')?'BIAS SELL GOLD BERSYARAT':(usd==='PENDING'||gold==='PENDING')?'WAIT · MENUNGGU DATA':'NETRAL · TUNGGU KONFIRMASI';
+  const t=e._stamp,prep=new Date(t);prep.setHours(19,0,0,0);
+  const prepText=prep.getTime()<now?'Waktu persiapan 19.00 WIB telah lewat untuk event ini':'Target keputusan tersedia sebelum 19.00 WIB';
+  const date= new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const value=v=>v===null||v===undefined||String(v).trim()===''?'Belum tersedia':ritelEscape(v);
+  return '<article class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-sm">'+d.key+' · '+ritelEscape(e.name||e.title||d.key)+'</b><span class="pill">'+ritelEscape(String(e.importance||'HIGH').toUpperCase())+'</span></div><p class="text-xs text-cyan-200 mt-2">'+ritelEscape(date)+' WIB</p><div class="grid grid-cols-3 gap-2 mt-3 text-xs"><div><span class="muted block">Forecast</span><b>'+value(e.forecast??e.forecastValue)+'</b></div><div><span class="muted block">Previous</span><b>'+value(e.previous??e.previousValue)+'</b></div><div><span class="muted block">Actual</span><b>'+value(e.actual??e.actualValue)+'</b></div></div><div class="rounded-lg bg-slate-900 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN AWAL</span><b class="block text-sm mt-1 '+(gold==='BULLISH'?'text-emerald-300':gold==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+decision+'</b><p class="muted text-xs mt-2">USD: '+ritelEscape(usd)+' · Gold: '+ritelEscape(gold)+'</p><p class="muted text-xs mt-2">'+ritelEscape(reason)+'</p></div><p class="muted text-[10px] mt-2">'+prepText+'. Data sumber: '+ritelEscape(e.source||e.eventSource||'provider kalender')+'. Jika forecast belum tersedia, panel tidak membuat angka perkiraan sendiri.</p></article>';
+ }).join('');
+ host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-sm">Analisis pra-rilis berikutnya</b><span class="pill">Target 19.00 WIB</span></div><p class="muted text-xs mt-2 mb-3">Panel mengikuti event mendatang dari kalender. Bias bersifat kondisional; entry tetap menunggu reaksi harga dan candle konfirmasi.</p><div class="grid grid-cols-1 gap-3">'+cards+'</div>';
+}
 function renderEconomicCalendar(){
  ritelRenderNfpDecision();
+ ritelRenderMacroPrepDecisions();
  const host=document.getElementById('economicCalendar');if(!host)return;
  const now=Date.now(),rows=ritelCalendarEvents.filter(e=>{
   const t=Date.parse(e.time||'');if(!Number.isFinite(t)||t<=now||!ritelIsPriorityHighImpact(e))return false;
