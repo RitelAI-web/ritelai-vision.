@@ -1735,7 +1735,7 @@ function ritelRenderNfpDecision(){
  const host=document.getElementById('ritelNfpDecisionBody'),badge=document.getElementById('ritelNfpDecisionStatus');
  if(!host)return;
  const events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
- const nfp=events.filter(e=>/non.?farm|nonfarm payroll|\bnfp\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
+ const nfp=events.filter(e=>e.id==='official-nfp-2026-12-04'||/non.?farm|nonfarm payroll|\bnfp\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
  if(!nfp){
   if(badge)badge.textContent='NFP BELUM DITEMUKAN';
   host.innerHTML='<p class="text-xs text-amber-200">Event NFP belum diterima dari layanan kalender. Tidak ada arah atau level entry yang dibuat dari data yang tidak tersedia.</p>';
