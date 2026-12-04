@@ -1760,7 +1760,7 @@ function ritelRenderNfpDecision(){
   else if(f>p){decision='BIAS AWAL · USD CENDERUNG DIDUKUNG';tone='text-rose-200';reason='Konsensus NFP lebih tinggi daripada Previous, sehingga ekspektasi tenaga kerja lebih kuat dan dapat mendukung USD. Ini hanya kecenderungan pra-rilis; upah rata-rata dan tingkat pengangguran dapat mengubah reaksi.';}
   else{decision='BIAS AWAL · NETRAL';reason='Forecast sama dengan Previous; belum ada perbedaan ekspektasi yang jelas dari dua angka ini.';}
  }
- const source=ritelEscape(nfp.source||nfp.eventSource||'Provider kalender');
+ const source=ritelEscape(nfp.forecastSource||nfp.source||nfp.eventSource||'Provider kalender');
  const values='<div class="grid grid-cols-3 gap-2 mt-3"><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">FORECAST</span><b class="block text-sm mt-1">'+(hasValue(forecast)?ritelEscape(forecast):'Belum ada')+'</b></div><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">PREVIOUS</span><b class="block text-sm mt-1">'+(hasValue(previous)?ritelEscape(previous):'Belum ada')+'</b></div><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">ACTUAL</span><b class="block text-sm mt-1">'+(hasValue(actual)?ritelEscape(actual):'Belum rilis')+'</b></div></div>';
  const technical='<div class="rounded-lg border border-slate-700 bg-slate-950/70 p-3 mt-3"><b class="text-xs">VALIDASI ENTRY XAUUSD</b><p class="muted text-[10px] mt-1">Tidak ada entry, SL, atau TP otomatis dari panel makro ini. Tunggu feed harga terbaru, struktur M5/M15, spread broker, dan candle konfirmasi. Level screenshot lama tidak dipakai.</p></div>';
  if(badge)badge.textContent=released?'DATA RILIS · VERIFIKASI':'PRA-RILIS · '+(nfp._stamp-Date.now()>0?'COUNTDOWN':'');
