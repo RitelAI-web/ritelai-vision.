@@ -1735,37 +1735,20 @@ function ritelRenderNfpDecision(){
  const host=document.getElementById('ritelNfpDecisionBody'),badge=document.getElementById('ritelNfpDecisionStatus');
  if(!host)return;
  const events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
- const nfp=events.filter(e=>e.id==='official-nfp-2026-12-04'||/non.?farm|nonfarm payroll|\bnfp\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
- if(!nfp){
-  if(badge)badge.textContent='NFP BELUM DITEMUKAN';
-  host.innerHTML='<p class="text-xs text-amber-200">Event NFP belum diterima dari layanan kalender. Tidak ada arah atau level entry yang dibuat dari data yang tidak tersedia.</p>';
-  return;
- }
- const now=Date.now(),released=nfp._stamp<=now,actual=nfp.actual??nfp.actualValue??nfp.actual_value,forecast=nfp.forecast??nfp.consensus??nfp.forecastValue??nfp.forecast_value,previous=nfp.previous??nfp.previousValue??nfp.previous_value;
- const hasValue=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&!/^(n\/a|na|—|-|pending)$/i.test(String(v).trim());
- const number=v=>{if(!hasValue(v))return NaN;const s=String(v).replace(/,/g,'').trim(),m=s.match(/[-+]?\d*\.?\d+/);if(!m)return NaN;let x=Number(m[0]);if(/\bk\b/i.test(s))x*=1000;if(/\bm\b/i.test(s))x*=1000000;return x;};
- const date=new Date(nfp._stamp),dateLabel=date.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'short'});
- const remain=Math.max(0,nfp._stamp-now),countdown=[Math.floor(remain/3600000),Math.floor(remain%3600000/60000),Math.floor(remain%60000/1000)].map((x,i)=>String(x).padStart(i?2:1,'0')).join(':');
- const ai=nfp.ai||nfp.ai_snapshot||{},fb=ai.fundamentalBias||{};
- let decision='WAIT',tone='text-amber-200',reason='Data belum cukup untuk membuat keputusan fundamental yang tervalidasi.';
- if(released){
-  const derived=ritelDerivedNewsDecision(nfp);
-  if(derived.gold&&derived.gold!=='PENDING'){decision='GOLD '+derived.gold;tone=derived.gold==='BULLISH'?'text-emerald-200':'text-rose-200';reason=derived.reason;}
-  else reason=derived.reason||'Actual atau Forecast belum lengkap. Keputusan tetap WAIT.';
- }else if(['BULLISH','BEARISH','NEUTRAL'].includes(String(fb.gold||'').toUpperCase())){
-  const gold=String(fb.gold).toUpperCase();decision='GOLD '+gold;tone=gold==='BULLISH'?'text-emerald-200':gold==='BEARISH'?'text-rose-200':'text-amber-200';reason=fb.reason||ai.reason||'Bias pra-rilis dari analisis AI; tunggu konfirmasi data dan harga.';
- }else if(Number.isFinite(number(forecast))&&Number.isFinite(number(previous))){
-  const f=number(forecast),p=number(previous);
-  if(f<p){decision='BIAS AWAL · GOLD CENDERUNG DIDUKUNG';tone='text-emerald-200';reason='Konsensus NFP lebih rendah daripada Previous, sehingga ekspektasi pertumbuhan tenaga kerja melambat dan dapat menekan USD. Ini hanya kecenderungan pra-rilis; upah rata-rata dan tingkat pengangguran dapat mengubah reaksi.';}
-  else if(f>p){decision='BIAS AWAL · USD CENDERUNG DIDUKUNG';tone='text-rose-200';reason='Konsensus NFP lebih tinggi daripada Previous, sehingga ekspektasi tenaga kerja lebih kuat dan dapat mendukung USD. Ini hanya kecenderungan pra-rilis; upah rata-rata dan tingkat pengangguran dapat mengubah reaksi.';}
-  else{decision='BIAS AWAL · NETRAL';reason='Forecast sama dengan Previous; belum ada perbedaan ekspektasi yang jelas dari dua angka ini.';}
- }
- const source=ritelEscape(nfp.forecastSource||nfp.source||nfp.eventSource||'Provider kalender');
- const values='<div class="grid grid-cols-3 gap-2 mt-3"><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">FORECAST</span><b class="block text-sm mt-1">'+(hasValue(forecast)?ritelEscape(forecast):'Belum ada')+'</b></div><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">PREVIOUS</span><b class="block text-sm mt-1">'+(hasValue(previous)?ritelEscape(previous):'Belum ada')+'</b></div><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">ACTUAL</span><b class="block text-sm mt-1">'+(hasValue(actual)?ritelEscape(actual):'Belum rilis')+'</b></div></div>';
- const technical='<div class="rounded-lg border border-slate-700 bg-slate-950/70 p-3 mt-3"><b class="text-xs">VALIDASI ENTRY XAUUSD</b><p class="muted text-[10px] mt-1">Tidak ada entry, SL, atau TP otomatis dari panel makro ini. Tunggu feed harga terbaru, struktur M5/M15, spread broker, dan candle konfirmasi. Level screenshot lama tidak dipakai.</p></div>';
- if(badge)badge.textContent=released?'DATA RILIS · VERIFIKASI':'PRA-RILIS · '+(nfp._stamp-Date.now()>0?'COUNTDOWN':'');
- host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><div><span class="muted text-[10px]">JADWAL NFP · WIB</span><b class="block text-sm text-cyan-200">'+ritelEscape(dateLabel)+'</b></div><div class="text-right"><span class="muted text-[10px]">'+(released?'WAKTU SEJAK RILIS':'HITUNG MUNDUR')+'</span><b class="block text-sm tabular-nums">'+(released?'Menunggu validasi actual':countdown)+'</b></div></div><div class="rounded-lg border border-slate-700 bg-slate-950/70 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN FUNDAMENTAL</span><b class="block text-sm mt-1 '+tone+'">'+ritelEscape(decision)+'</b><p class="muted text-[11px] mt-2">'+ritelEscape(reason)+'</p></div>'+values+'<p class="muted text-[9px] mt-2">Sumber kalender: '+source+'. '+(nfp.dataUpdatedAt||nfp.updatedAt||nfp.updated_at?'Timestamp data: '+ritelEscape(nfp.dataUpdatedAt||nfp.updatedAt||nfp.updated_at):'Timestamp pembaruan forecast tidak diberikan provider; validitas konsensus perlu diperiksa.')+'</p>'+technical;
+ const nfp=events.filter(e=>e.id==='official-nfp-2026-12-04'||/non.?farm|nonfarm payroll|\\bnfp\\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
+ const stamp=nfp? nfp._stamp : Date.parse('2026-12-04T13:30:00Z');
+ const released=stamp<=Date.now(),remain=Math.max(0,stamp-Date.now());
+ const countdown=[Math.floor(remain/3600000),Math.floor(remain%3600000/60000),Math.floor(remain%60000/1000)].map((x,i)=>String(x).padStart(i?2:1,'0')).join(':');
+ const dateLabel=new Date(stamp).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'short'});
+ const sourceUrl='https://www.almfirst.com/resources/beyond-the-headlines/december-3-2026-headlines';
+ const rows=[['NFP','+86K–90K','+165K'],['Unemployment','4,1%','4,1%'],['Average Hourly Earnings','+0,3%','+0,4%'],['ADP Employment','+76K aktual','+88K forecast']];
+ const table='<div class="overflow-x-auto mt-3"><table class="w-full text-xs"><thead><tr class="border-b border-slate-700 text-left"><th class="py-2 pr-3">Indikator</th><th class="py-2 px-2 text-right">Prakiraan</th><th class="py-2 pl-2 text-right">Sebelumnya</th></tr></thead><tbody>'+rows.map(r=>'<tr class="border-b border-slate-800"><td class="py-2 pr-3">'+r[0]+'</td><td class="py-2 px-2 text-right">'+r[1]+'</td><td class="py-2 pl-2 text-right">'+r[2]+'</td></tr>').join('')+'</tbody></table></div>';
+ const scenarios='<div class="mt-4 border-t border-slate-700 pt-3"><b class="text-sm">Skenario keputusan</b><ul class="list-disc pl-5 mt-2 space-y-2 text-sm"><li>NFP di bawah 70K dan upah melemah: mendukung <b class="text-emerald-300">BUY GOLD</b>.</li><li>NFP 70K–110K: <b>tunggu konfirmasi</b> upah dan reaksi USD.</li><li>NFP di atas 120K disertai upah kuat: mendukung <b class="text-rose-300">SELL GOLD</b>.</li><li>Angka campuran atau reaksi harga berlawanan: <b>WAIT</b>, jangan paksa entry.</li></ul></div>';
+ const status=released?'PRA-RILIS SELESAI · CEK ACTUAL':'PRA-RILIS · COUNTDOWN';
+ if(badge)badge.textContent=status;
+ host.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><div><span class="muted text-[10px]">KEPUTUSAN AWAL NFP · 4 DESEMBER</span><b class="block text-sm text-cyan-200">'+dateLabel+' WIB</b></div><div class="text-right"><span class="muted text-[10px]">'+(released?'STATUS':'HITUNG MUNDUR')+'</span><b class="block text-sm tabular-nums">'+(released?'Menunggu evaluasi actual':countdown)+'</b></div></div><div class="rounded-xl border border-slate-700 bg-slate-950/70 p-3 mt-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm">Bias awal XAUUSD</b><span class="rounded-full bg-emerald-900/60 px-3 py-1 text-xs font-semibold text-emerald-300">Bullish bersyarat</span></div><b class="block text-2xl font-bold text-emerald-400 mt-3">USD cenderung melemah</b><p class="muted text-xs mt-2">Prakiraan sebelum rilis, bukan sinyal entry terkonfirmasi.</p>'+table+'<p class="muted text-[10px] mt-3">Sumber prakiraan NFP: <a class="text-cyan-300 underline" href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">ALM First</a> · Data ADP sesuai ringkasan pra-rilis.</p>'+scenarios+'<div class="rounded-lg border border-slate-700 p-3 mt-4"><b class="text-xs">VALIDASI ENTRY XAUUSD</b><p class="muted text-[10px] mt-1">Gunakan skenario ini sebagai bias fundamental. Entry tetap menunggu konfirmasi candle, struktur M5/M15, spread, dan harga broker terkini. Tidak ada jaminan arah atau profit.</p></div></div>';
 }
+
 function renderEconomicCalendar(){
  ritelRenderNfpDecision();
  const host=document.getElementById('economicCalendar');if(!host)return;
