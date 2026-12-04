@@ -996,13 +996,8 @@ table{border-color:var(--rv-border)}
    <div class="rounded-xl border border-cyan-800/50 bg-cyan-950/20 p-4 mt-4 mb-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><div class="font-bold text-sm"><i class="fa-solid fa-bell text-cyan-300 mr-2"></i>Notifikasi News ke HP</div><p class="muted text-[11px] mt-1">Aktifkan agar peringatan berita tetap masuk saat RitelAI tidak dibuka. HIGH diprioritaskan; MEDIUM dan LOW standar.</p><p id="pushStatus" class="text-[10px] muted mt-2">Memeriksa dukungan perangkat...</p></div><button type="button" id="enablePushBtn" class="btn primary w-full sm:w-auto" aria-describedby="pushStatus">Aktifkan notifikasi</button></div></div>
     <div class="flex flex-wrap justify-between gap-3 items-center"><div><h2 class="font-bold text-sm">News & Market Intelligence AI</h2><p class="muted text-xs mt-1">Berita dan agenda ekonomi penting disajikan sebagai kartu analisis dampak untuk instrumen trading.</p></div><button id="refreshNewsBtn" class="btn primary" onclick="loadEconomicCalendar(true)"><i class="fa-solid fa-rotate mr-1"></i>Perbarui data</button></div>
    <div id="ritelNfpDecision" class="rounded-xl border border-amber-700/60 bg-amber-950/20 p-4 mt-4 mb-4" aria-live="polite">
-    <div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-sm"><i class="fa-solid fa-bolt text-amber-300 mr-2"></i>OWNER NEWS DECISION · NFP NOVEMBER 2026</div><span class="pill text-amber-200">WAIT FOR CONFIRMATION</span></div>
-    <p class="muted text-[11px] mt-2">Rilis BLS dijadwalkan 4 Desember 2026 pukul 20.30 WIB. Keputusan saat ini: jangan entry market sebelum data dan candle M5 mengonfirmasi arah.</p>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-     <div class="rounded-lg border border-emerald-800/60 bg-emerald-950/20 p-3"><b class="text-xs text-emerald-200">BUY · KONDISIONAL</b><p class="text-xs mt-2">Pemicu: M5 close di atas 3765.5, lalu retest bertahan di atas area breakout.</p><p class="text-[11px] muted mt-2">Zona pantau 3765.5–3766.5 · invalid jika kembali di bawah 3760.0 · target referensi 3770.3 lalu 3777.0.</p></div>
-     <div class="rounded-lg border border-rose-800/60 bg-rose-950/20 p-3"><b class="text-xs text-rose-200">SELL · KONDISIONAL</b><p class="text-xs mt-2">Pemicu: M5 close di bawah 3760.3, lalu retest gagal merebut kembali level.</p><p class="text-[11px] muted mt-2">Zona pantau 3759.5–3760.0 · invalid jika kembali bertahan di atas 3765.8 · target referensi 3752.8 lalu 3747.8.</p></div>
-    </div>
-    <div class="rounded-lg border border-slate-700 bg-slate-950/60 p-3 mt-3"><b class="text-xs">STATUS KEPUTUSAN: WAIT</b><p class="muted text-[10px] mt-1">Level teknikal di atas berasal dari screenshot XAUUSD.s M5/M15 yang dikirim pengguna (harga referensi sekitar 3763.18), bukan feed live. Level wajib divalidasi ulang dengan spread/quote broker dan struktur terbaru. Jika kedua pemicu tidak terjadi, tidak ada entry. Jangan menganggap skenario sebagai order otomatis atau probabilitas profit.</p></div>
+    <div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-sm"><i class="fa-solid fa-bolt text-amber-300 mr-2"></i>OWNER NEWS DECISION · NFP</div><span id="ritelNfpDecisionStatus" class="pill text-amber-200">MENUNGGU DATA KALENDER</span></div>
+    <div id="ritelNfpDecisionBody" class="mt-3"><p class="muted text-xs">Keputusan pra-rilis akan dibuat otomatis dari event NFP, konsensus, previous, dan analisis AI yang tersedia. Tidak menggunakan level harga screenshot lama.</p></div>
    </div>
    <div class="border-t border-slate-800 mt-5 pt-4"><div class="flex flex-wrap justify-between items-center gap-2"><div><h3 class="font-bold text-sm">Smart News Trading Signal · Semua News</h3><p class="muted text-[10px] mt-1">Hanya NFP, FOMC, CPI, dan PPI berdampak tinggi. Maksimal 5 agenda terdekat; berita yang sudah rilis otomatis masuk News History.</p></div><span id="calendarStatus" class="pill">Memuat jadwal...</span></div>
     <div class="flex flex-wrap gap-2 mt-3 text-[10px]"><span class="pill">Waktu Asia/Jakarta (WIB)</span><span class="pill">Semua tingkat dampak · HIGH diprioritaskan</span><span class="pill">Otomatis diperbarui</span></div>
@@ -1720,6 +1715,7 @@ function ritelNewsCard(e,opts={}){
  return '<article class="rounded-xl border border-slate-700 bg-slate-950/65 p-3 sm:p-4 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-2"><span class="pill">'+ritelEscape(String(e.importance||'HIGH').toUpperCase())+' · '+ritelEscape(currency)+'</span><span class="text-[10px] muted">'+ritelEscape(status)+(opts.checkpoint?' · T+'+Number(opts.checkpoint)+' menit':'')+'</span></div><h3 class="font-bold text-sm mt-2">'+ritelEscape(name)+'</h3><div class="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-2 mt-2">'+stamp+'</div>'+ritelNewsValues(e)+'<div class="mt-3 border-t border-slate-700/70 pt-3"><div class="font-extrabold text-xs">KEPUTUSAN AI · ARAH USD & DAMPAK ASET</div>'+ritelNewsImpactRows(ai,e)+'</div><p class="muted text-[9px] mt-2">Sumber: '+ritelEscape(e.source||e.eventSource||'Kalender ekonomi')+((e.sourceUrl||e.source_url)&&/^https?:\/\//i.test(String(e.sourceUrl||e.source_url))?' · <a class="text-cyan-300 underline" href="'+ritelEscape(e.sourceUrl||e.source_url)+'" target="_blank" rel="noopener noreferrer">Buka sumber resmi</a>':'')+(opts.validation?' · Status: '+ritelEscape(opts.validation):'')+'</p></article>';
 }
 function renderNextNewsReminder(){
+ ritelRenderNfpDecision();
  const rem=document.getElementById('nextNewsReminder');if(!rem)return;
  const next=ritelCalendarEvents.filter(e=>Number.isFinite(Date.parse(e.time||''))&&Date.parse(e.time)>Date.now()&&ritelIsPriorityHighImpact(e)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time))[0];
  if(!next){rem.innerHTML='<p class="text-xs muted">Belum ada agenda mendatang pada kalender.</p>';return;}
@@ -1735,7 +1731,43 @@ function ritelIsPriorityHighImpact(e){
  const name=String(e?.name||e?.title||e?.event||e?.category||'').toLowerCase();
  return /consumer price index|\bcpi\b|producer price index|\bppi\b|non.?farm payroll|\bnfp\b|employment situation|fomc|interest rate decision|fed funds rate|federal funds rate|policy rate decision|gross domestic product|\bgdp\b|personal consumption expenditures|\bpce\b|core inflation|unemployment rate/.test(name);
 }
+function ritelRenderNfpDecision(){
+ const host=document.getElementById('ritelNfpDecisionBody'),badge=document.getElementById('ritelNfpDecisionStatus');
+ if(!host)return;
+ const events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
+ const nfp=events.filter(e=>/non.?farm|nonfarm payroll|\\bnfp\\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
+ if(!nfp){
+  if(badge)badge.textContent='NFP BELUM DITEMUKAN';
+  host.innerHTML='<p class="text-xs text-amber-200">Event NFP belum diterima dari layanan kalender. Tidak ada arah atau level entry yang dibuat dari data yang tidak tersedia.</p>';
+  return;
+ }
+ const now=Date.now(),released=nfp._stamp<=now,actual=nfp.actual??nfp.actualValue??nfp.actual_value,forecast=nfp.forecast??nfp.consensus??nfp.forecastValue??nfp.forecast_value,previous=nfp.previous??nfp.previousValue??nfp.previous_value;
+ const hasValue=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&!/^(n\/a|na|—|-|pending)$/i.test(String(v).trim());
+ const number=v=>{if(!hasValue(v))return NaN;const s=String(v).replace(/,/g,'').trim(),m=s.match(/[-+]?\\d*\\.?\\d+/);if(!m)return NaN;let x=Number(m[0]);if(/\\bk\\b/i.test(s))x*=1000;if(/\\bm\\b/i.test(s))x*=1000000;return x;};
+ const date=new Date(nfp._stamp),dateLabel=date.toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'short'});
+ const remain=Math.max(0,nfp._stamp-now),countdown=[Math.floor(remain/3600000),Math.floor(remain%3600000/60000),Math.floor(remain%60000/1000)].map((x,i)=>String(x).padStart(i?2:1,'0')).join(':');
+ const ai=nfp.ai||nfp.ai_snapshot||{},fb=ai.fundamentalBias||{};
+ let decision='WAIT',tone='text-amber-200',reason='Data belum cukup untuk membuat keputusan fundamental yang tervalidasi.';
+ if(released){
+  const derived=ritelDerivedNewsDecision(nfp);
+  if(derived.gold&&derived.gold!=='PENDING'){decision='GOLD '+derived.gold;tone=derived.gold==='BULLISH'?'text-emerald-200':'text-rose-200';reason=derived.reason;}
+  else reason=derived.reason||'Actual atau Forecast belum lengkap. Keputusan tetap WAIT.';
+ }else if(['BULLISH','BEARISH','NEUTRAL'].includes(String(fb.gold||'').toUpperCase())){
+  const gold=String(fb.gold).toUpperCase();decision='GOLD '+gold;tone=gold==='BULLISH'?'text-emerald-200':gold==='BEARISH'?'text-rose-200':'text-amber-200';reason=fb.reason||ai.reason||'Bias pra-rilis dari analisis AI; tunggu konfirmasi data dan harga.';
+ }else if(Number.isFinite(number(forecast))&&Number.isFinite(number(previous))){
+  const f=number(forecast),p=number(previous);
+  if(f<p){decision='BIAS AWAL · GOLD CENDERUNG DIDUKUNG';tone='text-emerald-200';reason='Konsensus NFP lebih rendah daripada Previous, sehingga ekspektasi pertumbuhan tenaga kerja melambat dan dapat menekan USD. Ini hanya kecenderungan pra-rilis; upah rata-rata dan tingkat pengangguran dapat mengubah reaksi.';}
+  else if(f>p){decision='BIAS AWAL · USD CENDERUNG DIDUKUNG';tone='text-rose-200';reason='Konsensus NFP lebih tinggi daripada Previous, sehingga ekspektasi tenaga kerja lebih kuat dan dapat mendukung USD. Ini hanya kecenderungan pra-rilis; upah rata-rata dan tingkat pengangguran dapat mengubah reaksi.';}
+  else{decision='BIAS AWAL · NETRAL';reason='Forecast sama dengan Previous; belum ada perbedaan ekspektasi yang jelas dari dua angka ini.';}
+ }
+ const source=ritelEscape(nfp.source||nfp.eventSource||'Provider kalender');
+ const values='<div class="grid grid-cols-3 gap-2 mt-3"><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">FORECAST</span><b class="block text-sm mt-1">'+(hasValue(forecast)?ritelEscape(forecast):'Belum ada')+'</b></div><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">PREVIOUS</span><b class="block text-sm mt-1">'+(hasValue(previous)?ritelEscape(previous):'Belum ada')+'</b></div><div class="rounded-lg bg-slate-900/90 p-3"><span class="muted text-[10px]">ACTUAL</span><b class="block text-sm mt-1">'+(hasValue(actual)?ritelEscape(actual):'Belum rilis')+'</b></div></div>';
+ const technical='<div class="rounded-lg border border-slate-700 bg-slate-950/70 p-3 mt-3"><b class="text-xs">VALIDASI ENTRY XAUUSD</b><p class="muted text-[10px] mt-1">Tidak ada entry, SL, atau TP otomatis dari panel makro ini. Tunggu feed harga terbaru, struktur M5/M15, spread broker, dan candle konfirmasi. Level screenshot lama tidak dipakai.</p></div>';
+ if(badge)badge.textContent=released?'DATA RILIS · VERIFIKASI':'PRA-RILIS · '+(nfp._stamp-Date.now()>0?'COUNTDOWN':'');
+ host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><div><span class="muted text-[10px]">JADWAL NFP · WIB</span><b class="block text-sm text-cyan-200">'+ritelEscape(dateLabel)+'</b></div><div class="text-right"><span class="muted text-[10px]">'+(released?'WAKTU SEJAK RILIS':'HITUNG MUNDUR')+'</span><b class="block text-sm tabular-nums">'+(released?'Menunggu validasi actual':countdown)+'</b></div></div><div class="rounded-lg border border-slate-700 bg-slate-950/70 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN FUNDAMENTAL</span><b class="block text-sm mt-1 '+tone+'">'+ritelEscape(decision)+'</b><p class="muted text-[11px] mt-2">'+ritelEscape(reason)+'</p></div>'+values+'<p class="muted text-[9px] mt-2">Sumber kalender: '+source+'. '+(nfp.dataUpdatedAt||nfp.updatedAt||nfp.updated_at?'Timestamp data: '+ritelEscape(nfp.dataUpdatedAt||nfp.updatedAt||nfp.updated_at):'Timestamp pembaruan forecast tidak diberikan provider; validitas konsensus perlu diperiksa.')+'</p>'+technical;
+}
 function renderEconomicCalendar(){
+ ritelRenderNfpDecision();
  const host=document.getElementById('economicCalendar');if(!host)return;
  const now=Date.now(),rows=ritelCalendarEvents.filter(e=>{
   const t=Date.parse(e.time||'');if(!Number.isFinite(t)||t<=now||!ritelIsPriorityHighImpact(e))return false;
@@ -1749,6 +1781,14 @@ function renderEconomicCalendar(){
 }
 async function loadEconomicCalendar(force=false){
  const host=document.getElementById('economicCalendar');if(!host||ritelCalendarLoading)return;
+ if(!window.ritelNfpAutoRefresh){
+  window.ritelNfpAutoRefresh=setInterval(()=>{
+   const panel=document.getElementById('tab-news');
+   const nfp=(Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[]).find(e=>/non.?farm|nonfarm payroll|\\bnfp\\b/i.test(String(e.name||e.title||'')));
+   const stamp=Date.parse(nfp?.time||nfp?.event_time||'');
+   if(panel?.classList.contains('active')&&!document.hidden&&Number.isFinite(stamp)&&Math.abs(stamp-Date.now())<=4*60*60*1000&&Date.now()-ritelCalendarLastLoad>=5*60*1000)loadEconomicCalendar(true);
+  },30000);
+ }
  if(!force&&ritelCalendarEvents.length&&Date.now()-ritelCalendarLastLoad<60000){renderEconomicCalendar();return;}
  if(!supabaseClient){host.textContent='Koneksi layanan belum siap. Muat ulang halaman.';return;}
  ritelCalendarLoading=true;host.innerHTML='<p class="muted text-xs">Mengambil jadwal ekonomi dari server...</p>';
