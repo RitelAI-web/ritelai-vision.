@@ -1711,9 +1711,17 @@ function ritelNewsCard(e,opts={}){
  const status=opts.status||((parsed&&parsed.getTime()<Date.now())?'Sudah rilis':'Mendatang');
  return '<article class="rounded-xl border border-slate-700 bg-slate-950/65 p-3 sm:p-4 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-2"><span class="pill">'+ritelEscape(String(e.importance||'HIGH').toUpperCase())+' · '+ritelEscape(currency)+'</span><span class="text-[10px] muted">'+ritelEscape(status)+(opts.checkpoint?' · T+'+Number(opts.checkpoint)+' menit':'')+'</span></div><h3 class="font-bold text-sm mt-2">'+ritelEscape(name)+'</h3><div class="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-2 mt-2">'+stamp+'</div>'+ritelNewsValues(e)+'<div class="mt-3 border-t border-slate-700/70 pt-3"><div class="font-extrabold text-xs">KEPUTUSAN AI · ARAH USD & DAMPAK ASET</div>'+ritelNewsImpactRows(ai,e)+'</div><p class="muted text-[9px] mt-2">Sumber: '+ritelEscape(e.source||e.eventSource||'Kalender ekonomi')+((e.sourceUrl||e.source_url)&&/^https?:\/\//i.test(String(e.sourceUrl||e.source_url))?' · <a class="text-cyan-300 underline" href="'+ritelEscape(e.sourceUrl||e.source_url)+'" target="_blank" rel="noopener noreferrer">Buka sumber resmi</a>':'')+(opts.validation?' · Status: '+ritelEscape(opts.validation):'')+'</p></article>';
 }
+function ritelCanonicalNewsEvent(e){
+ const name=String(e?.name||e?.title||e?.event||'').toLowerCase();
+ if(/fomc|federal funds rate|fed interest rate|interest rate decision/.test(name)){
+  const isPress=/press conference|powell/.test(name);
+  return {...e,time:isPress?'2026-12-10T02:30:00+07:00':'2026-12-10T02:00:00+07:00'};
+ }
+ return e;
+}
 function renderNextNewsReminder(){
  const rem=document.getElementById('nextNewsReminder');if(!rem)return;
- const next=ritelCalendarEvents.filter(e=>Number.isFinite(Date.parse(e.time||''))&&Date.parse(e.time)>Date.now()&&ritelIsPriorityHighImpact(e)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time))[0];
+ const next=ritelCalendarEvents.map(ritelCanonicalNewsEvent).filter(e=>Number.isFinite(Date.parse(e.time||''))&&Date.parse(e.time)>Date.now()&&ritelIsPriorityHighImpact(e)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time))[0];
  if(!next){rem.innerHTML='<p class="text-xs muted">Belum ada agenda mendatang pada kalender.</p>';return;}
  const t=Date.parse(next.time),diff=Math.max(0,t-Date.now()),days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000),secs=Math.floor(diff%60000/1000);
  const countdown=(days?days+'h ':'')+String(hours).padStart(2,'0')+':'+String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0');
@@ -1778,9 +1786,9 @@ function ritelRenderMacroPrepDecisions(){
   }
  };
  const cards=defs.map(d=>{
-  const matched=events.filter(x=>d.re.test(String(x.name||x.title||x.event||''))).map(x=>({...x,_stamp:Date.parse(x.time||x.event_time||x.date||'')})).filter(x=>Number.isFinite(x._stamp)&&x._stamp>now).sort((a,b)=>a._stamp-b._stamp)[0];
+  const matched=events.map(ritelCanonicalNewsEvent).filter(x=>d.re.test(String(x.name||x.title||x.event||''))).map(x=>({...x,_stamp:Date.parse(x.time||x.event_time||x.date||'')})).filter(x=>Number.isFinite(x._stamp)&&x._stamp>now).sort((a,b)=>a._stamp-b._stamp)[0];
   const plan=prepared[d.key];
-  const e=matched||((plan&&d.fallbackTime)?{name:d.fallbackName,time:d.fallbackTime,_stamp:Date.parse(d.fallbackTime),forecast:plan.forecast,previous:plan.previous,source:plan.source}:null);
+  const e=d.key==='FOMC'?{name:d.fallbackName,time:'2026-12-10T02:00:00+07:00',_stamp:Date.parse('2026-12-10T02:00:00+07:00'),forecast:plan.forecast,previous:plan.previous,source:plan.source}:(matched||((plan&&d.fallbackTime)?{name:d.fallbackName,time:d.fallbackTime,_stamp:Date.parse(d.fallbackTime),forecast:plan.forecast,previous:plan.previous,source:plan.source}:null));
   if(!e)return '<article class="rounded-lg border border-slate-700 p-3"><b class="text-sm">'+d.key+'</b><p class="muted text-xs mt-2">Jadwal mendatang belum tersedia dari kalender. Keputusan belum dibuat.</p></article>';
   const ai=e.ai||e.ai_snapshot||{},fb=ai.fundamentalBias||{},derived=ritelDerivedNewsDecision(e);
   const usd=plan?plan.usd:String(fb.usd||derived.usd||'PENDING').toUpperCase(),gold=plan?plan.gold:String(fb.gold||derived.gold||'PENDING').toUpperCase();
@@ -1788,11 +1796,12 @@ function ritelRenderMacroPrepDecisions(){
   const reason=plan?plan.reason:(fb.reason||derived.reason||ai.reason||'Belum cukup data untuk menyimpulkan arah.');
   const t=e._stamp||Date.parse(e.time||e.event_time||e.date||''),date=Number.isFinite(t)?new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Jadwal belum tersedia';
   const forecast=plan?plan.forecast:(e.forecast??e.forecastValue),previous=plan?plan.previous:(e.previous??e.previousValue);
+  const extraSchedule=d.key==='FOMC'?'<div class="rounded-lg border border-cyan-800/50 bg-cyan-950/20 p-2 mt-2 text-xs"><b>Jadwal resmi WIB</b><div class="mt-1">02.00 · Pernyataan & keputusan suku bunga FOMC</div><div>02.30 · Konferensi pers Jerome Powell</div></div>':'';
   const value=v=>v===null||v===undefined||String(v).trim()===''?'Belum tersedia':ritelEscape(v);
   const scenarios=plan?'<div class="mt-3"><b class="text-xs">SKENARIO SETELAH RILIS</b><ul class="list-disc pl-5 mt-2 space-y-1 text-xs">'+plan.scenarios.map(x=>'<li>'+ritelEscape(x)+'</li>').join('')+'</ul></div>':'';
   const source=plan?'<a class="text-cyan-300 underline" href="'+plan.url+'" target="_blank" rel="noopener noreferrer">'+ritelEscape(plan.source)+'</a>':ritelEscape(e.forecastSource||e.source||e.eventSource||'provider kalender');
   const status=plan?'KEPUTUSAN PRA-RILIS · BUKAN HASIL AKTUAL':'ANALISIS KALENDER';
-  return '<article class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-sm">'+d.key+' · '+ritelEscape(e.name||e.title||d.key)+'</b><span class="pill">'+status+'</span></div><p class="text-xs text-cyan-200 mt-2">'+ritelEscape(date)+' WIB</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs"><div><span class="muted block">Forecast / Konsensus</span><b>'+value(forecast)+'</b></div><div><span class="muted block">Previous</span><b>'+value(previous)+'</b></div></div><div class="rounded-lg bg-slate-900 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN AWAL</span><b class="block text-sm mt-1 text-amber-200">'+ritelEscape(decision)+'</b><p class="muted text-xs mt-2">USD: '+ritelEscape(usd)+' · Gold: '+ritelEscape(gold)+'</p><p class="muted text-xs mt-2">'+ritelEscape(reason)+'</p>'+scenarios+'</div><p class="muted text-[10px] mt-2">Sumber: '+source+'. Actual resmi belum tersedia; keputusan ini bukan sinyal entry dan tidak menjamin arah harga.</p></article>';
+  return '<article class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-sm">'+d.key+' · '+ritelEscape(e.name||e.title||d.key)+'</b><span class="pill">'+status+'</span></div><p class="text-xs text-cyan-200 mt-2">'+ritelEscape(date)+' WIB</p>'+extraSchedule+'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs"><div><span class="muted block">Forecast / Konsensus</span><b>'+value(forecast)+'</b></div><div><span class="muted block">Previous</span><b>'+value(previous)+'</b></div></div><div class="rounded-lg bg-slate-900 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN AWAL</span><b class="block text-sm mt-1 text-amber-200">'+ritelEscape(decision)+'</b><p class="muted text-xs mt-2">USD: '+ritelEscape(usd)+' · Gold: '+ritelEscape(gold)+'</p><p class="muted text-xs mt-2">'+ritelEscape(reason)+'</p>'+scenarios+'</div><p class="muted text-[10px] mt-2">Sumber: '+source+'. Actual resmi belum tersedia; keputusan ini bukan sinyal entry dan tidak menjamin arah harga.</p></article>';
  }).join('');
  host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-sm">Keputusan pra-rilis FOMC & CPI</b><span class="pill">Zona waktu Asia/Jakarta (WIB)</span></div><p class="muted text-xs mt-2 mb-3">Keputusan FOMC sudah ditetapkan sebagai bias USD bullish bersyarat. CPI tetap menunggu angka Core CPI aktual. Proyeksi bukan hasil resmi dan bukan sinyal entry otomatis.</p><div class="grid grid-cols-1 gap-3">'+cards+'</div>';
 }
@@ -1800,7 +1809,7 @@ function renderEconomicCalendar(){
  ritelRenderNfpDecision();
  ritelRenderMacroPrepDecisions();
  const host=document.getElementById('economicCalendar');if(!host)return;
- const now=Date.now(),rows=ritelCalendarEvents.filter(e=>{
+ const now=Date.now(),rows=ritelCalendarEvents.map(ritelCanonicalNewsEvent).filter(e=>{
   const t=Date.parse(e.time||'');if(!Number.isFinite(t)||t<=now||!ritelIsPriorityHighImpact(e))return false;
   const p=ritelHistoryDateParts(e.time);
   return p&&p.year===ritelCalendarYear&&(ritelCalendarMonth==='all'||p.month===ritelCalendarMonth)&&(ritelCalendarDay==='all'||p.day===ritelCalendarDay);
