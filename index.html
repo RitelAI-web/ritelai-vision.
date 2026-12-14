@@ -1758,7 +1758,7 @@ function ritelRenderMacroPrepDecisions(){
  const defs=[
   {key:'FOMC',re:/fomc|federal funds rate|fed interest rate|interest rate decision/i,fallbackTime:'2026-12-10T02:00:00+07:00',fallbackName:'Federal Reserve · Keputusan suku bunga'},
   {key:'CPI',re:/consumer price index|\\bcpi\\b|inflation rate/i,fallbackTime:'2026-12-10T20:30:00+07:00',fallbackName:'US CPI · November 2026'},
-  {key:'PPI',re:/producer price index|\\bppi\\b|producer prices/i}
+  {key:'PPI',re:/producer price index|\\bppi\\b|producer prices/i,fallbackTime:'2026-12-15T20:30:00+07:00',fallbackName:'US PPI · November 2026'}
  ];
  const now=Date.now(),events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
  const prepared={
@@ -1783,6 +1783,17 @@ function ritelRenderMacroPrepDecisions(){
    scenarios:['LEBIH DINGIN dari konsensus: Core ≤0,1% MoM dan/atau YoY di bawah 2,9%, tanpa komponen jasa/shelter yang panas — mendukung USD melemah dan BUY XAUUSD setelah DXY/yield turun serta candle mengonfirmasi.','SESUAI KONSENSUS: Core 0,2% MoM dan sekitar 2,9% YoY — bias Warsh masih jadi konteks, tetapi jangan kejar spike; tunggu reaksi DXY, yield, dan struktur M5/M15.','LEBIH PANAS: Core ≥0,3% MoM atau YoY di atas 2,9%, terutama jika shelter/jasa kuat — membatalkan bias BUY; USD bisa menguat dan XAUUSD tertekan. WAIT sampai arah pascarilis jelas.'],
    source:'Reuters · 10 Desember 2026; Federal Reserve · konferensi pers 9 Desember 2026; Standard Chartered · 10 Desember 2026',
    url:'https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261209.pdf'
+  },
+  PPI:{
+   forecast:'Headline −0,2% MoM / 5,8% YoY · Core (ex-food & energy) +0,2% MoM / 5,0% YoY',
+   previous:'Headline +0,3% MoM / 6,5% YoY · Core +0,3% MoM / 5,0% YoY (Oktober 2026)',
+   decision:'BIAS BUY XAUUSD BERSYARAT · USD BEARISH BERSYARAT',
+   usd:'BEARISH BERSYARAT',
+   gold:'BULLISH BERSYARAT',
+   reason:'Konsensus U.S. Bank memperkirakan headline PPI bulanan turun ke −0,2% dari +0,3%, sementara Core PPI melambat ke +0,2% dari +0,3%. Ini memberi bias awal disinflasi dan berpotensi menekan USD bila benar-benar tercermin pada data aktual. Namun PPI YoY masih tinggi (headline diperkirakan 5,8%; core 5,0%), sehingga jangan menyimpulkan inflasi sudah jinak. Periksa rincian barang/jasa, revisi data sebelumnya, DXY, yield Treasury, dan reaksi candle XAUUSD.',
+   scenarios:['LEBIH DINGIN: Headline ≤−0,3% dan Core ≤0,1% MoM, disertai DXY/yield melemah — mendukung BUY XAUUSD setelah konfirmasi struktur harga.','SESUAI KONSENSUS: Headline −0,2% dan Core +0,2% MoM — bias awal emas tetap positif tipis, tetapi tunggu respons DXY/yield dan candle M5/M15; jangan kejar spike.','LEBIH PANAS: Headline ≥0,1% atau Core ≥0,3% MoM, terutama jika komponen jasa kuat atau data sebelumnya direvisi naik — bias BUY batal; USD berpotensi menguat dan XAUUSD tertekan. WAIT sampai arah terkonfirmasi.'],
+   source:'U.S. Bank Economic Research · Economic Calendar, 11 Desember 2026 (konsensus); BLS · jadwal resmi rilis',
+   url:'https://www.usbank.com/content/dam/usbank/en/documents/pdfs/corporate-and-commercial-banking/econ-weekly-pdf-12-11-26.pdf#page=7'
   }
  };
  const cards=defs.map(d=>{
@@ -1803,7 +1814,7 @@ function ritelRenderMacroPrepDecisions(){
   const status=plan?'KEPUTUSAN PRA-RILIS · BUKAN HASIL AKTUAL':'ANALISIS KALENDER';
   return '<article class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-sm">'+d.key+' · '+ritelEscape(e.name||e.title||d.key)+'</b><span class="pill">'+status+'</span></div><p class="text-xs text-cyan-200 mt-2">'+ritelEscape(date)+' WIB</p>'+extraSchedule+'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs"><div><span class="muted block">Forecast / Konsensus</span><b>'+value(forecast)+'</b></div><div><span class="muted block">Previous</span><b>'+value(previous)+'</b></div></div><div class="rounded-lg bg-slate-900 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN AWAL</span><b class="block text-sm mt-1 text-amber-200">'+ritelEscape(decision)+'</b><p class="muted text-xs mt-2">USD: '+ritelEscape(usd)+' · Gold: '+ritelEscape(gold)+'</p><p class="muted text-xs mt-2">'+ritelEscape(reason)+'</p>'+scenarios+'</div><p class="muted text-[10px] mt-2">Sumber: '+source+'. Actual resmi belum tersedia; keputusan ini bukan sinyal entry dan tidak menjamin arah harga.</p></article>';
  }).join('');
- host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-sm">Keputusan pra-rilis FOMC & CPI</b><span class="pill">Zona waktu Asia/Jakarta (WIB)</span></div><p class="muted text-xs mt-2 mb-3">Keputusan FOMC sudah ditetapkan sebagai bias USD bullish bersyarat. CPI tetap menunggu angka Core CPI aktual. Proyeksi bukan hasil resmi dan bukan sinyal entry otomatis.</p><div class="grid grid-cols-1 gap-3">'+cards+'</div>';
+ host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-sm">Keputusan pra-rilis FOMC · CPI · PPI</b><span class="pill">Zona waktu Asia/Jakarta (WIB)</span></div><p class="muted text-xs mt-2 mb-3">PPI November 2026 dijadwalkan Selasa, 15 Desember pukul 20.30 WIB. Bias awal BUY XAUUSD bersyarat berdasarkan konsensus headline −0,2% dan Core +0,2% MoM; tunggu angka aktual, DXY, yield, dan konfirmasi harga. Proyeksi bukan hasil resmi atau sinyal entry otomatis.</p><div class="grid grid-cols-1 gap-3">'+cards+'</div>';
 }
 function renderEconomicCalendar(){
  ritelRenderNfpDecision();
