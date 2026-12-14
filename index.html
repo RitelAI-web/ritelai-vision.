@@ -3540,9 +3540,7 @@ document.addEventListener('DOMContentLoaded',()=>{syncSMCSymbol();startSMCAutoRe
  const n=id=>Math.max(0,Number($(id).value)||0);
  const fmt=v=>new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(v);
  const currency=()=> $('simCurrency').value;
- const money=(usd)=>{const c=currency(),v=c==='IDR'?usd*n('simRate'):c==='USC'?usd*100:usd;return c==='IDR'?'Rp '+fmt(v):c==='USC'?fmt(v)+' USC':'
-</html>
-+fmt(v);};
+ const money=(usd)=>{const c=currency(),v=c==='IDR'?usd*n('simRate'):c==='USC'?usd*100:usd;return c==='IDR'?'Rp '+fmt(v):c==='USC'?fmt(v)+' USC':String.fromCharCode(36)+fmt(v);};
  function setProfiles(reset){const broker=$('simBroker').value,select=$('simAccount'),old=reset?'':select.value;select.innerHTML=Object.keys(profiles[broker]).map(x=>'<option>'+x+'</option>').join('');if(old&&profiles[broker][old])select.value=old;applyProfile();}
  function applyProfile(){const p=profiles[$('simBroker').value][$('simAccount').value];if(!p)return;$('simContract').value=p.contract;$('simLeverage').value=p.leverage;$('simSpread').value=p.spread;$('simCommission').value=p.commission;$('simMarginCall').value=p.mc;$('simStopOut').value=p.so;$('simProfileNote').textContent=p.note+' Semua parameter bisa diedit manual.';recalc();}
  function recalc(){
@@ -3554,9 +3552,7 @@ document.addEventListener('DOMContentLoaded',()=>{syncSMCSymbol();startSMCAutoRe
   $('simTotalLots').textContent=fmt(lots);$('simLayerCount').textContent=layers;
   $('simFloating').textContent=money(floating);$('simFloating').className='block text-2xl mt-1 '+(floating>=0?'text-emerald-300':'text-rose-300');
   $('simGross').textContent='Gross: '+money(gross)+' · Biaya: '+money(costs);
-  $('simFinalEquity').textContent=money(finalUsd);$('simBalance').textContent='Saldo awal: '+(c==='IDR'?'Rp '+fmt(eq):c==='USC'?fmt(eq)+' USC':'
-</html>
-+fmt(eq));
+  $('simFinalEquity').textContent=money(finalUsd);$('simBalance').textContent='Saldo awal: '+(c==='IDR'?'Rp '+fmt(eq):c==='USC'?fmt(eq)+' USC':String.fromCharCode(36)+fmt(eq));
   $('simUsedMargin').textContent=money(margin);$('simMarginLevel').textContent=Number.isFinite(level)?fmt(level)+'%':'Tidak terbatas';
   $('simMCValue').textContent=money(margin*mc/100)+' · '+fmt(mc)+'%';$('simSOValue').textContent=money(margin*so/100)+' · '+fmt(so)+'%';
   let label='POSISI MASIH DI ATAS AMBANG STOP OUT',tone='text-emerald-200',cls='border-emerald-800/50 bg-emerald-950/20';
