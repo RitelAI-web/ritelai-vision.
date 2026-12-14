@@ -773,6 +773,7 @@ table{border-color:var(--rv-border)}
  <div id="mainNavMenu" class="nav-menu glass rounded-2xl p-3 mb-5 hidden">
   <div class="nav-group-label">TRADING & MARKET</div>
   <button class="navbtn active" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-chart-line"></i><span>Analisis AI</span></button>
+  <button class="navbtn" data-tab="simulator" onclick="showTab('simulator',this)"><i class="fa-solid fa-calculator"></i><span>Simulator Broker</span></button>
   <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Market Live</span></button>
   
   <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender</span></button>
@@ -783,6 +784,43 @@ table{border-color:var(--rv-border)}
   <div class="nav-group-label">KONEKSI</div>
   <button class="navbtn" data-tab="mt5" onclick="showTab('mt5',this)"><i class="fa-solid fa-plug"></i><span>MT5 Demo</span></button>
  </div>
+
+ <section id="tab-simulator" class="panel">
+  <div class="glass rounded-2xl p-4 md:p-5 mb-4">
+   <div class="flex flex-wrap justify-between items-center gap-2"><div><span class="text-[10px] tracking-widest text-cyan-300 font-bold">TRADING RISK LAB</span><h2 class="font-extrabold text-xl mt-1">Simulator Broker · XAUUSD</h2><p class="muted text-xs mt-1">Simulasi floating, spread, slippage, margin, dan Stop Out untuk HFM, Exness, dan Versus Trade.</p></div><span class="pill">SIMULASI · BUKAN EKSEKUSI</span></div>
+   <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+    <label class="text-xs muted">Broker<select id="simBroker" class="field mt-1"><option>HFM</option><option>Exness</option><option>Versus Trade</option></select></label>
+    <label class="text-xs muted">Jenis akun<select id="simAccount" class="field mt-1"></select></label>
+    <label class="text-xs muted">Mata uang akun<select id="simCurrency" class="field mt-1"><option value="USD">USD</option><option value="IDR">IDR</option><option value="USC">USC / Cent</option></select></label>
+   </div>
+   <div class="rounded-xl border border-cyan-800/40 bg-cyan-950/15 p-3 mt-3"><b class="text-xs text-cyan-200">Profil spesifikasi broker</b><p id="simProfileNote" class="muted text-[10px] mt-1">Preset awal hanya referensi. Cocokkan spesifikasi akun Anda.</p></div>
+   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+    <label class="text-xs muted">Equity awal<input id="simEquity" class="field mt-1" type="number" min="0" value="220"></label>
+    <label class="text-xs muted">Harga Gold (USD/oz)<input id="simGoldPrice" class="field mt-1" type="number" min="1" step="0.01" value="4300"></label>
+    <label class="text-xs muted">Lot per layer<input id="simLot" class="field mt-1" type="number" min="0.001" step="0.001" value="0.01"></label>
+    <label class="text-xs muted">Jumlah layer<input id="simLayers" class="field mt-1" type="number" min="1" max="100" value="10"></label>
+    <label class="text-xs muted">Contract size (oz / lot)<input id="simContract" class="field mt-1" type="number" min="0.01" step="any" value="100"></label>
+    <label class="text-xs muted">Leverage (mis. 1000 = 1:1000)<input id="simLeverage" class="field mt-1" type="number" min="1" value="1000"></label>
+    <label class="text-xs muted">Spread (point)<input id="simSpread" class="field mt-1" type="number" min="0" value="36"></label>
+    <label class="text-xs muted">Slippage (point)<input id="simSlippage" class="field mt-1" type="number" min="0" value="0"></label>
+    <label class="text-xs muted">Ukuran 1 pip (pergerakan harga)<input id="simPointSize" class="field mt-1" type="number" min="0.00001" step="any" value="0.01"></label>
+    <label class="text-xs muted">Pergerakan Gold (pip)<input id="simMove" class="field mt-1" type="number" min="0" value="500"></label>
+    <label class="text-xs muted">Komisi round-turn (USD / lot)<input id="simCommission" class="field mt-1" type="number" min="0" value="0"></label>
+    <label class="text-xs muted">Kurs USD/IDR<input id="simRate" class="field mt-1" type="number" min="1" value="16700"></label>
+    <label class="text-xs muted">Margin Call (%)<input id="simMarginCall" class="field mt-1" type="number" min="0" value="100"></label>
+    <label class="text-xs muted">Stop Out (%)<input id="simStopOut" class="field mt-1" type="number" min="0" value="50"></label>
+   </div>
+   <label class="text-xs muted block mt-3">Arah pergerakan<select id="simDirection" class="field mt-1"><option value="profit">Searah posisi · Profit</option><option value="loss">Melawan posisi · Loss</option></select></label>
+   <div class="grid grid-cols-2 gap-2 mt-4"><div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><span class="muted text-[10px]">TOTAL LOT</span><b id="simTotalLots" class="block text-xl mt-1">0.10</b></div><div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><span class="muted text-[10px]">TOTAL LAYER</span><b id="simLayerCount" class="block text-xl mt-1">10</b></div></div>
+   <div class="rounded-2xl border border-slate-700 bg-slate-950/70 p-4 mt-4"><div class="text-[10px] tracking-widest muted font-bold">HASIL SIMULASI</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+    <div><span class="muted text-xs">Floating P/L setelah biaya</span><b id="simFloating" class="block text-2xl mt-1 text-emerald-300">—</b><span id="simGross" class="muted text-[10px]">Gross: —</span></div>
+    <div><span class="muted text-xs">Equity akhir</span><b id="simFinalEquity" class="block text-2xl mt-1">—</b><span id="simBalance" class="muted text-[10px]">Saldo awal: —</span></div>
+    <div><span class="muted text-xs">Estimasi used margin</span><b id="simUsedMargin" class="block text-lg mt-1">—</b></div><div><span class="muted text-xs">Margin level</span><b id="simMarginLevel" class="block text-lg mt-1">—</b></div>
+   </div><div class="border-t border-slate-800 mt-4 pt-3 grid grid-cols-2 gap-3"><div><span class="muted text-[10px]">AMBANG MARGIN CALL</span><b id="simMCValue" class="block text-sm mt-1">—</b></div><div><span class="muted text-[10px]">AMBANG STOP OUT</span><b id="simSOValue" class="block text-sm mt-1">—</b></div></div><div id="simStatus" class="rounded-xl border border-emerald-800/50 bg-emerald-950/20 p-3 mt-3 text-sm font-extrabold text-emerald-200">MENUNGGU PARAMETER</div><p id="simExplanation" class="muted text-[10px] leading-5 mt-2">Perhitungan ilustratif.</p></div>
+   <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="btn primary" id="simReset">Reset parameter</button><button type="button" class="btn border border-slate-700" id="simCopy">Salin hasil simulasi</button></div>
+   <p class="muted text-[10px] mt-3">Preset akun adalah titik awal yang dapat diedit, bukan jaminan spesifikasi universal. Contract size, leverage, spread, komisi, Margin Call dan Stop Out dapat berbeda menurut entitas, wilayah, simbol, dan status akun. Periksa spesifikasi broker sebelum digunakan.</p>
+  </div>
+ </section>
  <section id="tab-zero-floating" class="panel">
  <div class="mb-3"><div class="text-[10px] tracking-widest text-emerald-300 font-bold">OWNER EXCLUSIVE</div><h2 class="text-xl font-extrabold mt-1">ZERO FLOATING</h2><p class="muted text-xs mt-1">Skema pra-market: referensi D1 · bias H4/H1 · validasi M15 · trigger entry M5/M1</p></div>
  <div id="ownerZeroFloatingPanel" class="glass rounded-2xl p-4 mb-4 border border-emerald-700/40">
@@ -3489,5 +3527,52 @@ document.addEventListener('DOMContentLoaded',()=>{syncSMCSymbol();startSMCAutoRe
 })();
 </script>
 
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const profiles={
+  'HFM':{'Premium':{contract:100,leverage:2000,spread:30,commission:0,mc:50,so:20,note:'HFM Premium · referensi awal, verifikasi entitas dan spesifikasi simbol.'},'Zero':{contract:100,leverage:2000,spread:0,commission:6,mc:50,so:20,note:'HFM Zero · spread rendah dapat disertai komisi; verifikasi tarif aktual.'},'Pro':{contract:100,leverage:2000,spread:15,commission:0,mc:50,so:20,note:'HFM Pro · sesuaikan spread/leverage dengan ketentuan akun.'},'Cent':{contract:1,leverage:2000,spread:30,commission:0,mc:50,so:20,note:'HFM Cent · contract size contoh simulasi; periksa spesifikasi Cent.'}},
+  'Exness':{'Standard':{contract:100,leverage:2000,spread:30,commission:0,mc:60,so:0,note:'Exness Standard · ketentuan margin mengikuti instrumen dan entitas.'},'Standard Cent':{contract:1,leverage:2000,spread:30,commission:0,mc:60,so:0,note:'Exness Standard Cent · saldo cent; 100 USC = 1 USD. Periksa spesifikasi simbol cent.'},'Pro':{contract:100,leverage:2000,spread:10,commission:0,mc:30,so:0,note:'Exness Pro · spread floating; sesuaikan ketentuan akun.'},'Raw Spread':{contract:100,leverage:2000,spread:0,commission:7,mc:30,so:0,note:'Exness Raw Spread · komisi contoh dan dapat diedit.'},'Zero':{contract:100,leverage:2000,spread:0,commission:7,mc:30,so:0,note:'Exness Zero · komisi berbeda menurut instrumen dan volume.'}},
+  'Versus Trade':{'Standard':{contract:100,leverage:500,spread:25,commission:0,mc:100,so:50,note:'Versus Trade Standard · referensi awal, verifikasi ketentuan akun.'},'Cent':{contract:1,leverage:500,spread:25,commission:0,mc:100,so:50,note:'Versus Trade Cent · contract size contoh, bukan konfirmasi spesifikasi resmi.'},'Pro':{contract:100,leverage:500,spread:10,commission:0,mc:100,so:50,note:'Versus Trade Pro · sesuaikan parameter akun.'},'Raw Spread':{contract:100,leverage:500,spread:0,commission:7,mc:100,so:50,note:'Versus Trade Raw Spread · komisi contoh, dapat diedit.'}}
+ };
+ const fields=['simEquity','simGoldPrice','simLot','simLayers','simContract','simLeverage','simSpread','simSlippage','simPointSize','simMove','simCommission','simRate','simMarginCall','simStopOut'];
+ const n=id=>Math.max(0,Number($(id).value)||0);
+ const fmt=v=>new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(v);
+ const currency=()=> $('simCurrency').value;
+ const money=(usd)=>{const c=currency(),v=c==='IDR'?usd*n('simRate'):c==='USC'?usd*100:usd;return c==='IDR'?'Rp '+fmt(v):c==='USC'?fmt(v)+' USC':'
+</html>
++fmt(v);};
+ function setProfiles(reset){const broker=$('simBroker').value,select=$('simAccount'),old=reset?'':select.value;select.innerHTML=Object.keys(profiles[broker]).map(x=>'<option>'+x+'</option>').join('');if(old&&profiles[broker][old])select.value=old;applyProfile();}
+ function applyProfile(){const p=profiles[$('simBroker').value][$('simAccount').value];if(!p)return;$('simContract').value=p.contract;$('simLeverage').value=p.leverage;$('simSpread').value=p.spread;$('simCommission').value=p.commission;$('simMarginCall').value=p.mc;$('simStopOut').value=p.so;$('simProfileNote').textContent=p.note+' Semua parameter bisa diedit manual.';recalc();}
+ function recalc(){
+  const c=currency(),rate=n('simRate')||16700,eq=n('simEquity'),equityUsd=c==='IDR'?eq/rate:c==='USC'?eq/100:eq;
+  const lot=n('simLot'),layers=Math.max(1,n('simLayers')),lots=lot*layers,contract=n('simContract'),lev=Math.max(1,n('simLeverage')),point=n('simPointSize'),move=n('simMove'),price=n('simGoldPrice');
+  const gross=( $('simDirection').value==='profit'?1:-1)*move*point*contract*lots;
+  const costs=(n('simSpread')+n('simSlippage'))*point*contract*lots+n('simCommission')*lots;
+  const floating=gross-costs,finalUsd=equityUsd+floating,margin=price*contract*lots/lev,level=margin>0?finalUsd/margin*100:Infinity,mc=n('simMarginCall'),so=n('simStopOut');
+  $('simTotalLots').textContent=fmt(lots);$('simLayerCount').textContent=layers;
+  $('simFloating').textContent=money(floating);$('simFloating').className='block text-2xl mt-1 '+(floating>=0?'text-emerald-300':'text-rose-300');
+  $('simGross').textContent='Gross: '+money(gross)+' · Biaya: '+money(costs);
+  $('simFinalEquity').textContent=money(finalUsd);$('simBalance').textContent='Saldo awal: '+(c==='IDR'?'Rp '+fmt(eq):c==='USC'?fmt(eq)+' USC':'
+</html>
++fmt(eq));
+  $('simUsedMargin').textContent=money(margin);$('simMarginLevel').textContent=Number.isFinite(level)?fmt(level)+'%':'Tidak terbatas';
+  $('simMCValue').textContent=money(margin*mc/100)+' · '+fmt(mc)+'%';$('simSOValue').textContent=money(margin*so/100)+' · '+fmt(so)+'%';
+  let label='POSISI MASIH DI ATAS AMBANG STOP OUT',tone='text-emerald-200',cls='border-emerald-800/50 bg-emerald-950/20';
+  if(finalUsd<=0||level<=so){label='STOP OUT · AMBANG TERCAPAI';tone='text-rose-200';cls='border-rose-800/50 bg-rose-950/20';}else if(level<=mc){label='MARGIN CALL · PERHATIAN';tone='text-amber-200';cls='border-amber-800/50 bg-amber-950/20';}
+  $('simStatus').textContent=label;$('simStatus').className='rounded-xl border p-3 mt-3 text-sm font-extrabold '+tone+' '+cls;
+  $('simExplanation').textContent='Asumsi: semua layer dibuka pada harga sama. P/L = pip × ukuran pip × contract size × total lot. Margin = harga Gold × contract size × total lot ÷ leverage. Belum termasuk swap, perubahan spread, hedging, atau aturan khusus broker.';
+  window.__ritelSimLast={broker:$('simBroker').value,account:$('simAccount').value,currency:c,equity:eq,lots,move,spread:n('simSpread'),slippage:n('simSlippage'),gross:money(gross),costs:money(costs),floating:money(floating),equityEnd:money(finalUsd),margin:money(margin),marginLevel:fmt(level)+'%',status:label};
+ }
+ function reset(){$('simCurrency').value='USD';$('simEquity').value=220;$('simGoldPrice').value=4300;$('simLot').value=.01;$('simLayers').value=10;$('simSlippage').value=0;$('simPointSize').value=.01;$('simMove').value=500;$('simRate').value=16700;$('simDirection').value='profit';setProfiles(true);}
+ $('simBroker').addEventListener('change',()=>setProfiles(true));$('simAccount').addEventListener('change',applyProfile);
+ fields.concat(['simDirection','simCurrency']).forEach(id=>$(id).addEventListener('input',recalc));
+ $('simCurrency').addEventListener('change',()=>{$('simEquity').value=currency()==='USC'?22000:currency()==='IDR'?3674000:220;recalc();});
+ $('simReset').addEventListener('click',reset);
+ $('simCopy').addEventListener('click',()=>{const d=window.__ritelSimLast||{};const out=Object.entries(d).map(([k,v])=>k+': '+v).join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(out).then(()=>toast('Hasil simulasi disalin.')).catch(()=>toast('Gagal menyalin hasil.'));else toast('Fitur salin tidak didukung browser ini.');});
+ setProfiles(true);
+})();
+</script>
 </body>
 </html>
