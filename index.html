@@ -1587,7 +1587,11 @@ function renderHistoryCheckpoints(){
  const checkpoints=[...latestByEvent.values()].sort((a,b)=>Date.parse(a.event_snapshot?.time||a.event_snapshot?.event_time||0)-Date.parse(b.event_snapshot?.time||b.event_snapshot?.event_time||0));
  const releaseCards=releases.map(r=>{const upcoming=Date.parse(r.date)>Date.now();return ritelNewsCard({name:r.name||r.category||'Rilis ekonomi',time:r.date,actual:r.actual,forecast:r.forecast,previous:r.previous,revisedPrevious:r.revisedPrevious,currency:r.currency||'USD',importance:r.importance||'HIGH',source:r.source||r.eventSource,sourceUrl:r.sourceUrl||r.source_url,source_url:r.source_url},{status:upcoming?'Agenda mendatang':'Ritel News · Arsip',ai:{reason:r.raw_event?.reason||r.reason||''}});});
  const checkpointCards=checkpoints.map(item=>ritelNewsCard(item.event_snapshot||{},{ai:item.ai_snapshot||{},checkpoint:item.checkpoint_minutes,validation:item.validation_status,status:'Evaluasi AI tersimpan'}));
- const cards=[...releaseCards,...checkpointCards];
+ const savedDecisions=[
+  {name:'FOMC · Keputusan suku bunga Desember 2026',time:'2026-12-10T02:00:00+07:00',forecast:'Kenaikan 25 bps diperkirakan luas · target atas 4,25%',previous:'Target atas sebelumnya 4,00%',importance:'HIGH',source:'Arsip keputusan pra-rilis RitelAI',usd:'BULLISH BERSYARAT',gold:'BEARISH BERSYARAT',reason:'Arsip keputusan pra-rilis: skenario dasar kenaikan 25 bps. Penentu arah adalah pernyataan Fed, dot plot, dan konferensi pers Powell. Bias ini bersifat kondisional, bukan hasil aktual atau sinyal entry.'},
+  {name:'US CPI · November 2026',time:'2026-12-10T20:30:00+07:00',forecast:'Headline −0,1% MoM / 3,7% YoY · Core 0,2% MoM / 2,9% YoY',previous:'Headline 0,4% MoM / 3,7% YoY · Core 0,3% MoM / 2,6% YoY',importance:'HIGH',source:'Arsip keputusan pra-rilis RitelAI',usd:'BEARISH BERSYARAT',gold:'BULLISH BERSYARAT',reason:'Arsip keputusan pra-rilis: bias BUY GOLD bersyarat dengan mempertimbangkan narasi Warsh, pergerakan yield dan DXY. Core CPI yang lebih panas dapat membatalkan bias. Ini bukan hasil aktual atau sinyal entry.'}
+ ].filter(x=>historyMonthMatch(x.time)).map(x=>ritelNewsCard({name:x.name,time:x.time,forecast:x.forecast,previous:x.previous,importance:x.importance,source:x.source},{status:'Keputusan pra-rilis · dipindahkan ke History',ai:{fundamentalBias:{usd:x.usd,gold:x.gold,reason:x.reason}}}));
+ const cards=[...savedDecisions,...releaseCards,...checkpointCards];
  if(!cards.length){host.innerHTML='<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-xs muted">Belum ada Ritel News atau evaluasi HIGH IMPACT pada periode ini. Coba pilih Semua bulan atau muat ulang kalender.</div>';return;}
  host.innerHTML=cards.join('');
 }
@@ -1755,66 +1759,24 @@ function ritelRenderNfpDecision(){
 
 function ritelRenderMacroPrepDecisions(){
  const host=document.getElementById('ritelMacroPrepDecisions');if(!host)return;
- const defs=[
-  {key:'FOMC',re:/fomc|federal funds rate|fed interest rate|interest rate decision/i,fallbackTime:'2026-12-10T02:00:00+07:00',fallbackName:'Federal Reserve · Keputusan suku bunga'},
-  {key:'CPI',re:/consumer price index|\\bcpi\\b|inflation rate/i,fallbackTime:'2026-12-10T20:30:00+07:00',fallbackName:'US CPI · November 2026'},
-  {key:'PPI',re:/producer price index|\\bppi\\b|producer prices/i,fallbackTime:'2026-12-15T20:30:00+07:00',fallbackName:'US PPI · November 2026'}
- ];
+ const d={key:'PPI',re:/producer price index|\\bppi\\b|producer prices/i,fallbackTime:'2026-12-15T20:30:00+07:00',fallbackName:'US PPI · November 2026'};
  const now=Date.now(),events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
- const prepared={
-  FOMC:{
-   forecast:'Kenaikan 25 bps diperkirakan luas · target atas 4,25%',
-   previous:'Target atas sebelumnya 4,00%',
-   decision:'USD BULLISH BERSYARAT · XAUUSD BEARISH BERSYARAT',
-   usd:'BULLISH BERSYARAT',
-   gold:'BEARISH BERSYARAT',
-   reason:'Skenario dasar adalah kenaikan 25 bps ke rentang 4,00–4,25%. Karena kenaikan ini sudah banyak diantisipasi pasar, faktor penentu penguatan USD adalah nada pernyataan Fed, dot plot, dan konferensi pers Powell. Sikap lebih hawkish dari ekspektasi mendukung USD dan berpotensi menekan emas; panduan lebih dovish membatalkan bias ini.',
-   scenarios:['Fed memberi sinyal suku bunga lebih tinggi/bertahan lebih lama daripada ekspektasi: USD berpotensi menguat dan XAUUSD tertekan.','Kenaikan 25 bps sesuai ekspektasi tanpa tambahan hawkish: reaksi bisa terbatas; tunggu konfirmasi yield, USD, dan candle.','Fed lebih dovish atau memberi sinyal pelonggaran lebih cepat: USD berpotensi melemah dan XAUUSD mendapat dukungan.'],
-   source:'SMBC US Rates Strategy Weekly · 4 Desember 2026',
-   url:'https://mufgresearch.com/macro/us-inflation-update-december-9-2026/'
-  },
-  CPI:{
-   forecast:'Headline −0,1% MoM / 3,7% YoY · Core 0,2% MoM / 2,9% YoY',
-   previous:'Headline 0,4% MoM / 3,7% YoY · Core 0,3% MoM / 2,6% YoY (rilis sebelumnya)',
-   decision:'BIAS BUY XAUUSD BERSYARAT · USD BEARISH BERSYARAT',
-   usd:'BEARISH BERSYARAT',
-   gold:'BULLISH BERSYARAT',
-   reason:'BIAS PRA-RILIS condong BUY GOLD secara bersyarat. Dalam konferensi pers 9 Desember, Warsh menyoroti pengetatan kondisi keuangan pada sebagian bisnis/rumah tangga dan penguatan dolar yang menekan inflasi impor; setelah konferensi, yield Treasury dan DXY turun sementara emas menguat. Namun proyeksi median Fed tetap mengarah pada tambahan pengetatan sekitar 50 bps pada 2027 dan inflasi masih tinggi. Jadi narasi Warsh mendukung bias emas jangka pendek, tetapi CPI Core malam ini dapat membatalkannya. Validasi utama: Core MoM/YoY, DXY, yield 2Y/10Y, lalu candle XAUUSD.',
-   scenarios:['LEBIH DINGIN dari konsensus: Core ≤0,1% MoM dan/atau YoY di bawah 2,9%, tanpa komponen jasa/shelter yang panas — mendukung USD melemah dan BUY XAUUSD setelah DXY/yield turun serta candle mengonfirmasi.','SESUAI KONSENSUS: Core 0,2% MoM dan sekitar 2,9% YoY — bias Warsh masih jadi konteks, tetapi jangan kejar spike; tunggu reaksi DXY, yield, dan struktur M5/M15.','LEBIH PANAS: Core ≥0,3% MoM atau YoY di atas 2,9%, terutama jika shelter/jasa kuat — membatalkan bias BUY; USD bisa menguat dan XAUUSD tertekan. WAIT sampai arah pascarilis jelas.'],
-   source:'Reuters · 10 Desember 2026; Federal Reserve · konferensi pers 9 Desember 2026; Standard Chartered · 10 Desember 2026',
-   url:'https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20261209.pdf'
-  },
-  PPI:{
-   forecast:'Headline −0,2% MoM / 5,8% YoY · Core (ex-food & energy) +0,2% MoM / 5,0% YoY',
-   previous:'Headline +0,3% MoM / 6,5% YoY · Core +0,3% MoM / 5,0% YoY (Oktober 2026)',
-   decision:'BIAS BUY XAUUSD BERSYARAT · USD BEARISH BERSYARAT',
-   usd:'BEARISH BERSYARAT',
-   gold:'BULLISH BERSYARAT',
-   reason:'Konsensus U.S. Bank memperkirakan headline PPI bulanan turun ke −0,2% dari +0,3%, sementara Core PPI melambat ke +0,2% dari +0,3%. Ini memberi bias awal disinflasi dan berpotensi menekan USD bila benar-benar tercermin pada data aktual. Namun PPI YoY masih tinggi (headline diperkirakan 5,8%; core 5,0%), sehingga jangan menyimpulkan inflasi sudah jinak. Periksa rincian barang/jasa, revisi data sebelumnya, DXY, yield Treasury, dan reaksi candle XAUUSD.',
-   scenarios:['LEBIH DINGIN: Headline ≤−0,3% dan Core ≤0,1% MoM, disertai DXY/yield melemah — mendukung BUY XAUUSD setelah konfirmasi struktur harga.','SESUAI KONSENSUS: Headline −0,2% dan Core +0,2% MoM — bias awal emas tetap positif tipis, tetapi tunggu respons DXY/yield dan candle M5/M15; jangan kejar spike.','LEBIH PANAS: Headline ≥0,1% atau Core ≥0,3% MoM, terutama jika komponen jasa kuat atau data sebelumnya direvisi naik — bias BUY batal; USD berpotensi menguat dan XAUUSD tertekan. WAIT sampai arah terkonfirmasi.'],
-   source:'U.S. Bank Economic Research · Economic Calendar, 11 Desember 2026 (konsensus); BLS · jadwal resmi rilis',
-   url:'https://www.usbank.com/content/dam/usbank/en/documents/pdfs/corporate-and-commercial-banking/econ-weekly-pdf-12-11-26.pdf#page=7'
-  }
+ const plan={
+  forecast:'Headline −0,2% MoM / 5,8% YoY · Core (ex-food & energy) +0,2% MoM / 5,0% YoY',
+  previous:'Headline +0,3% MoM / 6,5% YoY · Core +0,3% MoM / 5,0% YoY (Oktober 2026)',
+  decision:'BIAS BUY XAUUSD BERSYARAT · USD BEARISH BERSYARAT',
+  usd:'BEARISH BERSYARAT',gold:'BULLISH BERSYARAT',
+  reason:'Konsensus U.S. Bank memperkirakan headline PPI bulanan turun ke −0,2% dari +0,3%, sementara Core PPI melambat ke +0,2% dari +0,3%. Ini memberi bias awal disinflasi dan berpotensi menekan USD bila benar-benar tercermin pada data aktual. Namun PPI YoY masih tinggi (headline diperkirakan 5,8%; core 5,0%), sehingga jangan menyimpulkan inflasi sudah jinak. Periksa rincian barang/jasa, revisi data sebelumnya, DXY, yield Treasury, dan reaksi candle XAUUSD.',
+  scenarios:['LEBIH DINGIN: Headline ≤−0,3% dan Core ≤0,1% MoM, disertai DXY/yield melemah — mendukung BUY XAUUSD setelah konfirmasi struktur harga.','SESUAI KONSENSUS: Headline −0,2% dan Core +0,2% MoM — bias awal emas tetap positif tipis, tetapi tunggu respons DXY/yield dan candle M5/M15; jangan kejar spike.','LEBIH PANAS: Headline ≥0,1% atau Core ≥0,3% MoM, terutama jika komponen jasa kuat atau data sebelumnya direvisi naik — bias BUY batal; USD berpotensi menguat dan XAUUSD tertekan. WAIT sampai arah terkonfirmasi.'],
+  source:'U.S. Bank Economic Research · Economic Calendar, 11 Desember 2026 (konsensus); BLS · jadwal resmi rilis',
+  url:'https://www.usbank.com/content/dam/usbank/en/documents/pdfs/corporate-and-commercial-banking/econ-weekly-pdf-12-11-26.pdf#page=7'
  };
- const cards=defs.map(d=>{
-  const matched=events.map(ritelCanonicalNewsEvent).filter(x=>d.re.test(String(x.name||x.title||x.event||''))).map(x=>({...x,_stamp:Date.parse(x.time||x.event_time||x.date||'')})).filter(x=>Number.isFinite(x._stamp)&&x._stamp>now).sort((a,b)=>a._stamp-b._stamp)[0];
-  const plan=prepared[d.key];
-  const e=d.key==='FOMC'?{name:d.fallbackName,time:'2026-12-10T02:00:00+07:00',_stamp:Date.parse('2026-12-10T02:00:00+07:00'),forecast:plan.forecast,previous:plan.previous,source:plan.source}:(matched||((plan&&d.fallbackTime)?{name:d.fallbackName,time:d.fallbackTime,_stamp:Date.parse(d.fallbackTime),forecast:plan.forecast,previous:plan.previous,source:plan.source}:null));
-  if(!e)return '<article class="rounded-lg border border-slate-700 p-3"><b class="text-sm">'+d.key+'</b><p class="muted text-xs mt-2">Jadwal mendatang belum tersedia dari kalender. Keputusan belum dibuat.</p></article>';
-  const ai=e.ai||e.ai_snapshot||{},fb=ai.fundamentalBias||{},derived=ritelDerivedNewsDecision(e);
-  const usd=plan?plan.usd:String(fb.usd||derived.usd||'PENDING').toUpperCase(),gold=plan?plan.gold:String(fb.gold||derived.gold||'PENDING').toUpperCase();
-  const decision=plan?plan.decision:((usd==='BEARISH'&&gold==='BULLISH')?'BIAS BUY GOLD BERSYARAT':(usd==='BULLISH'&&gold==='BEARISH')?'BIAS SELL GOLD BERSYARAT':(usd==='PENDING'||gold==='PENDING')?'WAIT · MENUNGGU DATA':'NETRAL · TUNGGU KONFIRMASI');
-  const reason=plan?plan.reason:(fb.reason||derived.reason||ai.reason||'Belum cukup data untuk menyimpulkan arah.');
-  const t=e._stamp||Date.parse(e.time||e.event_time||e.date||''),date=Number.isFinite(t)?new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Jadwal belum tersedia';
-  const forecast=plan?plan.forecast:(e.forecast??e.forecastValue),previous=plan?plan.previous:(e.previous??e.previousValue);
-  const extraSchedule=d.key==='FOMC'?'<div class="rounded-lg border border-cyan-800/50 bg-cyan-950/20 p-2 mt-2 text-xs"><b>Jadwal resmi WIB</b><div class="mt-1">02.00 · Pernyataan & keputusan suku bunga FOMC</div><div>02.30 · Konferensi pers Jerome Powell</div></div>':'';
-  const value=v=>v===null||v===undefined||String(v).trim()===''?'Belum tersedia':ritelEscape(v);
-  const scenarios=plan?'<div class="mt-3"><b class="text-xs">SKENARIO SETELAH RILIS</b><ul class="list-disc pl-5 mt-2 space-y-1 text-xs">'+plan.scenarios.map(x=>'<li>'+ritelEscape(x)+'</li>').join('')+'</ul></div>':'';
-  const source=plan?'<a class="text-cyan-300 underline" href="'+plan.url+'" target="_blank" rel="noopener noreferrer">'+ritelEscape(plan.source)+'</a>':ritelEscape(e.forecastSource||e.source||e.eventSource||'provider kalender');
-  const status=plan?'KEPUTUSAN PRA-RILIS · BUKAN HASIL AKTUAL':'ANALISIS KALENDER';
-  return '<article class="rounded-lg border border-slate-700 bg-slate-950/60 p-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-sm">'+d.key+' · '+ritelEscape(e.name||e.title||d.key)+'</b><span class="pill">'+status+'</span></div><p class="text-xs text-cyan-200 mt-2">'+ritelEscape(date)+' WIB</p>'+extraSchedule+'<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs"><div><span class="muted block">Forecast / Konsensus</span><b>'+value(forecast)+'</b></div><div><span class="muted block">Previous</span><b>'+value(previous)+'</b></div></div><div class="rounded-lg bg-slate-900 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN AWAL</span><b class="block text-sm mt-1 text-amber-200">'+ritelEscape(decision)+'</b><p class="muted text-xs mt-2">USD: '+ritelEscape(usd)+' · Gold: '+ritelEscape(gold)+'</p><p class="muted text-xs mt-2">'+ritelEscape(reason)+'</p>'+scenarios+'</div><p class="muted text-[10px] mt-2">Sumber: '+source+'. Actual resmi belum tersedia; keputusan ini bukan sinyal entry dan tidak menjamin arah harga.</p></article>';
- }).join('');
- host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-sm">Keputusan pra-rilis FOMC · CPI · PPI</b><span class="pill">Zona waktu Asia/Jakarta (WIB)</span></div><p class="muted text-xs mt-2 mb-3">PPI November 2026 dijadwalkan Selasa, 15 Desember pukul 20.30 WIB. Bias awal BUY XAUUSD bersyarat berdasarkan konsensus headline −0,2% dan Core +0,2% MoM; tunggu angka aktual, DXY, yield, dan konfirmasi harga. Proyeksi bukan hasil resmi atau sinyal entry otomatis.</p><div class="grid grid-cols-1 gap-3">'+cards+'</div>';
+ const matched=events.map(ritelCanonicalNewsEvent).filter(x=>d.re.test(String(x.name||x.title||x.event||''))).map(x=>({...x,_stamp:Date.parse(x.time||x.event_time||x.date||'')})).filter(x=>Number.isFinite(x._stamp)&&x._stamp>now).sort((a,b)=>a._stamp-b._stamp)[0];
+ const e=matched||{name:d.fallbackName,time:d.fallbackTime,_stamp:Date.parse(d.fallbackTime),forecast:plan.forecast,previous:plan.previous,source:plan.source};
+ const t=e._stamp||Date.parse(e.time||e.event_time||e.date||''),date=Number.isFinite(t)?new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Jadwal belum tersedia';
+ const value=v=>v===null||v===undefined||String(v).trim()===''?'Belum tersedia':ritelEscape(v);
+ const scenarios='<div class="mt-3"><b class="text-xs">SKENARIO SETELAH RILIS</b><ul class="list-disc pl-5 mt-2 space-y-1 text-xs">'+plan.scenarios.map(x=>'<li>'+ritelEscape(x)+'</li>').join('')+'</ul></div>';
+ host.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-sm">KEPUTUSAN PRA-RILIS · PPI</b><span class="pill">Zona waktu Asia/Jakarta (WIB)</span></div><article class="rounded-lg border border-slate-700 bg-slate-950/60 p-3 mt-3"><div class="flex flex-wrap justify-between gap-2"><b class="text-sm">PPI · '+ritelEscape(e.name||d.fallbackName)+'</b><span class="pill">KEPUTUSAN PRA-RILIS · BUKAN HASIL AKTUAL</span></div><p class="text-xs text-cyan-200 mt-2">'+ritelEscape(date)+' WIB</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-xs"><div><span class="muted block">Forecast / Konsensus</span><b>'+value(plan.forecast)+'</b></div><div><span class="muted block">Previous</span><b>'+value(plan.previous)+'</b></div></div><div class="rounded-lg bg-slate-900 p-3 mt-3"><span class="muted text-[10px]">KEPUTUSAN AWAL</span><b class="block text-sm mt-1 text-emerald-200">'+ritelEscape(plan.decision)+'</b><p class="muted text-xs mt-2">USD: '+ritelEscape(plan.usd)+' · Gold: '+ritelEscape(plan.gold)+'</p><p class="muted text-xs mt-2">'+ritelEscape(plan.reason)+'</p>'+scenarios+'</div><p class="muted text-[10px] mt-2">Sumber: <a class="text-cyan-300 underline" href="'+plan.url+'" target="_blank" rel="noopener noreferrer">'+ritelEscape(plan.source)+'</a>. Proyeksi bukan sinyal entry dan tidak menjamin arah harga.</p></article>';
 }
 function renderEconomicCalendar(){
  ritelRenderNfpDecision();
