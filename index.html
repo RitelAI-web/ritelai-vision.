@@ -1749,6 +1749,33 @@ function ritelOwnerAlertTick(event,t,diff){
   const status=document.getElementById("ownerNewsAlertStatus");if(status)status.textContent="Waktu rilis tiba · menunggu feed Actual resmi...";
  }
 }
+// Scheduled release popup: every calendar event, not only high-impact releases.
+let ritelScheduledNewsShown=new Set();
+function showOwnerScheduledNewsAlert(event){
+ if(!isOwnerRole(currentRole))return;
+ const name=String(event?.name||event?.title||event?.event||"Rilis ekonomi");
+ const time=event?.time||event?.event_time||event?.date||"";
+ const stamp=Date.parse(time);
+ const key=String(event?.id||name)+":"+String(Number.isFinite(stamp)?stamp:time);
+ if(ritelScheduledNewsShown.has(key))return;
+ ritelScheduledNewsShown.add(key);
+ const value=v=>(v===null||v===undefined||v==="")?"Belum tersedia":ritelEscape(v);
+ let overlay=document.getElementById("ritelOwnerActualOverlay");
+ if(!overlay){overlay=document.createElement("div");overlay.id="ritelOwnerActualOverlay";overlay.className="fixed inset-0 z-[99999] bg-slate-950/95 p-4 flex items-center justify-center";document.body.appendChild(overlay);}
+ const dateLabel=Number.isFinite(stamp)?new Date(stamp).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"full",timeStyle:"short"})+" WIB":"Jadwal kalender";
+ overlay.innerHTML='<div class="w-full max-w-xl rounded-2xl border border-cyan-400/60 bg-slate-900 p-5 shadow-2xl"><div class="text-cyan-300 text-xs font-extrabold tracking-widest">OWNER · JADWAL RILIS TIBA</div><h2 class="text-2xl font-black text-white mt-3">'+ritelEscape(name)+'</h2><p class="text-xs text-slate-400 mt-2">'+ritelEscape(dateLabel)+'</p><div class="grid grid-cols-3 gap-2 mt-4"><div class="rounded-lg bg-slate-800 p-3"><span class="text-[10px] text-slate-400">ACTUAL</span><b class="block text-sm mt-1 text-amber-200">MENUNGGU</b></div><div class="rounded-lg bg-slate-800 p-3"><span class="text-[10px] text-slate-400">FORECAST</span><b class="block text-sm mt-1 text-white">'+value(event?.forecast??event?.forecastValue)+'</b></div><div class="rounded-lg bg-slate-800 p-3"><span class="text-[10px] text-slate-400">PREVIOUS</span><b class="block text-sm mt-1 text-white">'+value(event?.previous??event?.previousValue)+'</b></div></div><p class="text-sm text-slate-200 mt-4">Jadwal rilis telah tiba. Menunggu angka Actual dari feed resmi. Tidak ada angka Actual yang diasumsikan.</p><button class="w-full mt-5 rounded-xl bg-cyan-400 text-slate-950 font-bold py-3" onclick="document.getElementById(\'ritelOwnerActualOverlay\')?.remove()">Tutup panel</button></div>';
+ overlay.style.display="flex";ritelOwnerAlertBeep("final");ritelOwnerAlertVibrate("final");
+ const status=document.getElementById("ownerNewsAlertStatus");if(status)status.textContent="JADWAL RILIS TIBA · menunggu Actual resmi.";
+}
+function ritelCheckScheduledNewsReleases(){
+ if(!ritelOwnerNewsAlert.armed||!isOwnerRole(currentRole))return;
+ const now=Date.now();
+ (Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[]).map(ritelCanonicalNewsEvent).forEach(event=>{
+  const raw=event?.time||event?.event_time||event?.date||"";
+  const stamp=Date.parse(raw);
+  if(Number.isFinite(stamp)&&now>=stamp&&now-stamp<=90000)showOwnerScheduledNewsAlert(event);
+ });
+}
 function showOwnerActualAlert(payload){
  if(!isOwnerRole(currentRole))return;
  const title=String(payload?.title||"RITELAI ACTUAL TERDETEKSI");
@@ -1834,8 +1861,9 @@ function ritelCanonicalNewsEvent(e){
  return e;
 }
 function renderNextNewsReminder(){
+ ritelCheckScheduledNewsReleases();
  const rem=document.getElementById('nextNewsReminder');if(!rem)return;
- const next=ritelCalendarEvents.map(ritelCanonicalNewsEvent).filter(e=>Number.isFinite(Date.parse(e.time||''))&&Date.parse(e.time)>Date.now()&&ritelIsPriorityHighImpact(e)).sort((a,b)=>Date.parse(a.time)-Date.parse(b.time))[0];
+ const next=ritelCalendarEvents.map(ritelCanonicalNewsEvent).filter(e=>Number.isFinite(Date.parse(e.time||e.event_time||e.date||''))&&Date.parse(e.time||e.event_time||e.date)>Date.now()).sort((a,b)=>Date.parse(a.time||a.event_time||a.date)-Date.parse(b.time||b.event_time||b.date))[0];
  if(!next){rem.innerHTML='<p class="text-xs muted">Belum ada agenda mendatang pada kalender.</p>';return;}
  const t=Date.parse(next.time),diff=Math.max(0,t-Date.now()),days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000),secs=Math.floor(diff%60000/1000);
  ritelOwnerAlertTick(next,t,diff);
