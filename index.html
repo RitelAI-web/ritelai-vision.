@@ -1694,23 +1694,23 @@ let ritelMacroPastReleases=[];
 let ritelNewsCountdownTimer=null;
 
 // OWNER News Alert Mode: countdown alarms are local to the armed browser tab.
-let ritelOwnerNewsAlert={armed:false,eventKey:"",fired10:false,fired1:false,fired0:false,audio:null};
+let ritelOwnerNewsAlert={armed:false,eventKey:"",fired60:false,fired10:false,fired1:false,fired0:false,audio:null};
 function ritelOwnerAlertBeep(kind="normal"){
  try{
   const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
   if(!ritelOwnerNewsAlert.audio)ritelOwnerNewsAlert.audio=new Ctx();
   const ctx=ritelOwnerNewsAlert.audio;if(ctx.state==="suspended")ctx.resume();
-  const count=kind==="actual"?3:kind==="final"?2:1;
+  const count=kind==="actual"?3:(kind==="final"||kind==="minute")?2:1;
   for(let i=0;i<count;i++){
    const osc=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+i*(kind==="actual"?.22:.16);
-   osc.type="sine";osc.frequency.value=kind==="actual"?1040:kind==="final"?880:660;
+   osc.type="sine";osc.frequency.value=kind==="actual"?1040:kind==="final"?880:kind==="minute"?740:660;
    gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.18,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.14);
    osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+.15);
   }
  }catch(e){console.warn("Owner alert sound:",e);}
 }
 function ritelOwnerAlertVibrate(kind="normal"){
- try{if(navigator.vibrate)navigator.vibrate(kind==="actual"?[350,120,350,120,600]:kind==="final"?[250,100,250]:[120]);}catch{}
+ try{if(navigator.vibrate)navigator.vibrate(kind==="actual"?[350,120,350,120,600]:kind==="final"?[250,100,250]:kind==="minute"?[180,100,180]:[120]);}catch{}
 }
 async function activateOwnerNewsAlertMode(){
  if(!isOwnerRole(currentRole)){toast("Mode Siaga News hanya untuk OWNER.");return;}
@@ -1730,7 +1730,7 @@ function ritelOwnerAlertTick(event,t,diff){
  if(!ritelOwnerNewsAlert.armed||!isOwnerRole(currentRole))return;
  const key=String(event.id||event.name||event.title)+":"+String(event.time||t);
  if(ritelOwnerNewsAlert.eventKey!==key)ritelOwnerNewsAlert={...ritelOwnerNewsAlert,eventKey:key,fired10:false,fired1:false,fired0:false};
- if(diff<=10000&&diff>1000&&!ritelOwnerNewsAlert.fired10){
+ if(diff<=60000&&diff>10000&&!ritelOwnerNewsAlert.fired60){\n  ritelOwnerNewsAlert.fired60=true;ritelOwnerAlertBeep("minute");ritelOwnerAlertVibrate("minute");\n  const status=document.getElementById("ownerNewsAlertStatus");if(status)status.textContent="H-1 menit · siaga, rilis segera dimulai.";\n }\n if(diff<=10000&&diff>1000&&!ritelOwnerNewsAlert.fired10){
   ritelOwnerNewsAlert.fired10=true;ritelOwnerAlertBeep("normal");ritelOwnerAlertVibrate("normal");
  }
  if(diff<=1000&&diff>0&&!ritelOwnerNewsAlert.fired1){
@@ -1834,7 +1834,7 @@ function renderNextNewsReminder(){
  ritelOwnerAlertTick(next,t,diff);
  const countdown=(days?days+'h ':'')+String(hours).padStart(2,'0')+':'+String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0');
  const owner=isOwnerRole(currentRole);
- rem.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-xs text-amber-200">🔔 PENGINGAT NEWS BERIKUTNYA · '+ritelEscape(String(next.importance||'HIGH').toUpperCase())+'</b><span class="text-[10px] muted">'+ritelEscape(next.currency||'USD')+'</span></div><h3 class="font-bold text-base mt-3">'+ritelEscape(next.name)+'</h3><p class="muted text-xs mt-2">'+new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'short'})+' WIB</p><div class="inline-block rounded-xl border border-amber-700/50 bg-slate-950 px-4 py-3 mt-3"><span class="muted text-[10px] block">HITUNG MUNDUR</span><b class="text-2xl tracking-widest text-amber-200 tabular-nums">'+countdown+'</b></div>'+ritelNewsValues(next)+'<div class="mt-3"><b class="text-xs">KEPUTUSAN AI & REASON</b>'+ritelNewsImpactRows(next.ai||{})+'</div>'+(owner?'<div class="mt-4 rounded-xl border border-emerald-700/50 bg-emerald-950/20 p-3"><div class="font-bold text-xs text-emerald-200">OWNER NEWS ALERT MODE</div><p id="ownerNewsAlertStatus" class="text-[11px] muted mt-1">'+(ritelOwnerNewsAlert.armed?'Mode Siaga aktif · alarm H-10 dan H-1 detik menunggu jadwal.':'Aktifkan agar suara, getar, dan push OWNER diizinkan.')+'</p><button type="button" onclick="activateOwnerNewsAlertMode()" class="mt-3 w-full rounded-xl bg-emerald-400 text-slate-950 font-bold py-3">'+(ritelOwnerNewsAlert.armed?'Mode Siaga OWNER aktif':'Aktifkan Mode Siaga OWNER')+'</button></div>':'')+'<p class="muted text-[10px] mt-3">Alarm hitung mundur berjalan saat halaman terbuka. Actual otomatis membuka panel setelah push Actual diterima oleh perangkat Owner.</p>';
+ rem.innerHTML='<div class="flex flex-wrap justify-between gap-2"><b class="text-xs text-amber-200">🔔 PENGINGAT NEWS BERIKUTNYA · '+ritelEscape(String(next.importance||'HIGH').toUpperCase())+'</b><span class="text-[10px] muted">'+ritelEscape(next.currency||'USD')+'</span></div><h3 class="font-bold text-base mt-3">'+ritelEscape(next.name)+'</h3><p class="muted text-xs mt-2">'+new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'short'})+' WIB</p><div class="inline-block rounded-xl border border-amber-700/50 bg-slate-950 px-4 py-3 mt-3"><span class="muted text-[10px] block">HITUNG MUNDUR</span><b class="text-2xl tracking-widest text-amber-200 tabular-nums">'+countdown+'</b></div>'+ritelNewsValues(next)+'<div class="mt-3"><b class="text-xs">KEPUTUSAN AI & REASON</b>'+ritelNewsImpactRows(next.ai||{})+'</div>'+(owner?'<div class="mt-4 rounded-xl border border-emerald-700/50 bg-emerald-950/20 p-3"><div class="font-bold text-xs text-emerald-200">OWNER NEWS ALERT MODE</div><p id="ownerNewsAlertStatus" class="text-[11px] muted mt-1">'+(ritelOwnerNewsAlert.armed?'Mode Siaga aktif · alarm H-1 menit, H-10 detik, dan H-1 detik menunggu jadwal.':'Aktifkan agar suara, getar, dan push OWNER diizinkan.')+'</p><button type="button" onclick="activateOwnerNewsAlertMode()" class="mt-3 w-full rounded-xl bg-emerald-400 text-slate-950 font-bold py-3">'+(ritelOwnerNewsAlert.armed?'Mode Siaga OWNER aktif':'Aktifkan Mode Siaga OWNER')+'</button></div>':'')+'<p class="muted text-[10px] mt-3">Alarm hitung mundur berjalan saat halaman terbuka. Actual otomatis membuka panel setelah push Actual diterima oleh perangkat Owner.</p>';
 }
 function ritelIsPriorityHighImpact(e){
  const rawValue=e?.importance??e?.impact??e?.importanceLevel??e?.impactLevel??e?.impact_level??'';
