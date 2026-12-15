@@ -238,12 +238,12 @@ async function getFinanceCalendarHistoryEvents(supabaseUrl:string,serviceKey:str
   }
 }
 
-async function getCalendar() {
+async function getCalendar(pushOnly = false) {
   const now = Date.now();
   // Arsip dimulai 1 Januari 2026 dan kalender direntangkan sampai 31 Desember 2027.
   // Ambil per bulan agar batas provider 500 item tidak memotong satu rentang panjang.
-  const start = new Date('2026-01-01T00:00:00.000Z').getTime();
-  const end = new Date('2027-12-31T23:59:59.999Z').getTime();
+  const start = pushOnly ? now - 2 * 86400000 : new Date('2026-01-01T00:00:00.000Z').getTime();
+  const end = pushOnly ? now + 2 * 86400000 : new Date('2027-12-31T23:59:59.999Z').getTime();
   const ranges: Array<{from:number;to:number}> = [];
   let cursor = start;
   while (cursor < Math.min(now,end)) {
@@ -301,7 +301,7 @@ async function getCalendar() {
     }
     const supabaseUrl=Deno.env.get("SUPABASE_URL");
     const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if(supabaseUrl&&serviceKey){
+    if(supabaseUrl&&serviceKey&&!pushOnly){
       historySync=await getFinanceCalendarHistoryEvents(supabaseUrl,serviceKey);
       for(const event of historySync.events){
         const stamp=eventTimestamp(event?.time);
@@ -916,10 +916,10 @@ Deno.serve(async (request: Request) => { /* RITELAI_CORS_WRAPPER_V1 */
     let providerEvents: AnyRecord[] = [];
     let calendarError: string | null = null;
     try {
-      providerEvents = await getCalendar();
+      providerEvents = await getCalendar(pushOnly);
       const supabaseUrl = Deno.env.get("SUPABASE_URL");
       const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      if (supabaseUrl && serviceKey) {
+      if (supabaseUrl && serviceKey && !pushOnly) {
         const archiveRows = (providerEvents as any).archiveRows || [];
         if (archiveRows.length) {
           const save = await fetch(supabaseUrl + "/rest/v1/economic_calendar_releases?on_conflict=event_id", {
