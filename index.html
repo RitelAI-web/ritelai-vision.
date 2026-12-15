@@ -1768,7 +1768,7 @@ function showOwnerScheduledNewsAlert(event){
  const status=document.getElementById("ownerNewsAlertStatus");if(status)status.textContent="JADWAL RILIS TIBA · menunggu Actual resmi.";
 }
 function ritelCheckScheduledNewsReleases(){
- if(!ritelOwnerNewsAlert.armed||!isOwnerRole(currentRole))return;
+ if(!isOwnerRole(currentRole))return;
  const now=Date.now();
  (Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[]).map(ritelCanonicalNewsEvent).forEach(event=>{
   const raw=event?.time||event?.event_time||event?.date||"";
