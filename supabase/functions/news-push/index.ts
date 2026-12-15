@@ -43,16 +43,58 @@ Deno.serve(async(req)=>{
   const payload=await calendar.json();
   if(payload.calendarError)throw new Error("Feed kalender gagal: "+String(payload.calendarError).slice(0,180));
   const now=Date.now();
-  // Cron runs every five minutes. Each stage has a five-minute dispatch window
-  // and a unique delivery key, so one event can send 60m, 15m and 5m reminders once each.
+  // Cron runs every minute. Reminder windows and release notifications are deduplicated by event key.
   const stages=[{name:"1 jam",min:55,max:60},{name:"15 menit",min:10,max:15},{name:"5 menit",min:0,max:5}];
-  const events=(Array.isArray(payload.events)?payload.events:[]).filter((e:any)=>{
+  const allEvents=Array.isArray(payload.events)?payload.events:[];
+  const events=allEvents.filter((e:any)=>{
    const t=Date.parse(e.time),impact=String(e.importance||"").toLowerCase();
    return Number.isFinite(t)&&t>now&&impact==="high"&&String(e.name||"").trim().length>0;
   });
   let sent=0,skipped=0,failed=0;
-  const {data:subs,error:subsError}=await admin.from("push_subscriptions").select("id,subscription");
+  const {data:subs,error:subsError}=await admin.from("push_subscriptions").select("id,user_id,subscription");
   if(subsError)throw subsError;
+  // Actual-release alerts are OWNER-only. Never fan out the release payload to customer subscriptions.
+  const {data:ownerProfiles,error:ownerError}=await admin.from("profiles").select("id").eq("role","owner");
+  if(ownerError)throw ownerError;
+  const ownerIds=new Set((ownerProfiles||[]).map((p:any)=>String(p.id)));
+  const ownerSubs=(subs||[]).filter((s:any)=>ownerIds.has(String(s.user_id)));
+  const releasedEvents=allEvents.filter((e:any)=>{
+   const t=Date.parse(e.time),name=String(e.name||e.title||e.event||"").toLowerCase();
+   const currency=String(e.currency||"").toUpperCase(),country=String(e.countryCode||e.country_code||"").toUpperCase();
+   const impact=String(e.importance||e.impact||"").toLowerCase();
+   const high=impact==="high"||impact==="3"||/\b(cpi|ppi|pce|non.?farm|payroll|retail sales|fomc|federal reserve|interest rate decision|gdp|jobless claims|unemployment rate|average hourly earnings|ism|pmi)\b/.test(name);
+   const actual=e.actual??e.actualValue??e.actual_value??null;
+   return Number.isFinite(t)&&t<=now+120000&&t>=now-20*60000&&high&&(currency==="USD"||country==="US"||/^us\b/.test(name))&&actual!=null&&String(actual).trim()!=="";
+  });
+  let actualSent=0,actualSkipped=0,actualFailed=0;
+  const numeric=(v:any)=>{if(v==null||String(v).trim()==="")return null;const n=Number(String(v).replace(/,/g,"").replace(/%/g,"").replace(/[^0-9.+-]/g,""));return Number.isFinite(n)?n:null;};
+  const fmt=(v:any)=>v===null||v===undefined||String(v).trim()===""?"Belum tersedia":String(v);
+  for(const e of releasedEvents){
+   const eventId=String(e.id||e.name||e.title)+":"+String(e.time);
+   const actual=fmt(e.actual??e.actualValue??e.actual_value);
+   const deliveryKey="actual:"+eventId+":"+actual;
+   const {data:already,error:alreadyError}=await admin.from("push_event_deliveries").select("id").eq("event_key",deliveryKey).maybeSingle();
+   if(alreadyError)throw alreadyError;
+   if(already){actualSkipped++;continue;}
+   if(!ownerSubs.length){actualSkipped++;continue;}
+   const a=numeric(actual),f=numeric(e.forecast??e.consensus??e.estimate);
+   const name=String(e.name||e.title||e.event||"Rilis USD").toLowerCase();
+   const inverse=/unemployment rate|jobless claims|initial claims|continuing claims|unemployment claims/.test(name);
+   const fed=/fomc|federal reserve|fed funds|interest rate decision/.test(name);
+   let usdBias="NETRAL — forecast belum tersedia";
+   if(fed)usdBias="PERLU BACA KEPUTUSAN, STATEMENT, DAN PROYEKSI FED";
+   else if(a!==null&&f!==null){const higher=a>f,lower=a<f;const bullishUsd=inverse?lower:higher;usdBias=a===f?"NETRAL — sesuai forecast":bullishUsd?"POTENSI BULLISH USD":"POTENSI BEARISH USD";}
+   const goldBias=usdBias.includes("BULLISH USD")?"POTENSI BEARISH GOLD":usdBias.includes("BEARISH USD")?"POTENSI BULLISH GOLD":"BELUM ADA ARAH GOLD YANG TERKONFIRMASI";
+   const surprise=a===null||f===null?"Belum dapat dihitung":(a-f>0?"+":"")+(a-f).toFixed(4)+(a>f?" (di atas forecast)":a<f?" (di bawah forecast)":" (sesuai forecast)");
+   const title="🚨 RITELAI ACTUAL · "+String(e.name||e.title||"USD NEWS");
+   const bodyText=["Actual: "+actual,"Forecast: "+fmt(e.forecast??e.consensus??e.estimate),"Previous: "+fmt(e.previous??e.prior),"Revisi previous: "+fmt(e.revisedPrevious??e.revised_previous),"Surprise: "+surprise,"Bias awal: "+usdBias,"Gold: "+goldBias,"Sumber: "+String(e.eventSource||e.source||payload.calendarSource||"Calendar feed"),"Konfirmasi DXY, yield, spread, dan price action sebelum entry."].join(" · ");
+   let delivered=false;
+   for(const sub of ownerSubs){
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+deliveryKey,priority:"high"}));delivered=true;}
+    catch(err:any){actualFailed++;if(err?.statusCode===404||err?.statusCode===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);}
+   }
+   if(delivered){const {error:markError}=await admin.from("push_event_deliveries").insert({event_key:deliveryKey});if(markError&&markError.code!=="23505")throw markError;actualSent++;}
+  }
   for(const e of events){
    const minutes=(Date.parse(e.time)-now)/60000;
    const stage=stages.find(s=>minutes<=s.max&&minutes>=s.min);
@@ -81,6 +123,6 @@ Deno.serve(async(req)=>{
     sent++;
    }
   }
-  return reply({status:"ok",events:events.length,sent,skipped,failed,subscriptions:(subs||[]).length,calendarSource:payload.calendarSource||"unknown",stages:stages.map(s=>s.name)});
+  return reply({status:"ok",events:events.length,released_events:releasedEvents.length,actual_sent:actualSent,actual_skipped:actualSkipped,actual_failed:actualFailed,sent,skipped,failed,subscriptions:(subs||[]).length,owner_subscriptions:ownerSubs.length,calendarSource:payload.calendarSource||"unknown",stages:stages.map(s=>s.name)});
  }catch(e){return reply({error:e instanceof Error?e.message:String(e)},500)}
 });
