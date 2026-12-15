@@ -1729,8 +1729,12 @@ async function activateOwnerNewsAlertMode(){
 function ritelOwnerAlertTick(event,t,diff){
  if(!ritelOwnerNewsAlert.armed||!isOwnerRole(currentRole))return;
  const key=String(event.id||event.name||event.title)+":"+String(event.time||t);
- if(ritelOwnerNewsAlert.eventKey!==key)ritelOwnerNewsAlert={...ritelOwnerNewsAlert,eventKey:key,fired10:false,fired1:false,fired0:false};
- if(diff<=60000&&diff>10000&&!ritelOwnerNewsAlert.fired60){\n  ritelOwnerNewsAlert.fired60=true;ritelOwnerAlertBeep("minute");ritelOwnerAlertVibrate("minute");\n  const status=document.getElementById("ownerNewsAlertStatus");if(status)status.textContent="H-1 menit · siaga, rilis segera dimulai.";\n }\n if(diff<=10000&&diff>1000&&!ritelOwnerNewsAlert.fired10){
+ if(ritelOwnerNewsAlert.eventKey!==key)ritelOwnerNewsAlert={...ritelOwnerNewsAlert,eventKey:key,fired60:false,fired10:false,fired1:false,fired0:false};
+ if(diff<=60000&&diff>10000&&!ritelOwnerNewsAlert.fired60){
+  ritelOwnerNewsAlert.fired60=true;ritelOwnerAlertBeep("minute");ritelOwnerAlertVibrate("minute");
+  const status=document.getElementById("ownerNewsAlertStatus");if(status)status.textContent="H-1 menit · siaga, rilis segera dimulai.";
+ }
+ if(diff<=10000&&diff>1000&&!ritelOwnerNewsAlert.fired10){
   ritelOwnerNewsAlert.fired10=true;ritelOwnerAlertBeep("normal");ritelOwnerAlertVibrate("normal");
  }
  if(diff<=1000&&diff>0&&!ritelOwnerNewsAlert.fired1){
