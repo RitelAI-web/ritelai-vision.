@@ -9,9 +9,17 @@ self.addEventListener("push",event=>{
   body:String(payload.body||"Periksa kalender ekonomi RitelAI."),
   tag:String(payload.tag||"ritelai-news-reminder"),
   renotify:true,
+  requireInteraction:true,
+  vibrate:[350,120,350,120,600],
   data:{url:String(payload.url||"./?tab=news")}
  };
- event.waitUntil(self.registration.showNotification(title,options));
+ event.waitUntil((async()=>{
+  await self.registration.showNotification(title,options);
+  if(title.toUpperCase().includes("RITELAI ACTUAL")){
+   const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+   for(const client of windows)client.postMessage({type:"RITELAI_ACTUAL_PUSH",payload:{title,body:String(payload.body||"Actual resmi telah diterima."),url:options.data.url}});
+  }
+ })());
 });
 self.addEventListener("notificationclick",event=>{
  event.notification.close();
