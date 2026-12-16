@@ -24,6 +24,30 @@ Deno.serve(async(req)=>{
    if(saveError)throw saveError;
    return reply({status:"ok"});
   }
+  if(body.action==="test"){
+   const auth=req.headers.get("Authorization")||"";
+   if(!auth.startsWith("Bearer "))return reply({error:"Login OWNER diperlukan"},401);
+   const client=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false}});
+   const {data:userData,error:userError}=await client.auth.getUser();
+   if(userError||!userData.user)return reply({error:"Sesi login tidak valid"},401);
+   const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",userData.user.id).maybeSingle();
+   if(profileError)throw profileError;
+   if(!profile||!["owner","super_admin"].includes(String(profile.role||"").toLowerCase()))return reply({error:"Tes push hanya untuk OWNER"},403);
+   const {data:subs,error:subError}=await admin.from("push_subscriptions").select("id,subscription").eq("user_id",userData.user.id);
+   if(subError)throw subError;
+   if(!subs?.length)return reply({error:"Langganan push perangkat ini belum terdaftar. Aktifkan izin notifikasi terlebih dahulu."},409);
+   const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
+   const {data:privateKey,error:privateKeyError}=await admin.rpc("get_news_push_vapid_private_key");
+   if(privateKeyError||!privateKey)return reply({error:"VAPID private key belum tersedia di Supabase Vault"},503);
+   const subject=Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev";
+   webpush.setVapidDetails(subject,publicKey,String(privateKey));
+   let delivered=0,failed=0;
+   for(const sub of subs){
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"TEST MODE SIAGA RITELAI",body:"Tes push berhasil dikirim ke perangkat Owner.",url:"./?tab=news",tag:"ritelai-owner-push-test-"+Date.now()}));delivered++;}
+    catch(err:any){failed++;if(err?.statusCode===404||err?.statusCode===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);}
+   }
+   return reply({status:delivered?"sent":"failed",delivered,failed});
+  }
   const serviceRole=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
   const isServiceCall=!!serviceRole&&req.headers.get("Authorization")===`Bearer ${serviceRole}`;
   const cronToken=req.headers.get("x-cron-secret")||"";
