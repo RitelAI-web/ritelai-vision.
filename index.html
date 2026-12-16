@@ -905,7 +905,7 @@ table{border-color:var(--rv-border)}
  <div id="smcWorkbench" class="glass rounded-2xl p-3 md:p-4 mt-3">
  <details id="smcDetails">
   <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3"><div><span class="pill">PRO & ELITE</span><h2 class="font-bold text-base mt-2">Smart Money Concepts</h2><p class="muted text-xs mt-1">Fitur SMC multi-timeframe untuk pelanggan Pro dan Elite aktif.</p></div><span class="btn text-xs">Lihat detail SMC <i class="fa-solid fa-chevron-down ml-1"></i></span></summary>
-  <div id="smcDetailsContent" class="pt-4 hidden">
+  <div id="smcDetailsContent" class="pt-4">
  <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="pill">SMART MONEY CONCEPTS</span><h2 class="font-bold text-lg mt-2">Analisa AI · Market Structure</h2><p class="muted text-xs mt-1">Baca struktur, liquidity sweep, BOS/MSS, FVG, dan konfirmasi multi-timeframe dari candle tertutup.</p></div><span class="pill text-emerald-200">AUTO · 60 DETIK</span></div>
  <div class="grid sm:grid-cols-3 gap-2 mt-4">
   <div><label class="text-[10px] muted block mb-1">Instrumen</label><select id="smcSymbol" class="field" onchange="syncSMCSymbol();scheduleSMCAutoRefresh(true)"><option>XAUUSD</option><option>BTCUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>US30</option><option>ETHUSD</option><option>SOLUSD</option></select></div>
@@ -3500,9 +3500,12 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const tfScores=valid.map(x=>{const m=momentumOf(x),t=String(x.trend||'').toUpperCase(),e20=+x.ema20,e50=+x.ema50;const b=(t==='BULLISH'?2:0)+(e20>e50?1:0)+(m>.12?2:0),s=(t==='BEARISH'?2:0)+(e20<e50?1:0)+(m<-.12?2:0);return {...x,_m:m,_b:b,_s:s};});
  const selected=tfScores.find(x=>x.timeframe===timeframe)||tfScores.find(x=>x.timeframe==='M15')||tfScores[0];
  const bull=tfScores.filter(x=>x._b>x._s).length,bear=tfScores.filter(x=>x._s>x._b).length,neutral=valid.length-bull-bear,denom=expected.length,validDenom=Math.max(1,valid.length);
- const buyPct=Math.round(bull/validDenom*100),sellPct=Math.round(bear/validDenom*100),waitPct=Math.max(0,100-buyPct-sellPct);
- const threshold=25;
- const direction=valid.length>=1&&bull>bear&&buyPct>=threshold?'BUY':valid.length>=1&&bear>bull&&sellPct>=threshold?'SELL':'WAIT';
+ const weighted=data?.bias||{};
+ const buyPct=Math.round(Number(weighted.bullish_alignment_pct)||0),sellPct=Math.round(Number(weighted.bearish_alignment_pct)||0),waitPct=Math.round(Number(weighted.sideways_alignment_pct)||Math.max(0,100-buyPct-sellPct));
+ const directionalPct=Math.round(Number(weighted.directional_alignment_pct)||0);
+ const threshold=35;
+ const dominant=buyPct>sellPct&&buyPct>waitPct?'BUY':sellPct>buyPct&&sellPct>waitPct?'SELL':'WAIT';
+ const direction=valid.length>=3&&directionalPct>=55&&((dominant==='BUY'&&buyPct>=threshold)||(dominant==='SELL'&&sellPct>=threshold))?dominant:'WAIT';
  const consensus=direction==='BUY'?'BULLISH':direction==='SELL'?'BEARISH':'MIXED';
  const tone=direction==='BUY'?'text-emerald-300':direction==='SELL'?'text-rose-300':'text-amber-200';
  const safeText=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3511,10 +3514,10 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  set('ownerAutoBiasPrice',selected?formatPrice(selected.last_price):'—');
  set('ownerAutoBiasSummary',symbol+' · '+valid.length+'/'+denom+' TF valid'+(complete?' · konfluensi '+Math.max(buyPct,sellPct)+'%':' · data belum lengkap'));
  set('ownerAutoBiasPercent','BUY '+buyPct+'% · SELL '+sellPct+'% · WAIT '+waitPct+'%');
- const reason=direction==='BUY'?'BUY valid: '+bull+'/'+denom+' timeframe bullish ('+buyPct+'%), '+bear+' bearish, '+neutral+' netral. Seluruh timeframe tersedia dan konfluensi melewati ambang '+threshold+'%.':
- direction==='SELL'?'SELL valid: '+bear+'/'+denom+' timeframe bearish ('+sellPct+'%), '+bull+' bullish, '+neutral+' netral. Seluruh timeframe tersedia dan konfluensi melewati ambang '+threshold+'%.':
- valid.length<3?'WAIT: data candle valid baru '+valid.length+'/'+denom+' timeframe; minimal 3 diperlukan untuk membaca konfluensi.':
- 'WAIT: arah belum cukup kompak. BUY '+buyPct+'%, SELL '+sellPct+'%, netral '+waitPct+'%. Perlu minimal '+threshold+'% keselarasan satu arah.';
+ const reason=direction==='BUY'?'BIAS BUY: keselarasan bullish berbobot '+buyPct+'%; dominasi arah '+directionalPct+'% dari '+valid.length+' TF valid. Cari retest demand dan konfirmasi struktur.':
+ direction==='SELL'?'BIAS SELL: keselarasan bearish berbobot '+sellPct+'%; dominasi arah '+directionalPct+'% dari '+valid.length+' TF valid. Cari retest supply dan konfirmasi struktur.':
+ valid.length<3?'WAIT: hanya '+valid.length+'/'+denom+' timeframe memiliki candle valid; minimal 3 diperlukan.':
+ 'WAIT: belum ada dominasi yang memenuhi validasi. BUY '+buyPct+'%, SELL '+sellPct+'%, sideways '+waitPct+'%, dominasi arah '+directionalPct+'%. Tunggu struktur lebih jelas.';
  set('ownerAutoBiasReason',reason);
  set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+'. Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
  window.ownerBiasNextRefreshAt=Date.now()+60000;
