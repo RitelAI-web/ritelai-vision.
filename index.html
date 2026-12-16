@@ -3626,7 +3626,24 @@ function startSMCAutoRefresh(){
  if(window.smcAutoInterval)clearInterval(window.smcAutoInterval);
  window.smcAutoInterval=setInterval(()=>{if(document.visibilityState==='visible')runSMCWorkbench({auto:true});},60000);
 }
-document.addEventListener('DOMContentLoaded',()=>{syncSMCSymbol();startSMCAutoRefresh();});
+document.addEventListener('DOMContentLoaded',()=>{
+ syncSMCSymbol();startSMCAutoRefresh();
+ const panel=document.getElementById('smcDetails');
+ if(panel&&!panel.dataset.recoveryBound){
+  panel.dataset.recoveryBound='1';
+  panel.addEventListener('toggle',async()=>{
+   if(!panel.open)return;
+   const status=document.getElementById('smcStatus');
+   if(status)status.textContent='Memeriksa akses paket dan menyiapkan analisis SMC…';
+   const allowed=await refreshSMCAccess(true);
+   if(allowed){
+    const content=document.getElementById('smcDetailsContent');
+    if(content)content.classList.remove('hidden');
+    scheduleSMCAutoRefresh(true);
+   }
+  });
+ }
+});
 </script>
 <script>
 /* Independent owner clock: its own deadline avoids stale shared timer state. */
