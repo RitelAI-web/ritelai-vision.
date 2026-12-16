@@ -4,7 +4,7 @@ const URL=Deno.env.get("SUPABASE_URL")!, ANON=Deno.env.get("SUPABASE_ANON_KEY")!
 const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:cors});
-const ALL_SYMBOLS=["XAUUSD"];
+const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
 const PRIORITY_SYMBOLS=["XAUUSD"];
 const pip=(s:string)=>s==="BTCUSD"?1:s==="USDJPY"?0.01:s==="XAUUSD"?0.01:s==="US30"?1:s.endsWith("USD")&&["ETHUSD","SOLUSD"].includes(s)?0.01:0.0001;
 async function market(userId:string,body:any){
@@ -51,9 +51,9 @@ Deno.serve(async(req)=>{
   if(action==="scan"){
    const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());
    const isWeekday=["Mon","Tue","Wed","Thu","Fri"].includes(weekday);
-   const requestedSymbols=body.scan_scope==="all"?ALL_SYMBOLS:PRIORITY_SYMBOLS;
-   // Keep mapping XAUUSD while the market is closed so READY pre-market plans are prepared from the latest closed candles.
-   const scanSymbols=requestedSymbols;
+   // Owner's trading calendar: XAUUSD Monday–Friday, BTCUSD Saturday–Sunday.
+   // Enforce this even if a caller requests a broad scan.
+   const scanSymbols=isWeekday?["XAUUSD"]:["BTCUSD"];
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const setupLifetimeMs=(_status:string)=>10*60*1000;
    const nowIso=new Date().toISOString();
@@ -103,7 +103,8 @@ Deno.serve(async(req)=>{
        const matchingFvgs=fvgRows.filter((z:any)=>String(z.type||"").toUpperCase()===wantedFvg&&Number(z.high)>Number(z.low));
        const fvgConfluence=matchingFvgs.length>0;
        const fvgZone=fvgConfluence?matchingFvgs.sort((a:any,b:any)=>Math.abs((Number(a.low)+Number(a.high))/2-referencePrice)-Math.abs((Number(b.low)+Number(b.high))/2-referencePrice))[0]:null;
-       const obConfluence=Boolean(row.order_block||(sideTf==="BUY"?(row.demand||row.buy_zone):(row.supply||row.sell_zone)));
+       // Directional OB validation: demand supports BUY, supply supports SELL only.
+       const obConfluence=Boolean(sideTf==="BUY"?row.demand:row.supply);
        const pdPosition=String(row.premium_discount?.position||"").toUpperCase();
        const pdConfluence=sideTf==="BUY"?pdPosition==="DISCOUNT":pdPosition==="PREMIUM";
        const srLevel=Number(sideTf==="BUY"?row.nearest_swing_low:row.nearest_swing_high);
