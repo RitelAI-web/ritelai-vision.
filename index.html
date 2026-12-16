@@ -3501,8 +3501,12 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const selected=tfScores.find(x=>x.timeframe===timeframe)||tfScores.find(x=>x.timeframe==='M15')||tfScores[0];
  const bull=tfScores.filter(x=>x._b>x._s).length,bear=tfScores.filter(x=>x._s>x._b).length,neutral=valid.length-bull-bear,denom=expected.length,validDenom=Math.max(1,valid.length);
  const weighted=data?.bias||{};
- const buyPct=Math.round(Number(weighted.bullish_alignment_pct)||0),sellPct=Math.round(Number(weighted.bearish_alignment_pct)||0),waitPct=Math.round(Number(weighted.sideways_alignment_pct)||Math.max(0,100-buyPct-sellPct));
- const directionalPct=Math.round(Number(weighted.directional_alignment_pct)||0);
+ const localBullPct=Math.round(bull/validDenom*100),localBearPct=Math.round(bear/validDenom*100);
+ const hasWeighted=Number.isFinite(Number(weighted.bullish_alignment_pct))&&Number.isFinite(Number(weighted.bearish_alignment_pct));
+ const buyPct=hasWeighted?Math.round(Number(weighted.bullish_alignment_pct)):localBullPct;
+ const sellPct=hasWeighted?Math.round(Number(weighted.bearish_alignment_pct)):localBearPct;
+ const waitPct=hasWeighted?Math.round(Number(weighted.sideways_alignment_pct)||0):Math.max(0,100-buyPct-sellPct);
+ const directionalPct=hasWeighted?Math.round(Number(weighted.directional_alignment_pct)||0):Math.round((bull+bear)/validDenom*100);
  const threshold=35;
  const dominant=buyPct>sellPct&&buyPct>waitPct?'BUY':sellPct>buyPct&&sellPct>waitPct?'SELL':'WAIT';
  const direction=valid.length>=3&&directionalPct>=55&&((dominant==='BUY'&&buyPct>=threshold)||(dominant==='SELL'&&sellPct>=threshold))?dominant:'WAIT';
