@@ -1715,6 +1715,15 @@ function ritelOwnerAlertVibrate(kind="normal"){
 
 
 
+async function restoreOwnerNewsAlertMode(){
+ if(!isOwnerRole(currentRole)||!currentUser)return false;
+ ritelOwnerNewsAlert.armed=true;
+ const ok=await syncRitelAIPushSubscription({requestPermission:false});
+ const el=document.getElementById("ownerNewsAlertStatus");
+ if(el)el.textContent=ok?"MODE SIAGA OTOMATIS AKTIF · push OWNER tersinkron tanpa menekan tombol lagi.":"Mode Siaga halaman aktif. Push menunggu izin/registrasi perangkat satu kali.";
+ renderNextNewsReminder();
+ return ok;
+}
 async function activateOwnerNewsAlertMode(){
  if(!isOwnerRole(currentRole)){toast("Mode Siaga News hanya untuk OWNER.");return;}
  ritelOwnerNewsAlert.armed=true;
@@ -2934,7 +2943,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   }
   supabaseClient.auth.onAuthStateChange((event,session)=>{
    if(event==='PASSWORD_RECOVERY')showPasswordRecovery();
-   if(event!=='INITIAL_SESSION')setTimeout(()=>refreshAuth(),0);
+   if(event!=='INITIAL_SESSION')setTimeout(async()=>{await refreshAuth();await restoreOwnerNewsAlertMode();},0);
   });
   // Fallback for browsers where the recovery event arrives before UI listeners finish binding.
   const recoveryHash=new URLSearchParams(window.location.hash.replace(/^#/,''));
@@ -2950,7 +2959,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   }
   const signInButton=document.getElementById('authSignInBtn');
   if(signInButton&&!signInButton.dataset.bound){signInButton.dataset.bound='1';signInButton.addEventListener('click',()=>{void signIn();});}
-  await refreshAuth();await refreshRitelAIPushStatus();await refreshOwnerSMCPushStatus();await loadPlans();
+  await refreshAuth();await refreshRitelAIPushStatus();await refreshOwnerSMCPushStatus();await restoreOwnerNewsAlertMode();await loadPlans();
   await loadMarketIntelligence({silent:true});
   scheduleSMCAutoRefresh(true);
   startMarketAutoRefresh();
