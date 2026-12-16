@@ -846,7 +846,7 @@ Deno.serve(async (request: Request) => { /* RITELAI_CORS_WRAPPER_V1 */
   try { body = await request.json(); }
   catch { return reply({ status: "error", error: "Body request harus berupa JSON." }, 400); }
   let trustedServerRequest = false;
-  if (body?.action === "check_news_access" || body?.action === "market_calendar" || body?.action === "market_news") {
+  if (body?.action === "check_news_access" || body?.action === "check_smc_access" || body?.action === "market_calendar" || body?.action === "market_news") {
     const auth = request.headers.get("Authorization") || "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -877,7 +877,7 @@ Deno.serve(async (request: Request) => { /* RITELAI_CORS_WRAPPER_V1 */
       const role = String(profile?.role || "").toLowerCase().trim().replace(/[\\s-]+/g, "_");
       const planCode = String((subscription?.plans as any)?.code || "").toLowerCase();
       const allowed = ["owner", "admin", "super_admin"].includes(role) || ["pro", "elite"].includes(planCode);
-      if (body?.action === "check_news_access") return reply({ status: "ok", allowed, planCode: ["owner","admin","super_admin"].includes(role) ? "admin" : planCode });
+      if (body?.action === "check_news_access" || body?.action === "check_smc_access") return reply({ status: "ok", allowed, planCode: ["owner","admin","super_admin"].includes(role) ? "admin" : planCode });
       if (!allowed) return reply({ status: "error", error: "News & Kalender hanya tersedia untuk paket Pro dan Elite aktif. Silakan upgrade paket." }, 403);
     }
   }
