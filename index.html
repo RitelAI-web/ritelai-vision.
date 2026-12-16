@@ -3402,7 +3402,8 @@ async function runSMCWorkbench(options={}){
   const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rows=Array.isArray(data.timeframes)?data.timeframes:[];
   const valid=rows.filter(x=>x.status==='ok');
-  document.getElementById('smcConsensus').textContent=data.consensus||'MIXED';
+  const biasInfo=data.bias||{},biasPct=Number(data.consensus==='BULLISH'?biasInfo.bullish_alignment_pct:data.consensus==='BEARISH'?biasInfo.bearish_alignment_pct:Math.max(Number(biasInfo.bullish_alignment_pct||0),Number(biasInfo.bearish_alignment_pct||0)));
+  document.getElementById('smcConsensus').textContent=(data.consensus||'MIXED')+(Number.isFinite(biasPct)&&valid.length?' · '+biasPct+'% alignment':'');
   const compactBias=document.getElementById('smcCompactBias'),compactPrice=document.getElementById('smcCompactPrice'),compactStatus=document.getElementById('smcCompactStatus');
   if(compactBias){const ownerView=isOwnerRole(currentRole),compactValue=ownerView?(data.consensus==='BULLISH'?'BUY':data.consensus==='BEARISH'?'SELL':'WAIT'):(data.consensus||'NEUTRAL');compactBias.textContent=compactValue;compactBias.className='block mt-1 text-sm '+(compactValue==='BUY'||compactValue==='BULLISH'?'text-emerald-300':compactValue==='SELL'||compactValue==='BEARISH'?'text-rose-300':'text-amber-200');}
   if(compactPrice)compactPrice.textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
@@ -3410,7 +3411,7 @@ async function runSMCWorkbench(options={}){
   if(isOwnerRole(currentRole))updateOwnerAutoBias(data,symbol,timeframe,fmt);
   const ownerBias=document.getElementById('ownerBiasLive');if(ownerBias&&isOwnerRole(currentRole))ownerBias.textContent='Bias otomatis '+(data.consensus||'MIXED')+' · '+symbol+' · '+fmt(rows.find(x=>x.timeframe===timeframe)?.last_price)+' · diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID')+'. Bersumber dari candle market, bukan gambar upload.';
   document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
-  document.getElementById('smcReady').textContent=valid.length+' / 8';
+  document.getElementById('smcReady').textContent=valid.length+' / '+rows.length;
   document.getElementById('smcTimeframeGrid').innerHTML=rows.map(x=>'<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><b class="block text-[10px]">'+safe(x.timeframe)+'</b><span class="text-[10px] '+(x.trend==='BULLISH'?'text-emerald-300':x.trend==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+safe(x.trend||x.status)+'</span><small class="block muted text-[9px] mt-1">'+safe(x.structure||x.candle_count+' candles')+'</small></div>').join('');
   window.lastSMCChartData=data;window.lastSMCFocus=rows.find(x=>x.timeframe===timeframe);renderSMCAnalysisChart(data,window.lastSMCFocus,Number(data.broker_quote?.mid)||null);
   renderSMCAllTimeframeCharts(rows);
@@ -3423,7 +3424,8 @@ async function runSMCWorkbench(options={}){
   const gaps=focus?.fvg||[];
   document.getElementById('smcFvg').innerHTML=gaps.length?gaps.map(z=>'<div class="rounded-lg bg-slate-900 p-2 mb-2"><b>'+safe(z.type)+'</b><p class="muted mt-1">'+fmt(z.low)+' – '+fmt(z.high)+'</p><small class="muted">'+safe(z.formed_at)+'</small></div>').join(''):'Belum ditemukan FVG aktif pada rentang candle yang diperiksa.';
   const bull=valid.filter(x=>x.trend==='BULLISH').length,bear=valid.filter(x=>x.trend==='BEARISH').length;
-  document.getElementById('smcGuidance').textContent=data.consensus==='BULLISH'?'Mayoritas timeframe bullish ('+bull+'/'+valid.length+'). Prioritaskan mencari konfirmasi buy di pullback; hindari mengejar candle impulsif.':data.consensus==='BEARISH'?'Mayoritas timeframe bearish ('+bear+'/'+valid.length+'). Prioritaskan mencari konfirmasi sell saat retracement; perhatikan area demand.':'Timeframe belum searah. Tunggu struktur lebih jelas atau gunakan mode menunggu; jangan memaksakan entry.';
+  const alignText='Keselarasan TF berbobot: BUY '+Number(biasInfo.bullish_alignment_pct||0)+'% · SELL '+Number(biasInfo.bearish_alignment_pct||0)+'% · SIDEWAYS '+Number(biasInfo.sideways_alignment_pct||0)+'%. Ini bukan win rate.';
+  document.getElementById('smcGuidance').textContent=(data.consensus==='BULLISH'?'Bias harga BULLISH. Cari konfirmasi BUY saat pullback ke demand/discount; hindari mengejar candle impulsif.':data.consensus==='BEARISH'?'Bias harga BEARISH. Cari konfirmasi SELL saat retracement ke supply/premium; hindari mengejar candle impulsif.':'Bias harga MIXED/sideways. Tunggu BOS/CHoCH dan konfirmasi struktur; jangan memaksakan entry.')+' '+alignText;
   document.getElementById('smcDisclaimer').textContent=data.disclaimer||'Analisis estimasi berbasis candle tertutup.';
   status.textContent='Diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
  }catch(e){
