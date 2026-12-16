@@ -153,7 +153,16 @@ Deno.serve(async(req)=>{
     const structure=bosUp?"BULLISH BOS":bosDown?"BEARISH BOS":lastHigh&&lastLow&&priorHigh&&priorLow?(lastHigh.price>priorHigh.price&&lastLow.price>priorLow.price?"HH + HL":lastHigh.price<priorHigh.price&&lastLow.price<priorLow.price?"LH + LL":"RANGE / TRANSITION"):"STRUCTURE FORMING";
     const fvg=[];
     for(let i=Math.max(2,look.length-35);i<look.length;i++){const a=look[i-2],c=look[i];if(c.low>a.high)fvg.push({type:"BULLISH FVG",low:a.high,high:c.low,formed_at:c.openTime});if(c.high<a.low)fvg.push({type:"BEARISH FVG",low:c.high,high:a.low,formed_at:c.openTime});}
-    const activeFvg=fvg.filter(z=>z.type==="BULLISH FVG"?last.close>=z.low:last.close<=z.high).slice(-3);
+    // A gap stays active only until later candle wicks fully trade through it.
+    const activeFvg=fvg.filter(z=>{
+     const formedIndex=look.findIndex(b=>b.openTime===z.formed_at);
+     if(formedIndex<0)return false;
+     const later=look.slice(formedIndex+1);
+     const fullyMitigated=z.type==="BULLISH FVG"
+      ?later.some(b=>Number(b.low)<=z.low)
+      :later.some(b=>Number(b.high)>=z.high);
+     return !fullyMitigated;
+    }).slice(-3);
     const recentRanges=look.slice(-14).map(b=>b.high-b.low).filter(v=>Number.isFinite(v)&&v>0);
     const zoneHalfWidth=Math.max((recentRanges.reduce((a,b)=>a+b,0)/Math.max(1,recentRanges.length))*.28,last.close*.00008);
     const buyZone=lastLow?{low:+(lastLow.price-zoneHalfWidth).toFixed(8),high:+(lastLow.price+zoneHalfWidth).toFixed(8),mid:+lastLow.price.toFixed(8),basis:"Confirmed swing low + ATR buffer",formed_at:lastLow.time}:null;
@@ -193,9 +202,15 @@ Deno.serve(async(req)=>{
    });
    const settled=await Promise.all(tasks);
    const valid=settled.filter(x=>x.status==="ok");
-   const bull=valid.filter(x=>x.trend==="BULLISH").length,bear=valid.filter(x=>x.trend==="BEARISH").length;
-   const consensus=bull>bear?"BULLISH":bear>bull?"BEARISH":"MIXED";
-   const selectedRow=settled.find(x=>x.timeframe===selected);const selectedValid=selectedRow?.status==="ok";return reply({status:selectedValid?"ok":"stale",symbol,selected_timeframe:selected,generated_at:new Date().toISOString(),source:"BiQuote website feed",consensus,valid_timeframes:valid.length,timeframes:settled,chart_candles:selectedValid?(selectedRow?.chart_candles||[]):[],last_price:selectedValid?selectedRow?.last_price:null,last_closed_bar_at:selectedValid?selectedRow?.last_closed_bar_at:null,price_status:selectedValid?"REFERENCE_CANDLE_VALID":"NO_VALID_LIVE_CANDLE",warning:selectedValid?null:"Timeframe terpilih tidak memiliki candle terbaru yang valid. Chart harga dan proyeksi disembunyikan agar tidak menampilkan harga lama sebagai harga live.",broker_quote:brokerQuote,disclaimer:"Candle diambil otomatis dari feed website BiQuote. MT5 tidak diperlukan. Harga dapat berbeda dari broker karena sumber likuiditas dan spread."});
+   // Higher timeframes carry more weight. Alignment shares are not win probabilities.
+   const biasWeight:Record<string,number>={M1:1,M5:2,M15:3,M30:4,H1:5,H2:5,H4:6,H8:6,H12:6,D1:8,W1:10};
+   const weighted={bullish:0,bearish:0,sideways:0};
+   for(const row of valid){const w=biasWeight[String(row.timeframe)]||1;if(row.trend==="BULLISH")weighted.bullish+=w;else if(row.trend==="BEARISH")weighted.bearish+=w;else weighted.sideways+=w;}
+   const totalWeight=weighted.bullish+weighted.bearish+weighted.sideways;
+   const directionalWeight=weighted.bullish+weighted.bearish;
+   const consensus=weighted.bullish>weighted.bearish&&weighted.bullish>weighted.sideways?"BULLISH":weighted.bearish>weighted.bullish&&weighted.bearish>weighted.sideways?"BEARISH":"MIXED";
+   const bias={direction:consensus,bullish_alignment_pct:totalWeight?Math.round(weighted.bullish/totalWeight*100):0,bearish_alignment_pct:totalWeight?Math.round(weighted.bearish/totalWeight*100):0,sideways_alignment_pct:totalWeight?Math.round(weighted.sideways/totalWeight*100):0,directional_alignment_pct:directionalWeight?Math.round(Math.max(weighted.bullish,weighted.bearish)/directionalWeight*100):0,valid_timeframes:valid.length,total_timeframes:settled.length,weighting:"M1–W1 weighted by timeframe hierarchy",interpretation:"Persentase keselarasan timeframe, bukan probabilitas profit atau win rate."};
+   const selectedRow=settled.find(x=>x.timeframe===selected);const selectedValid=selectedRow?.status==="ok";return reply({status:selectedValid?"ok":"stale",symbol,selected_timeframe:selected,generated_at:new Date().toISOString(),source:"BiQuote website feed",consensus,bias,valid_timeframes:valid.length,timeframes:settled,chart_candles:selectedValid?(selectedRow?.chart_candles||[]):[],last_price:selectedValid?selectedRow?.last_price:null,last_closed_bar_at:selectedValid?selectedRow?.last_closed_bar_at:null,price_status:selectedValid?"REFERENCE_CANDLE_VALID":"NO_VALID_LIVE_CANDLE",warning:selectedValid?null:"Timeframe terpilih tidak memiliki candle terbaru yang valid. Chart harga dan proyeksi disembunyikan agar tidak menampilkan harga lama sebagai harga live.",broker_quote:brokerQuote,disclaimer:"Candle diambil otomatis dari feed website BiQuote. MT5 tidak diperlukan. Harga dapat berbeda dari broker karena sumber likuiditas dan spread."});
   }
   if(body.action==="watch_context"){
    const tfMap:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H4:"4h",D1:"1d",W1:"1w"};
