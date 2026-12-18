@@ -1877,7 +1877,7 @@ function showOwnerActualAlert(payload){
  const body=String(payload?.body||"Actual resmi telah diterima.");
  let overlay=document.getElementById("ritelOwnerActualOverlay");
  if(!overlay){overlay=document.createElement("div");overlay.id="ritelOwnerActualOverlay";overlay.className="fixed inset-0 z-[99999] bg-slate-950/95 p-4 flex items-center justify-center";document.body.appendChild(overlay);}
- overlay.innerHTML='<div class="w-full max-w-xl rounded-2xl border border-emerald-400/60 bg-slate-900 p-5 shadow-2xl"><div class="text-emerald-300 text-xs font-extrabold tracking-widest">OWNER · ACTUAL RESMI TERDETEKSI</div><h2 class="text-2xl font-black text-white mt-3">'+ritelEscape(title)+'</h2><div class="text-sm leading-7 text-slate-100 mt-4 whitespace-pre-wrap">'+ritelEscape(body.replace(/ · /g,"\\n"))+'</div><div class="text-amber-200 text-xs mt-4">Arah awal bukan jaminan entry. Konfirmasi DXY, yield, spread, dan price action Gold.</div><button class="w-full mt-5 rounded-xl bg-emerald-400 text-slate-950 font-bold py-3" onclick="document.getElementById(\'ritelOwnerActualOverlay\')?.remove()">Tutup panel</button></div>';
+ overlay.innerHTML='<div class="w-full max-w-xl rounded-2xl border border-emerald-400/60 bg-slate-900 p-5 shadow-2xl"><div class="text-emerald-300 text-xs font-extrabold tracking-widest">OWNER · ACTUAL RESMI TERDETEKSI</div><h2 class="text-2xl font-black text-white mt-3">'+ritelEscape(title)+'</h2><div class="text-sm leading-7 text-slate-100 mt-4 whitespace-pre-wrap">'+ritelEscape(body.replace(/ · /g,"\n"))+'</div><div class="text-amber-200 text-xs mt-4">Arah awal bukan jaminan entry. Konfirmasi DXY, yield, spread, dan price action Gold.</div><button class="w-full mt-5 rounded-xl bg-emerald-400 text-slate-950 font-bold py-3" onclick="document.getElementById(\'ritelOwnerActualOverlay\')?.remove()">Tutup panel</button></div>';
  overlay.style.display="flex";ritelOwnerAlertBeep("actual");ritelOwnerAlertVibrate("actual");
  const status=document.getElementById("ownerNewsAlertStatus");if(status)status.textContent="ACTUAL TERDETEKSI · panel Owner terbuka otomatis.";
 }
@@ -3814,7 +3814,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  fields.concat(['simDirection','simCurrency']).forEach(id=>$(id).addEventListener('input',recalc));
  $('simCurrency').addEventListener('change',()=>{$('simEquity').value=currency()==='USC'?22000:currency()==='IDR'?3674000:220;recalc();});
  $('simReset').addEventListener('click',reset);
- $('simCopy').addEventListener('click',()=>{const d=window.__ritelSimLast||{};const out=Object.entries(d).map(([k,v])=>k+': '+v).join('\\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(out).then(()=>toast('Hasil simulasi disalin.')).catch(()=>toast('Gagal menyalin hasil.'));else toast('Fitur salin tidak didukung browser ini.');});
+ $('simCopy').addEventListener('click',()=>{const d=window.__ritelSimLast||{};const out=Object.entries(d).map(([k,v])=>k+': '+v).join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(out).then(()=>toast('Hasil simulasi disalin.')).catch(()=>toast('Gagal menyalin hasil.'));else toast('Fitur salin tidak didukung browser ini.');});
  setProfiles(true);
 })();
 </script>
