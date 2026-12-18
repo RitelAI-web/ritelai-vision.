@@ -34,8 +34,8 @@ test('every declared workspace tab has a corresponding panel', () => {
 });
 
 test('all non-empty inline JavaScript blocks parse', () => {
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-    .filter(([, attrs, code]) => !/\\bsrc\\s*=/.test(attrs) && code.trim().length > 0);
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attrs, code]) => !/\bsrc\s*=/.test(attrs) && code.trim().length > 0);
   assert.ok(scripts.length > 0, 'No inline application scripts found');
   for (let index = 0; index < scripts.length; index++) {
     const [, , code] = scripts[index];
