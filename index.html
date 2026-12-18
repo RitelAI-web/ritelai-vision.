@@ -753,40 +753,51 @@ header .brandtitle span{background:linear-gradient(90deg,#8be9f3,#f4d98b);-webki
 
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" defer></script>
-<style id="ritelai-mobile-native-v2">
-/* Dedicated Android app shell: the web workspace remains intact underneath. */
+<style id="ritelai-mobile-native-v3">
+/* RitelAI native mobile refresh: graphite / emerald / acid-lime; remove legacy blue surfaces. */
+:root{--rv-bg:#080d0b;--rv-panel:#101916;--rv-panel-2:#14211c;--rv-line:rgba(167,243,208,.13);--rv-accent:#6ee7b7;--rv-lime:#bef264;--rv-muted:#9aaea4}
 @media(max-width:767px){
- body{background:#05070d!important;color:#f4f7fb!important;padding-bottom:88px}
- body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% -15%,rgba(13,148,136,.22),transparent 48%),linear-gradient(180deg,#070b13,#05070d 62%)}
- header.sticky{background:rgba(5,8,15,.94)!important;border-color:rgba(255,255,255,.08)!important}
+ html,body{background:#080d0b!important;color:#edf7f0!important}
+ body{padding-bottom:94px!important}
+ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% -12%,rgba(74,222,128,.18),transparent 46%),radial-gradient(ellipse at 100% 45%,rgba(20,83,45,.12),transparent 52%),linear-gradient(180deg,#0b120f,#080d0b 65%)!important}
+ header.sticky{background:rgba(8,13,11,.96)!important;border-color:var(--rv-line)!important;backdrop-filter:blur(22px)!important}
  header.sticky>div{padding:12px 14px!important}
- .brandtitle{font-size:15px!important;letter-spacing:-.04em}
- header .rv-brand-mark{width:42px!important;height:42px!important;border-radius:15px!important;background:linear-gradient(145deg,#102d35,#101a26)!important;border:1px solid rgba(45,212,191,.42);box-shadow:0 5px 22px rgba(20,184,166,.16)}
+ .brandtitle{font-size:15px!important;letter-spacing:-.04em;color:#f0fdf4!important}
+ .brandtitle .text-cyan-300{color:#bef264!important}
+ header .rv-brand-mark{width:42px!important;height:42px!important;border-radius:15px!important;background:linear-gradient(145deg,#183b2b,#101b16)!important;border:1px solid rgba(110,231,183,.48)!important;box-shadow:0 5px 24px rgba(74,222,128,.18)!important}
  header .rv-brand-mark svg{width:31px!important;height:31px!important}
- header .desktop-only,header .hidden.md\:flex{display:none!important}
+ header .desktop-only,header .hidden.md\\:flex{display:none!important}
  header button.btn{padding:9px 11px!important;font-size:10px!important}
- main.max-w-7xl{padding:10px 12px 26px!important}
- #launchPromoBanner{border-radius:15px!important;background:linear-gradient(100deg,rgba(124,45,18,.24),rgba(120,53,15,.08))!important}
- #smcAccessLock{border-radius:15px!important}
- main>section.rounded-2xl{border-radius:18px!important}
- #workspaceLauncher{border-radius:18px!important}
+ main.max-w-7xl{padding:10px 12px 28px!important}
+ main .glass,.panel .glass,.modal .glass{background:linear-gradient(145deg,rgba(19,31,25,.97),rgba(12,20,16,.98))!important;border-color:var(--rv-line)!important;box-shadow:0 12px 34px rgba(0,0,0,.2)!important}
+ main .bg-slate-950,main .bg-slate-900,main .bg-\\[\\#07111f\\]{background-color:#0d1712!important}
+ main [class*=border-cyan],main [class*=border-blue]{border-color:rgba(110,231,183,.22)!important}
+ main [class*=text-cyan],main [class*=text-blue]{color:#86efac!important}
+ main [class*=bg-cyan],main [class*=bg-blue]{background-color:rgba(34,197,94,.12)!important}
+ main button.btn.primary,main button.bg-cyan-600,main button.bg-blue-600{background:linear-gradient(120deg,#34d399,#a3e635)!important;color:#07130d!important;border:0!important;box-shadow:0 5px 18px rgba(74,222,128,.18)!important}
+ main .pill{border-color:rgba(110,231,183,.22)!important;background:rgba(34,197,94,.08)!important;color:#bbf7d0!important}
+ main .muted{color:#9aafa4!important}
+ main .field,main input,main select,main textarea{background:#0b1510!important;border-color:rgba(167,243,208,.18)!important;color:#effdf4!important}
+ #launchPromoBanner{border-radius:16px!important;background:linear-gradient(110deg,rgba(132,204,22,.14),rgba(20,83,45,.12))!important;border-color:rgba(190,242,100,.22)!important}
+ #smcAccessLock,#workspaceLauncher{border-radius:18px!important}
  #workspaceLauncher .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- #workspaceLauncher button{min-height:92px;border-radius:15px!important;background:linear-gradient(145deg,#111c2a,#0b111b)!important;border-color:rgba(148,163,184,.13)!important}
- #navMenuToggle{width:100%;border-radius:13px!important}
- #mainNavMenu{grid-template-columns:repeat(3,minmax(0,1fr))!important;border-radius:17px!important}
- .navbtn{white-space:normal!important;flex-direction:column!important;gap:5px!important;font-size:9px!important;min-height:64px!important;text-align:center}
+ #workspaceLauncher button{min-height:96px;border-radius:16px!important;background:linear-gradient(145deg,#17251d,#0e1712)!important;border:1px solid var(--rv-line)!important}
+ #navMenuToggle{width:100%;border-radius:14px!important;background:#14231a!important;border-color:var(--rv-line)!important;color:#bbf7d0!important}
+ #mainNavMenu{border-radius:18px!important;background:#0d1712!important;border-color:var(--rv-line)!important}
+ .navbtn{white-space:normal!important;flex-direction:column!important;gap:5px!important;font-size:9px!important;min-height:66px!important;text-align:center;color:#a7b8ae!important}
  .navbtn i{font-size:17px!important}
+ .navbtn.active{color:#bef264!important;background:rgba(74,222,128,.1)!important}
  .panel .glass{border-radius:17px!important}
  .panel .grid{gap:10px}
  .panel h2{letter-spacing:-.035em}
  .field{min-height:44px!important;font-size:13px!important}
- .rv-native-bottom{position:fixed;z-index:80;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1.15fr 1fr 1fr;align-items:end;gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(7,10,17,.97);border-top:1px solid rgba(148,163,184,.18);backdrop-filter:blur(20px);box-shadow:0 -12px 34px rgba(0,0,0,.38)}
- .rv-native-bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;color:#8793a5;font-size:9px;font-weight:700;border:0;background:transparent}
+ .rv-native-bottom{position:fixed;z-index:80;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1.15fr 1fr 1fr;align-items:end;gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:rgba(8,14,10,.97)!important;border-top:1px solid var(--rv-line)!important;backdrop-filter:blur(22px);box-shadow:0 -12px 34px rgba(0,0,0,.42)}
+ .rv-native-bottom button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;color:#82958a;font-size:9px;font-weight:700;border:0;background:transparent}
  .rv-native-bottom button i{font-size:18px}
- .rv-native-bottom button.is-active{color:#5eead4}
- .rv-native-bottom .rv-create{height:50px;width:54px;justify-self:center;align-self:center;border-radius:17px;color:#061015;background:linear-gradient(135deg,#5eead4,#a3e635);box-shadow:0 5px 20px rgba(45,212,191,.28);font-size:22px}
+ .rv-native-bottom button.is-active{color:#bef264!important}
+ .rv-native-bottom .rv-create{height:52px;width:56px;justify-self:center;align-self:center;border-radius:18px;color:#07130d!important;background:linear-gradient(135deg,#6ee7b7,#bef264)!important;box-shadow:0 5px 22px rgba(110,231,183,.25);font-size:22px}
  .rv-native-bottom .rv-create i{font-size:21px}
- #rvScrollProgress{top:0!important}
+ #rvScrollProgress{top:0!important;background:linear-gradient(90deg,#34d399,#bef264)!important}
 }
 @media(min-width:768px){.rv-native-bottom{display:none!important}}
 </style>
