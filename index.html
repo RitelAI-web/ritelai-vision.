@@ -802,22 +802,52 @@ header .brandtitle span{background:linear-gradient(90deg,#8be9f3,#f4d98b);-webki
 }
 @media(min-width:768px){.rv-native-bottom{display:none!important}}
 
-/* RitelAI Chart Vision v2 — visible premium terminal refresh */
-:root{--rv-accent:#a3e635;--rv-teal:#5eead4;--rv-panel:rgba(10,22,36,.88);--rv-line:rgba(94,234,212,.19)}
-body{background:radial-gradient(ellipse at 12% -8%,rgba(13,148,136,.17),transparent 35%),radial-gradient(ellipse at 100% 10%,rgba(56,189,248,.10),transparent 32%),#050b14!important;color:#e8f2fa}
-header.sticky{background:rgba(4,12,22,.94)!important;border-color:rgba(94,234,212,.2)!important;box-shadow:0 12px 36px rgba(0,0,0,.24)}
-.rv-brand-mark{background:linear-gradient(145deg,#132d32 0%,#0a1825 55%,#101d35 100%)!important;border:1px solid rgba(190,242,100,.48)!important;box-shadow:0 0 0 3px rgba(163,230,53,.07),0 0 26px rgba(45,212,191,.18),inset 0 1px 0 rgba(255,255,255,.16)!important}
-.brandtitle{letter-spacing:-.055em!important;font-weight:800!important;background:linear-gradient(95deg,#f0fdf4 0%,#a5f3fc 58%,#d9f99d 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-#workspaceLauncher,.glass,.panel>.glass{background:linear-gradient(145deg,rgba(14,31,48,.94),rgba(7,17,30,.92))!important;border-color:rgba(94,234,212,.16)!important;box-shadow:0 14px 38px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035)}
-#workspaceLauncher button,.navbtn{border-radius:14px!important;transition:transform .18s ease,border-color .18s ease,background .18s ease}
-#workspaceLauncher button:active,.navbtn:active,.btn:active{transform:scale(.98)}
-.navbtn.active{background:linear-gradient(100deg,rgba(13,148,136,.24),rgba(163,230,53,.09))!important;border:1px solid rgba(94,234,212,.35)!important;color:#d9f99d!important}
-.btn.primary{background:linear-gradient(110deg,#0f766e,#0e7490 58%,#365314)!important;border:1px solid rgba(190,242,100,.35)!important;box-shadow:0 7px 20px rgba(13,148,136,.2)}
-.panel{animation:rvPanelIn .22s ease both}
-@keyframes rvPanelIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-#rvScrollProgress{background:linear-gradient(90deg,#a3e635,#5eead4,#38bdf8)!important}
-.rv-native-bottom{background:rgba(4,12,22,.94)!important;border-color:rgba(94,234,212,.22)!important;backdrop-filter:blur(18px)}
-.rv-native-bottom .rv-create{background:linear-gradient(145deg,#a3e635,#5eead4)!important;color:#07111f!important;box-shadow:0 0 24px rgba(94,234,212,.25)}
+/* RitelAI Chart Vision v3 — reference-inspired professional trading terminal */
+:root{--rv-accent:#54e6dc;--rv-teal:#2dd4bf;--rv-blue:#60a5fa;--rv-violet:#a78bfa;--rv-panel:rgba(11,19,38,.92);--rv-line:rgba(96,165,250,.22);--rv-muted:#91a4c2}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 8% 0%,rgba(20,184,166,.15),transparent 32%),radial-gradient(ellipse at 95% 8%,rgba(99,102,241,.16),transparent 34%),linear-gradient(180deg,#050914 0%,#080f20 48%,#050914 100%)!important;color:#edf4ff}
+header.sticky{background:rgba(5,10,23,.94)!important;border-color:rgba(96,165,250,.2)!important;box-shadow:0 12px 38px rgba(0,0,0,.3)}
+.rv-brand-mark{background:linear-gradient(145deg,#102e3b,#111b39 68%,#21183c)!important;border:1px solid rgba(84,230,220,.48)!important;box-shadow:0 0 26px rgba(45,212,191,.16)}
+.brandtitle{letter-spacing:-.045em;background:linear-gradient(90deg,#f8fbff,#67e8f9 58%,#a5b4fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+main{max-width:1440px!important;padding-bottom:calc(94px + env(safe-area-inset-bottom))!important}
+main .glass,.panel>.glass,.panel .glass{background:linear-gradient(145deg,rgba(15,27,52,.96),rgba(8,15,31,.96))!important;border:1px solid rgba(96,165,250,.17)!important;box-shadow:0 14px 38px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.025)!important}
+main .muted,.muted{color:#93a8c7!important}
+main .field,main input,main select,main textarea{background:#080f20!important;border-color:rgba(96,165,250,.24)!important;color:#edf4ff!important}
+#launchPromoBanner{border-radius:15px!important;background:linear-gradient(105deg,rgba(124,58,237,.15),rgba(8,145,178,.12))!important;border-color:rgba(167,139,250,.24)!important}
+#launchPromoBanner b{color:#c4b5fd!important}
+#smcAccessLock{border-radius:17px!important;background:linear-gradient(110deg,rgba(124,58,237,.13),rgba(8,145,178,.12))!important;border-color:rgba(167,139,250,.3)!important}
+main>section.rounded-2xl.border.border-cyan-800\/35{position:relative;overflow:hidden;border:1px solid rgba(84,230,220,.27)!important;border-radius:21px!important;background:radial-gradient(ellipse at 92% 0%,rgba(99,102,241,.22),transparent 42%),linear-gradient(120deg,#10243b,#111a37 65%,#15132d)!important;box-shadow:0 18px 45px rgba(0,0,0,.28)}
+main>section.rounded-2xl.border.border-cyan-800\/35 h1{font-size:clamp(21px,4vw,30px)!important;letter-spacing:-.05em}
+main>section.rounded-2xl.border.border-cyan-800\/35 [class*=tracking-widest]{color:#67e8f9!important}
+#workspaceLauncher{border-radius:19px!important;background:linear-gradient(145deg,rgba(13,26,49,.97),rgba(7,14,29,.96))!important}
+#workspaceLauncher .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+#workspaceLauncher button{min-height:88px;border-radius:15px!important;background:linear-gradient(145deg,rgba(20,39,69,.96),rgba(10,19,39,.96))!important;border:1px solid rgba(96,165,250,.2)!important;box-shadow:inset 0 1px rgba(255,255,255,.03);transition:transform .18s,border-color .18s}
+#workspaceLauncher button:active{transform:scale(.98)}
+#workspaceLauncher button b{color:#eff6ff!important}
+#workspaceLauncher button i{font-size:19px}
+#navMenuToggle{width:100%;border-radius:13px!important;background:rgba(15,27,52,.92)!important;border-color:rgba(96,165,250,.25)!important;color:#b9d8ff!important}
+#mainNavMenu{border-radius:18px!important;background:#0b1429!important;border-color:rgba(96,165,250,.2)!important}
+.navbtn{white-space:normal!important;flex-direction:column!important;gap:5px!important;font-size:9px!important;min-height:64px!important;text-align:center;color:#93a8c7!important}
+.navbtn i{font-size:17px!important}
+.navbtn.active{color:#67e8f9!important;background:rgba(34,211,238,.1)!important;border-color:rgba(34,211,238,.2)!important}
+.nav-group-label{color:#67e8f9!important;letter-spacing:.16em}
+.panel{scroll-margin-top:76px}
+.panel h2{letter-spacing:-.04em}
+.panel .rounded-xl,.panel .rounded-2xl{border-color:rgba(96,165,250,.17)}
+.panel .bg-slate-950\/70,.panel .bg-slate-900{background:rgba(5,12,27,.78)!important}
+.panel .text-cyan-300,.panel .text-cyan-200{color:#67e8f9!important}
+.panel .text-emerald-300,.panel .text-emerald-200{color:#5eead4!important}
+.panel .text-amber-200,.panel .text-amber-100{color:#c4b5fd!important}
+.panel .border-amber-700\/40,.panel .border-amber-700\/50{border-color:rgba(167,139,250,.28)!important}
+.pill{border-color:rgba(84,230,220,.25)!important;background:rgba(34,211,238,.08)!important;color:#a5f3fc!important}
+.btn.primary{background:linear-gradient(110deg,#0891b2,#4f46e5)!important;color:white!important;border:0!important;box-shadow:0 7px 22px rgba(8,145,178,.22)}
+.btn:not(.primary){border-color:rgba(96,165,250,.25)!important}
+.rv-native-bottom{background:rgba(4,9,22,.96)!important;border-color:rgba(96,165,250,.22)!important;backdrop-filter:blur(20px);box-shadow:0 -12px 38px rgba(0,0,0,.42)}
+.rv-native-bottom button.is-active{color:#67e8f9!important}
+.rv-native-bottom .rv-create{background:linear-gradient(145deg,#22d3ee,#6366f1)!important;color:#fff!important;box-shadow:0 0 25px rgba(34,211,238,.24)}
+#rvScrollProgress{background:linear-gradient(90deg,#22d3ee,#6366f1,#a78bfa)!important}
+@media(min-width:768px){#workspaceLauncher .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.rv-native-bottom{display:none!important}}
+@media(max-width:480px){main{padding-left:12px!important;padding-right:12px!important}#workspaceLauncher button{min-height:84px;padding:11px!important}#workspaceLauncher button span{font-size:9px!important}.panel>.glass{padding:13px!important}}
 </style>
 </head>
 <body class="min-h-screen">
