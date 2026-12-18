@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const apk = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
-const source = fs.readFileSync('index.html');
+const source = fs.readFileSync('www/index.html');
+const sourceIcon = fs.readFileSync('www/assets/ritelai-app-icon.png');
 if (!fs.existsSync(apk)) throw new Error(`APK not found: ${apk}`);
 
 function unzipEntry(entry) {
@@ -14,6 +15,7 @@ function unzipEntry(entry) {
 
 const packagedHtml = unzipEntry('assets/public/index.html');
 const icon = unzipEntry('assets/public/assets/ritelai-app-icon.png');
+const packagedSvg = unzipEntry('assets/public/assets/ritelai-app-icon.svg');
 unzipEntry('AndroidManifest.xml');
 unzipEntry('res/mipmap-xxxhdpi-v4/ic_launcher.png');
 
@@ -51,6 +53,9 @@ const requiredMarkers = [
 const missing = requiredMarkers.filter(marker => !html.toLowerCase().includes(marker.toLowerCase()));
 if (missing.length) throw new Error(`Required feature markers missing from packaged HTML: ${missing.join(', ')}`);
 if (icon.length < 1000) throw new Error('Packaged app icon is unexpectedly small or empty.');
+if (sha(icon) !== sha(sourceIcon)) throw new Error('APK launcher icon asset differs from the generated branded website icon.');
+if (!packagedSvg.toString('utf8').includes('orbit')) throw new Error('APK does not contain the updated RitelAI orbital SVG identity.');
+if (!html.includes('RitelAI orbital intelligence mark') || !html.includes('--rv-accent:#a3e635')) throw new Error('Packaged app is missing the new brand identity or visual refresh.');
 
 console.log(JSON.stringify({
   result: 'PASS',
