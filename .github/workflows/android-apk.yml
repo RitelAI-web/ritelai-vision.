@@ -33,6 +33,8 @@ jobs:
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
+      - name: Verify APK packaging and feature markers
+        run: node scripts/verify-apk.mjs android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: RitelAI-Android-debug-APK
