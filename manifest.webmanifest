@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "RitelAI Chart Vision",
+  "short_name": "RitelAI",
+  "description": "AI Market Intelligence, chart analysis, signals, news and trading journal.",
+  "lang": "id-ID",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060b14",
+  "theme_color": "#060b14",
+  "categories": [
+    "finance",
+    "business"
+  ],
+  "icons": [
+    {
+      "src": "./assets/ritelai-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
