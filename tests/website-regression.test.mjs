@@ -45,3 +45,10 @@ test('all non-empty inline JavaScript blocks parse', () => {
     assert.equal(result.status, 0, `Inline script ${index + 1} syntax error: ${result.stderr || result.stdout}`);
   }
 });
+
+test('premium orbital brand identity is present in the actual website source', () => {
+  assert.match(html, /RitelAI orbital intelligence mark/);
+  assert.match(html, /--rv-accent:#a3e635/);
+  assert.match(html, /rvOrbit/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml"/);
+});
