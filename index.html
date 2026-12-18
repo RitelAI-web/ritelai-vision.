@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#060b14">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./assets/ritelai-app-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -800,6 +801,23 @@ header .brandtitle span{background:linear-gradient(90deg,#8be9f3,#f4d98b);-webki
  #rvScrollProgress{top:0!important;background:linear-gradient(90deg,#34d399,#bef264)!important}
 }
 @media(min-width:768px){.rv-native-bottom{display:none!important}}
+
+/* RitelAI Chart Vision v2 — visible premium terminal refresh */
+:root{--rv-accent:#a3e635;--rv-teal:#5eead4;--rv-panel:rgba(10,22,36,.88);--rv-line:rgba(94,234,212,.19)}
+body{background:radial-gradient(ellipse at 12% -8%,rgba(13,148,136,.17),transparent 35%),radial-gradient(ellipse at 100% 10%,rgba(56,189,248,.10),transparent 32%),#050b14!important;color:#e8f2fa}
+header.sticky{background:rgba(4,12,22,.94)!important;border-color:rgba(94,234,212,.2)!important;box-shadow:0 12px 36px rgba(0,0,0,.24)}
+.rv-brand-mark{background:linear-gradient(145deg,#132d32 0%,#0a1825 55%,#101d35 100%)!important;border:1px solid rgba(190,242,100,.48)!important;box-shadow:0 0 0 3px rgba(163,230,53,.07),0 0 26px rgba(45,212,191,.18),inset 0 1px 0 rgba(255,255,255,.16)!important}
+.brandtitle{letter-spacing:-.055em!important;font-weight:800!important;background:linear-gradient(95deg,#f0fdf4 0%,#a5f3fc 58%,#d9f99d 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#workspaceLauncher,.glass,.panel>.glass{background:linear-gradient(145deg,rgba(14,31,48,.94),rgba(7,17,30,.92))!important;border-color:rgba(94,234,212,.16)!important;box-shadow:0 14px 38px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035)}
+#workspaceLauncher button,.navbtn{border-radius:14px!important;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+#workspaceLauncher button:active,.navbtn:active,.btn:active{transform:scale(.98)}
+.navbtn.active{background:linear-gradient(100deg,rgba(13,148,136,.24),rgba(163,230,53,.09))!important;border:1px solid rgba(94,234,212,.35)!important;color:#d9f99d!important}
+.btn.primary{background:linear-gradient(110deg,#0f766e,#0e7490 58%,#365314)!important;border:1px solid rgba(190,242,100,.35)!important;box-shadow:0 7px 20px rgba(13,148,136,.2)}
+.panel{animation:rvPanelIn .22s ease both}
+@keyframes rvPanelIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#rvScrollProgress{background:linear-gradient(90deg,#a3e635,#5eead4,#38bdf8)!important}
+.rv-native-bottom{background:rgba(4,12,22,.94)!important;border-color:rgba(94,234,212,.22)!important;backdrop-filter:blur(18px)}
+.rv-native-bottom .rv-create{background:linear-gradient(145deg,#a3e635,#5eead4)!important;color:#07111f!important;box-shadow:0 0 24px rgba(94,234,212,.25)}
 </style>
 </head>
 <body class="min-h-screen">
@@ -808,12 +826,13 @@ header .brandtitle span{background:linear-gradient(90deg,#8be9f3,#f4d98b);-webki
 <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#07111f]/95 backdrop-blur">
  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
   <div class="flex items-center gap-3">
-   <div class="rv-brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-white" aria-label="Logo RitelAI">
-   <svg viewBox="0 0 48 48" role="img" aria-label="RitelAI Pulse mark" class="w-8 h-8">
-    <defs><linearGradient id="rvPulse" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3e635"/><stop offset=".55" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
-    <path d="M7 26.5h7l4.2-12 7.2 22 5.3-15h10.3" fill="none" stroke="url(#rvPulse)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M12 8.5h24a4 4 0 0 1 4 4v23a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4v-6" fill="none" stroke="#d9f99d" stroke-opacity=".38" stroke-width="1.3"/>
-    <circle cx="31" cy="21.5" r="2.3" fill="#a3e635"/>
+   <div class="rv-brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-white" aria-label="Logo RitelAI Chart Vision">
+   <svg viewBox="0 0 48 48" role="img" aria-label="RitelAI orbital intelligence mark" class="w-8 h-8">
+    <defs><linearGradient id="rvOrbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9f99d"/><stop offset=".48" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+    <circle cx="24" cy="24" r="17.5" fill="none" stroke="url(#rvOrbit)" stroke-width="1.8" opacity=".88"/>
+    <ellipse cx="24" cy="24" rx="21" ry="8.2" transform="rotate(-34 24 24)" fill="none" stroke="#a3e635" stroke-width="1.6" opacity=".9"/>
+    <path d="M14 31.5 20.2 16h3.1l6.4 15.5M17 25.2h9.8" fill="none" stroke="#ecfccb" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="37.5" cy="10.5" r="3" fill="#d9f99d" stroke="#07111f" stroke-width="1"/>
    </svg>
   </div>
    <div><div class="brandtitle font-extrabold tracking-tight">RitelAI <span class="text-cyan-300">Chart Vision</span></div><div class="text-[9px] tracking-[.2em] muted font-bold">MARKET INTELLIGENCE</div></div>
