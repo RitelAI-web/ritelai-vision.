@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html','manifest.webmanifest','assets/**','package.json','capacitor.config.ts','.github/workflows/android-apk.yml']
+    paths: ['index.html','manifest.webmanifest','assets/**','scripts/**','package.json','capacitor.config.ts','.github/workflows/android-apk.yml']
 permissions:
   contents: read
 jobs:
@@ -20,6 +20,10 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Generate branded Android icon assets
+        run: |
+          node scripts/generate-app-assets.mjs
+          npx capacitor-assets generate --android
       - name: Prepare web bundle
         run: mkdir -p www && cp index.html www/index.html && cp manifest.webmanifest www/manifest.webmanifest && mkdir -p www/assets && cp assets/ritelai-app-icon.svg www/assets/ritelai-app-icon.svg && cp sw.js www/sw.js
       - name: Generate Android project
