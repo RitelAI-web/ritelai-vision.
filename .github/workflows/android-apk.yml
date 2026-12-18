@@ -1,0 +1,37 @@
+name: RitelAI Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html','manifest.webmanifest','assets/**','package.json','capacitor.config.ts','.github/workflows/android-apk.yml']
+permissions:
+  contents: read
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: npm install
+      - name: Prepare web bundle
+        run: mkdir -p www && cp index.html www/index.html && cp manifest.webmanifest www/manifest.webmanifest && mkdir -p www/assets && cp assets/ritelai-app-icon.svg www/assets/ritelai-app-icon.svg && cp sw.js www/sw.js
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync application
+        run: npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RitelAI-Android-debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
