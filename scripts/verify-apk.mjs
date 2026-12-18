@@ -23,6 +23,23 @@ if (sha(source) !== sha(packagedHtml)) {
 }
 
 const html = packagedHtml.toString('utf8');
+
+// Parse every non-empty inline JavaScript block from the packaged website.
+// This catches syntax regressions before an APK artifact is published.
+const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+  .filter(([, attrs, code]) => !/\\bsrc\\s*=/.test(attrs) && code.trim().length > 0);
+if (inlineScripts.length === 0) throw new Error('No inline application scripts found in packaged HTML.');
+for (let index = 0; index < inlineScripts.length; index++) {
+  const [, , code] = inlineScripts[index];
+  const check = spawnSync(process.execPath, ['--check', '-'], {
+    input: code,
+    encoding: 'utf8',
+    maxBuffer: 2 * 1024 * 1024
+  });
+  if (check.status !== 0) {
+    throw new Error(`Inline JavaScript block ${index + 1} failed syntax validation: ${check.stderr || check.stdout}`);
+  }
+}
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const uniqueIds = new Set(ids);
 if (uniqueIds.size < 300) throw new Error(`Unexpectedly low UI ID count: ${uniqueIds.size}`);
@@ -42,5 +59,6 @@ console.log(JSON.stringify({
   uniqueUiIds: uniqueIds.size,
   iconBytes: icon.length,
   requiredFeatureMarkers: requiredMarkers.length,
+  inlineScriptsSyntaxChecked: inlineScripts.length,
   note: 'Static packaging regression check only; this does not prove runtime feature behavior or device compatibility.'
 }, null, 2));
