@@ -26,8 +26,8 @@ const html = packagedHtml.toString('utf8');
 
 // Parse every non-empty inline JavaScript block from the packaged website.
 // This catches syntax regressions before an APK artifact is published.
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-  .filter(([, attrs, code]) => !/\\bsrc\\s*=/.test(attrs) && code.trim().length > 0);
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\\S]*?)<\/script>/gi)]
+  .filter(([, attrs, code]) => !/\bsrc\s*=/.test(attrs) && code.trim().length > 0);
 if (inlineScripts.length === 0) throw new Error('No inline application scripts found in packaged HTML.');
 for (let index = 0; index < inlineScripts.length; index++) {
   const [, , code] = inlineScripts[index];
