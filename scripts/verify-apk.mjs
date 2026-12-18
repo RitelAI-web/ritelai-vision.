@@ -23,7 +23,7 @@ if (sha(source) !== sha(packagedHtml)) {
 }
 
 const html = packagedHtml.toString('utf8');
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const uniqueIds = new Set(ids);
 if (uniqueIds.size < 300) throw new Error(`Unexpectedly low UI ID count: ${uniqueIds.size}`);
 
