@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('website shell and mobile navigation remain present', () => {
+  assert.match(html, /<html lang="id">/i);
+  assert.match(html, /name="viewport"/i);
+  assert.match(html, /rv-native-bottom/);
+  assert.match(html, /data-rv-nav="market"/);
+  assert.match(html, /data-rv-nav="profile"/);
+});
+
+test('core trading and account feature surfaces remain in the website bundle', () => {
+  const required = [
+    'multi-timeframe', 'XAUUSD', 'BTCUSD', 'TradingView',
+    'Parabolic SAR', 'EMA', 'order block', 'FVG', 'BOS', 'CHOCH',
+    'liquidity', 'supply', 'demand', 'Zero Floating',
+    'economicCalendar', 'journal', 'history', 'simulator',
+    'risk', 'plansModal', 'payment', 'admin', 'Supabase'
+  ];
+  const missing = required.filter(marker => !html.toLowerCase().includes(marker.toLowerCase()));
+  assert.deepEqual(missing, [], `Missing feature markers: ${missing.join(', ')}`);
+});
+
+test('every declared workspace tab has a corresponding panel', () => {
+  const tabs = new Set([...html.matchAll(/data-tab=["']([^"']+)["']/g)].map(match => match[1]));
+  const panels = new Set([...html.matchAll(/id=["']tab-([^"']+)["']/g)].map(match => match[1]));
+  const missing = [...tabs].filter(tab => !panels.has(tab));
+  assert.deepEqual(missing, [], `Tabs without panels: ${missing.join(', ')}`);
+  assert.ok(tabs.size >= 8, `Unexpectedly few workspace tabs: ${tabs.size}`);
+});
+
+test('all non-empty inline JavaScript blocks parse', () => {
+  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+    .filter(([, attrs, code]) => !/\\bsrc\\s*=/.test(attrs) && code.trim().length > 0);
+  assert.ok(scripts.length > 0, 'No inline application scripts found');
+  for (let index = 0; index < scripts.length; index++) {
+    const [, , code] = scripts[index];
+    const result = spawnSync(process.execPath, ['--check', '-'], {
+      input: code, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024
+    });
+    assert.equal(result.status, 0, `Inline script ${index + 1} syntax error: ${result.stderr || result.stdout}`);
+  }
+});
