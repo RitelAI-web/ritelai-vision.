@@ -723,6 +723,30 @@ table{border-color:var(--rv-border)}
 @media(max-width:640px){#tab-admin .glass{padding:12px;}#tab-admin .grid{column-gap:8px;row-gap:8px;}#learning-academy .rv-lesson-quiz{padding:12px;}}
 
 #smcDetails>summary::-webkit-details-marker{display:none}#smcDetails[open]>summary{padding-bottom:12px;border-bottom:1px solid rgba(100,116,139,.22)}#smcDetails>summary .btn{white-space:nowrap}#smcDetails[open]>summary .fa-chevron-down{transform:rotate(180deg)}#smcDetailsContent{min-width:0}#smcWorkbench{border-color:rgba(56,189,248,.16)}
+
+/* Fresh mobile terminal skin — keeps the existing app structure and feature IDs intact. */
+:root{--rv-gold:#f4d98b;--rv-aqua:#6ce7f2;--rv-card:#0d1929}
+.rv-brand-mark{background:radial-gradient(circle at 28% 20%,rgba(103,232,249,.22),transparent 56%),linear-gradient(145deg,#14283a,#091321)!important;border:1px solid rgba(103,232,249,.25);box-shadow:0 8px 24px rgba(3,10,20,.42),inset 0 1px 0 rgba(255,255,255,.08)!important}
+header .brandtitle span{background:linear-gradient(90deg,#8be9f3,#f4d98b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#rvScrollProgress{height:2px;background:linear-gradient(90deg,#67e8f9,#f4d98b);box-shadow:0 0 12px rgba(103,232,249,.55)}
+@media(max-width:640px){
+ body{background:radial-gradient(ellipse at 50% -12%,rgba(8,145,178,.19),transparent 27rem),linear-gradient(180deg,#08111e,#060b14 58%,#08111d)!important}
+ header.sticky{padding-top:env(safe-area-inset-top);background:rgba(6,11,20,.94)!important}
+ header .max-w-7xl{min-height:64px;padding-left:14px!important;padding-right:14px!important}
+ header .brandtitle{font-size:14px!important;letter-spacing:-.04em}
+ header .brandtitle+div{font-size:8px!important;letter-spacing:.16em!important}
+ header .rv-brand-mark{width:38px!important;height:38px!important;border-radius:13px!important}
+ header .rv-brand-mark svg{width:29px!important;height:29px!important}
+ main.max-w-7xl{padding-left:13px!important;padding-right:13px!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
+ .panel.active{animation:rvFade .18s ease both}
+ .panel>.glass,.panel>.grid>.glass{border-radius:17px!important}
+ .nav-menu{border:1px solid rgba(103,232,249,.13)!important;background:rgba(8,16,28,.96)!important;box-shadow:0 12px 30px rgba(0,0,0,.24)!important}
+ .navbtn{border-radius:11px!important;min-height:44px!important}
+ .navbtn.active{background:linear-gradient(120deg,rgba(8,145,178,.22),rgba(37,99,235,.15))!important}
+ .glass{box-shadow:0 12px 30px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.025)!important}
+ .pill{border-color:rgba(103,232,249,.2)!important}
+}
+
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" defer></script>
 </head>
@@ -733,12 +757,13 @@ table{border-color:var(--rv-border)}
  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
   <div class="flex items-center gap-3">
    <div class="rv-brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-white" aria-label="Logo RitelAI">
-   <svg viewBox="0 0 48 48" role="img" aria-label="RitelAI monogram" class="w-8 h-8">
-    <defs><linearGradient id="rvLogoGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cffafe"/><stop offset=".48" stop-color="#67e8f9"/><stop offset="1" stop-color="#93c5fd"/></linearGradient></defs>
-    <path d="M8 34V14.5C8 11.5 10.5 9 13.5 9H27c7.2 0 12 4.2 12 10.2 0 4.2-2.4 7.4-6.3 9l6.1 10H28l-5.2-8.8h-5V38H8Z" fill="url(#rvLogoGradient)" opacity=".96"/>
-    <path d="M17.8 17h8.4c2.3 0 3.7 1 3.7 2.8 0 1.8-1.4 2.9-3.7 2.9h-8.4V17Z" fill="#082032"/>
-    <path d="M13 34.5 20 28l5 3.4 7-9.1" fill="none" stroke="#082032" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="32" cy="22.3" r="2.1" fill="#082032"/>
+   <svg viewBox="0 0 48 48" role="img" aria-label="RitelAI orbit mark" class="w-8 h-8">
+    <defs><linearGradient id="rvLogoGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e7a1"/><stop offset=".52" stop-color="#67e8f9"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs>
+    <circle cx="24" cy="24" r="19" fill="none" stroke="url(#rvLogoGradient)" stroke-width="2.2" opacity=".9"/>
+    <ellipse cx="24" cy="24" rx="11" ry="19" fill="none" stroke="#67e8f9" stroke-width="1.15" opacity=".55" transform="rotate(48 24 24)"/>
+    <path d="M10 29.5 18.2 22l5.2 4 12-13" fill="none" stroke="url(#rvLogoGradient)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29.5 13h6v6" fill="none" stroke="#f8e7a1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="24" cy="24" r="3.1" fill="#071321" stroke="#67e8f9" stroke-width="1.4"/>
    </svg>
   </div>
    <div><div class="brandtitle font-extrabold tracking-tight">RitelAI <span class="text-cyan-300">Chart Vision</span></div><div class="text-[9px] tracking-[.2em] muted font-bold">MARKET INTELLIGENCE</div></div>
