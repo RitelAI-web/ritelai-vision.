@@ -3603,7 +3603,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
    const ttlMs=({M1:1,M5:5,M15:15,M30:30,H1:60,H4:240,D1:1440,W1:10080}[tf]||5)*60000;
    const candleStamp=Date.parse(data.generated_at||Date.now()),expiresAt=candleStamp+ttlMs,freshNow=expiresAt>Date.now();
    const timerHtml='<p class="text-xs font-bold mt-2 '+(freshNow?'text-cyan-200':'text-slate-400')+'">STATUS: <b data-tf-fresh-status="'+tf+'-'+symbol+'">'+(freshNow?'FRESH':'TIDAK FRESH')+'</b> · SISA WAKTU: <b data-tf-fresh-timer="'+tf+'-'+symbol+'" data-expires-ms="'+expiresAt+'">'+(freshNow?'menghitung…':'00:00')+'</b></p>';
-   notifyOwnerSMCEntry(data,symbol,tf,side,{low:lo,high:hi},spot,inside);
+   if(freshNow&&freshNowBias(data,x,tf))notifyOwnerSMCEntry(data,symbol,tf,side,{low:lo,high:hi},spot,inside);
    return '<div class="rounded-lg border '+(freshNow?'border-cyan-800/60':'border-slate-700')+' bg-slate-950/80 p-3"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+tf+'</b><b class="text-xs '+color+'">'+side+' '+score+'% · LIVE MOMENTUM</b></div>'+timerHtml+'<p class="text-[10px] mt-2">REASON: '+safeText(reasons.join(' · '))+'</p><p class="text-[10px] mt-1">ENTRY LIVE: <b>'+formatPrice(spot)+'</b> · area '+formatPrice(lo)+' – '+formatPrice(hi)+'</p><p class="text-[10px] text-rose-200">SL: '+formatPrice(sl)+' · buffer '+(pip?(risk/pip).toFixed(1)+' pip':'ATR buffer')+'</p><p class="text-[10px] text-emerald-200">TP1: '+formatPrice(tp1)+' · TP2: '+formatPrice(tp2)+'</p><p class="muted text-[9px] mt-1">'+(inside?'Harga berada dalam area entry awal.':'Setup momentum awal; cek spread dan risiko sebelum entry.')+'</p></div>';
   });
   allTfHost.innerHTML=cards.join('');
@@ -3627,7 +3627,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
   const spot=Number(selected.last_price),inside=spot>=low&&spot<=high;
   if(risk/Math.max(entryMid,Number.EPSILON)>.02){setPlan('ownerEntryStatus','WAIT · RISK TERLALU LEBAR');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');setPlan('ownerEntryReason','Setup dilewati: SL di luar zona struktural membutuhkan lebih dari batas 50 pip atau definisi pip simbol belum tersedia. Jangan mempersempit SL secara paksa.');return;}
   if(targetR<1){setPlan('ownerEntryStatus','WAIT · TARGET DEKAT');setPlan('ownerEntrySide','WAIT');setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL','—');setPlan('ownerEntryTP','—');setPlan('ownerEntryReason','Zona lawan terdekat hanya memberi reward di bawah 1R. Entry ditahan sampai ada target zona yang layak.');return;}
-  notifyOwnerSMCEntry(data,symbol,timeframe,direction,{low,high},spot,inside);
+  if(freshNowBias(data,selected,timeframe))notifyOwnerSMCEntry(data,symbol,timeframe,direction,{low,high},spot,inside);
   setPlan('ownerEntryStatus',inside?'ZONA ENTRY':'TUNGGU RETEST');setPlan('ownerEntrySide',direction);
   const side=document.getElementById('ownerEntrySide');if(side)side.className='block mt-1 text-sm '+tone;
   setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL',formatPrice(sl));setPlan('ownerEntryTP','TP1 '+formatPrice(tp1)+' · TP2 '+formatPrice(tp2));
