@@ -3503,6 +3503,25 @@ function notifyOwnerSMCEntry(data,symbol,timeframe,direction,zone,spot,inside){
   }catch(e){console.warn('Owner SMC notification',e);}
  }else if(status)status.textContent='Harga memasuki zona '+direction+'. Aktifkan izin notifikasi untuk menerima peringatan sistem.';
 }
+async function sendOwnerBiasPlanPush(plan){
+ if(!plan||!currentUser||!['owner','super_admin'].includes(String(currentRole||'').toLowerCase())||!supabaseClient)return;
+ const key='ritelai_owner_bias_push_'+plan.alertKey;
+ try{if(localStorage.getItem(key)==='sent')return;}catch(e){}
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('news-push',{body:{action:'owner_bias_alert',...plan}});
+  if(error||data?.error)throw new Error(data?.error||error.message);
+  if(data?.status==='sent'&&Number(data.delivered)>0){
+   try{localStorage.setItem(key,'sent');}catch(e){}
+   const el=document.getElementById('ownerSMCNotifyStatus');
+   if(el)el.textContent='Push Bias Harga terkirim ke perangkat Owner · '+plan.symbol+' '+plan.side;
+  }
+ }catch(e){console.warn('Owner Bias push:',e);}
+}
+function freshNowBias(data,selected,timeframe){
+ const ttl=({M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H4:14400000,D1:86400000,W1:604800000}[String(timeframe||'M15').toUpperCase()]||900000);
+ const stamp=Date.parse(selected?.last_closed_bar_at||data?.generated_at||'');
+ return Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<=ttl;
+}
 function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok');
  const expected=['M1','M5','M15','M30','H1','H4','D1','W1'];
@@ -3613,6 +3632,10 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
   const side=document.getElementById('ownerEntrySide');if(side)side.className='block mt-1 text-sm '+tone;
   setPlan('ownerEntryPrice',formatPrice(low)+' – '+formatPrice(high));setPlan('ownerEntrySL',formatPrice(sl));setPlan('ownerEntryTP','TP1 '+formatPrice(tp1)+' · TP2 '+formatPrice(tp2));
   setPlan('ownerEntryReason','Konfluensi '+(direction==='BUY'?buyPct:sellPct)+'% dari '+valid.length+' TF valid. '+(inside?'Harga referensi candle berada di zona rencana.':'Tunggu retest ke zona entry.')+' SL di luar zona + buffer ATR, maksimal 50 pip. TP1/TP2 memakai zona lawan terdekat dari seluruh TF'+(targetZone?' ('+(direction==='BUY'?'supply':'demand')+').':' tidak ditemukan; fallback 2R/3R.')+' Tunggu konfirmasi candle dan cek spread.');
+  if(inside&&freshNowBias(data,selected,timeframe)){
+   const alertKey=[symbol,timeframe,direction,low.toPrecision(10),high.toPrecision(10),sl.toPrecision(10),tp1.toPrecision(10),tp2.toPrecision(10)].join('_');
+   sendOwnerBiasPlanPush({symbol,side:direction,bias:biasDirection,entry:formatPrice(low)+' – '+formatPrice(high),sl:formatPrice(sl),tp1:formatPrice(tp1),tp2:formatPrice(tp2),alignment:(direction==='BUY'?buyPct:sellPct)+'%',timeframe,reason:'Konfluensi multi-TF; '+(targetZone?'zona lawan terdekat':'target fallback 2R/3R')+'. Konfirmasi candle dan spread sebelum entry.',alertKey});
+  }
  }
 }
 let smcAutoTimer=null,smcAutoBusy=false;
