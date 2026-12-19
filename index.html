@@ -6022,6 +6022,49 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
  #tab-analyze #analysisResult~div{border-radius:16px!important}
 }
 </style>
+
+<style id="ritelai-readable-analysis-cards-v3">
+/* Readability correction: only the risk/quota/alert/AI cards, not chart canvases. */
+#tab-analyze #riskBudgetCard,
+#tab-analyze #riskBudgetCard + div,
+#tab-analyze #analysisQuotaCard,
+#tab-analyze #entryAlertCard,
+#tab-analyze #autoAnalysisStatus {
+ background:#f4f8fc!important;
+ background-color:#f4f8fc!important;
+ color:#26384d!important;
+ border-color:#d5e2ed!important;
+}
+#tab-analyze #riskBudgetCard + div .bg-slate-900,
+#tab-analyze #analysisQuotaCard .bg-slate-950\/60,
+#tab-analyze #analysisQuotaCard .bg-slate-800 {
+ background:#e6eef6!important;
+ background-color:#e6eef6!important;
+}
+#tab-analyze #riskBudgetCard *,
+#tab-analyze #riskBudgetCard + div *,
+#tab-analyze #analysisQuotaCard *,
+#tab-analyze #entryAlertCard * {
+ color:#33485e!important;
+}
+#tab-analyze #riskBudgetAmount,
+#tab-analyze #autoRiskAmount,
+#tab-analyze #analysisQuotaValue,
+#tab-analyze #uploadCount30d {color:#087f8c!important}
+#tab-analyze #analysisSuccess30d {color:#087a58!important}
+#tab-analyze #analysisFailed30d {color:#b4234b!important}
+#tab-analyze #entryAlertCard button {background:#e4edf5!important;color:#26384d!important;border:1px solid #cbd9e6!important}
+#tab-analyze #autoAnalysisStatus,
+#tab-analyze #autoAnalysisStatus * {color:#17664f!important}
+#tab-analyze #rvMethodWorkbench,
+#tab-analyze #rvMethodWorkbench * {color:#26384d}
+#tab-analyze #rvMethodWorkbench .bg-slate-950,
+#tab-analyze #rvMethodWorkbench .bg-slate-900,
+#tab-analyze #rvMethodWorkbench .bg-slate-800 {
+ background:#f1f6fa!important;
+ background-color:#f1f6fa!important;
+}
+</style>
 </body>
 </html>
 
