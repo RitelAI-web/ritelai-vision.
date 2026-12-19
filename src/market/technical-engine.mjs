@@ -22,13 +22,14 @@ export function validateCandles(candles) {
   }
   return true;
 }
-export function marketFreshness({symbol,timeframe,lastCandleAt,receivedAt,now=Date.now(),maxLagMs}) {
+export function marketFreshness({symbol,timeframe,lastCandleAt,receivedAt,marketState='OPEN',now=Date.now(),maxLagMs}) {
   if (!TF_MS[timeframe]) throw new TypeError('Timeframe tidak didukung');
   const candleAge = now - lastCandleAt;
   const receiveAge = now - receivedAt;
   const limit = maxLagMs ?? Math.max(TF_MS[timeframe]*2.5, 120000);
   const fresh = finite(candleAge) && finite(receiveAge) && candleAge >= 0 && receiveAge >= 0 && candleAge <= limit && receiveAge <= limit;
-  return {fresh, enabledDay:isSymbolEnabled(symbol,new Date(now)), candleAgeMs:candleAge, receiveAgeMs:receiveAge, maxLagMs:limit, reason:!fresh?'Feed stale atau timestamp tidak valid':!isSymbolEnabled(symbol,new Date(now))?'Di luar jadwal simbol pilihan':'Feed fresh'};
+  const marketOpen=!['CLOSED','UNAVAILABLE','HALTED'].includes(String(marketState).toUpperCase());
+  return {fresh, marketOpen, enabledDay:isSymbolEnabled(symbol,new Date(now)), candleAgeMs:candleAge, receiveAgeMs:receiveAge, maxLagMs:limit, reason:!fresh?'Feed stale atau timestamp tidak valid':!marketOpen?'Market provider menandai market closed/unavailable':!isSymbolEnabled(symbol,new Date(now))?'Di luar jadwal simbol pilihan':'Feed fresh'};
 }
 export function ema(values, period) {
   if (!Array.isArray(values) || period < 1 || values.length < period) return [];
@@ -115,11 +116,11 @@ export function detectZones(candles,{symbol,timeframe,source='unknown',receivedA
   for(const z of zones){if(z.sourceIndex<cutoff)continue;const key=[symbol,timeframe,z.kind,z.side,round(z.low,5),round(z.high,5)].join(':');if(!unique.has(key))unique.set(key,{...z,id:key,symbol,timeframe,source,sourceCandleAt:z.time,createdAt:new Date(now).toISOString(),status:last.close>=z.low&&last.close<=z.high?'IN_ZONE':'ACTIVE',invalidation:z.side==='BUY'?z.low:z.high,expiresAt:new Date(candles[Math.min(candles.length-1,z.sourceIndex+expiryBars)].time+(TF_MS[timeframe]||0)).toISOString()});}
   return [...unique.values()];
 }
-export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,now=Date.now()}) {
+export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,marketState='OPEN',now=Date.now()}) {
   validateCandles(candles);
-  const freshness=marketFreshness({symbol,timeframe,lastCandleAt:candles.at(-1).time,receivedAt,now});
+  const freshness=marketFreshness({symbol,timeframe,lastCandleAt:candles.at(-1).time,receivedAt,marketState,now});
   const closes=candles.map(c=>c.close), structure=detectStructure(candles);
   const indicators={ema20:ema(closes,20).at(-1)??null,ema50:ema(closes,50).at(-1)??null,atr14:atr(candles,14).at(-1)??null,rsi14:rsi(closes,14).at(-1)??null,macd:macd(closes).histogram.at(-1)??null,sar:parabolicSar(candles).at(-1)??null};
   const zones=detectZones(candles,{symbol,timeframe,source,receivedAt,now});
-  return {symbol,timeframe,source:source??'unknown',asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:finite(receivedAt)?new Date(receivedAt).toISOString():null,freshness,structure,indicators,zones,liveSignalsAllowed:freshness.fresh&&freshness.enabledDay};
+  return {symbol,timeframe,source:source??'unknown',asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:finite(receivedAt)?new Date(receivedAt).toISOString():null,freshness,structure,indicators,zones,liveSignalsAllowed:freshness.fresh&&freshness.enabledDay&&freshness.marketOpen};
 }
