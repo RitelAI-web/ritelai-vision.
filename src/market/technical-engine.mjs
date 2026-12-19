@@ -122,5 +122,8 @@ export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,market
   const closes=candles.map(c=>c.close), structure=detectStructure(candles);
   const indicators={ema20:ema(closes,20).at(-1)??null,ema50:ema(closes,50).at(-1)??null,atr14:atr(candles,14).at(-1)??null,rsi14:rsi(closes,14).at(-1)??null,macd:macd(closes).histogram.at(-1)??null,sar:parabolicSar(candles).at(-1)??null};
   const zones=detectZones(candles,{symbol,timeframe,source,receivedAt,now});
-  return {symbol,timeframe,source:source??'unknown',asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:finite(receivedAt)?new Date(receivedAt).toISOString():null,freshness,structure,indicators,zones,liveSignalsAllowed:freshness.fresh&&freshness.enabledDay&&freshness.marketOpen};
+  const sourceAvailable=typeof source==='string'&&source.trim().length>0&&source.trim().toLowerCase()!=='unknown';
+  const liveSignalsAllowed=sourceAvailable&&freshness.fresh&&freshness.enabledDay&&freshness.marketOpen;
+  const liveBlockReason=!sourceAvailable?'Sumber feed tidak tersedia':!freshness.fresh?freshness.reason:!freshness.marketOpen?freshness.reason:!freshness.enabledDay?freshness.reason:null;
+  return {symbol,timeframe,source:sourceAvailable?source.trim():null,asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:finite(receivedAt)?new Date(receivedAt).toISOString():null,freshness,structure,indicators,zones,sourceAvailable,liveSignalsAllowed,liveBlockReason};
 }
