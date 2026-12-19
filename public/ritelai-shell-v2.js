@@ -1,0 +1,34 @@
+/* RitelAI mobile drawer interaction hardening */
+(()=>{
+ const $=s=>document.querySelector(s);
+ const menu=()=>$('#mainNavMenu'),backdrop=()=>$('#rvNavBackdrop'),toggle=()=>$('#navMenuToggle');
+ function setOpen(open){
+  const m=menu(),b=backdrop(),t=toggle(); if(!m)return;
+  m.classList.toggle('hidden',!open);
+  m.setAttribute('aria-hidden',String(!open));
+  m.toggleAttribute('inert',!open);
+  if(b)b.classList.toggle('hidden',!open);
+  if(t){t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Tutup menu navigasi':'Buka menu navigasi');}
+  document.body.classList.toggle('rv-drawer-open',open);
+  if(open){const close=m.querySelector('.rv-drawer-close');if(close)close.focus({preventScroll:true});}
+  else if(t)t.focus({preventScroll:true});
+ }
+ window.toggleMainNav=setOpen;
+ function boot(){
+  const m=menu();if(!m)return;
+  m.setAttribute('aria-hidden',String(m.classList.contains('hidden')));
+  if(m.classList.contains('hidden'))m.setAttribute('inert','');
+  document.addEventListener('click',e=>{
+   const close=e.target.closest('#rvNavBackdrop,.rv-drawer-close');
+   if(close){e.preventDefault();e.stopImmediatePropagation();setOpen(false);return;}
+   const account=e.target.closest('#mainNavMenu .rv-drawer-account>button');
+   if(account){setOpen(false);return;}
+   const item=e.target.closest('#mainNavMenu .navbtn');
+   if(item){setOpen(false);return;}
+   const opener=e.target.closest('#navMenuToggle');
+   if(opener){e.preventDefault();e.stopImmediatePropagation();setOpen(menu().classList.contains('hidden'));return;}
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m&&!m.classList.contains('hidden')){e.preventDefault();setOpen(false);}});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
