@@ -2837,6 +2837,40 @@ async function showTab(name,btn){
 window.showTab = showTab;
 window.openWorkspaceTab = openWorkspaceTab;
 window.openWorkspaceSection = openWorkspaceSection;
+// One explicit global router is used by every fixed mobile navigation action.
+// It delegates to the same authenticated workspace functions as the desktop menu.
+window.ritelMobileNavigate = async function(destination,event){
+ if(event){event.preventDefault();event.stopPropagation();}
+ const button=event?.currentTarget||null;
+ if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
+ try{
+  if(destination==='home'){
+   document.querySelectorAll('.rv-native-bottom [data-rv-nav]').forEach(x=>x.classList.toggle('is-active',x.dataset.rvNav==='home'));
+   window.scrollTo({top:0,behavior:'smooth'});
+   document.querySelector('#workspaceLauncher')?.scrollIntoView({behavior:'smooth',block:'start'});
+   return;
+  }
+  if(destination==='profile'){
+   if(typeof openModal!=='function')throw new Error('Account modal belum tersedia');
+   openModal('accountModal');
+   document.querySelectorAll('.rv-native-bottom [data-rv-nav]').forEach(x=>x.classList.toggle('is-active',x.dataset.rvNav==='profile'));
+   return;
+  }
+  const tab=destination==='market'?'analyze':destination;
+  await showTab(tab,document.querySelector('#mainNavMenu [data-tab="'+tab+'"]')||null);
+  const target=destination==='market'?document.getElementById('tab-market'):document.getElementById('tab-'+tab);
+  if(!target)throw new Error('Target navigasi '+destination+' tidak ditemukan');
+  if(!target.classList.contains('active')&&destination!=='market')throw new Error('Workspace '+destination+' belum aktif');
+  if(destination==='market'&&!document.getElementById('tab-analyze')?.classList.contains('active'))throw new Error('Workspace Market gagal diaktifkan');
+  target.scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('.rv-native-bottom [data-rv-nav]').forEach(x=>x.classList.toggle('is-active',x.dataset.rvNav===(destination==='market'?'market':destination==='news'?'inbox':destination)));
+ }catch(error){
+  console.error('Mobile navigation:',destination,error);
+  if(typeof toast==='function')toast('Menu belum dapat dibuka: '+(error?.message||'silakan coba lagi'));
+ }finally{
+  if(button){button.disabled=false;button.removeAttribute('aria-busy');}
+ }
+};
 function updateMT5ProfileOptions(){
  const profile=document.getElementById('mt5Profile');
  if(!profile)return;
@@ -4576,11 +4610,11 @@ document.addEventListener('DOMContentLoaded',()=>{
 })();
 </script>
 <nav class="rv-native-bottom" aria-label="Navigasi utama aplikasi">
- <button type="button" data-rv-nav="home" class="is-active" onclick="window.scrollTo({top:0,behavior:'smooth'});document.querySelector('#workspaceLauncher')?.scrollIntoView({behavior:'smooth',block:'start'})"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
- <button type="button" data-rv-nav="market" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-line"></i><span>Market</span></button>
- <button type="button" class="rv-create" aria-label="Buka Analisis AI" onclick="window.ritelOpenAnalysisFromPlus(event)"><i class="fa-solid fa-plus"></i></button>
- <button type="button" data-rv-nav="inbox" onclick="showTab('news',document.querySelector('[data-tab=news]'))"><i class="fa-regular fa-bell"></i><span>Insight</span></button>
- <button type="button" data-rv-nav="profile" onclick="openModal('accountModal')"><i class="fa-regular fa-user"></i><span>Profil</span></button>
+ <button type="button" data-rv-nav="home" class="is-active" onclick="window.ritelMobileNavigate('home',event)"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
+ <button type="button" data-rv-nav="market" onclick="window.ritelMobileNavigate('market',event)"><i class="fa-solid fa-chart-line"></i><span>Market</span></button>
+ <button type="button" class="rv-create" aria-label="Buka Analisis AI" onclick="window.ritelMobileNavigate('analyze',event)"><i class="fa-solid fa-plus"></i></button>
+ <button type="button" data-rv-nav="inbox" onclick="window.ritelMobileNavigate('news',event)"><i class="fa-regular fa-bell"></i><span>Insight</span></button>
+ <button type="button" data-rv-nav="profile" onclick="window.ritelMobileNavigate('profile',event)"><i class="fa-regular fa-user"></i><span>Profil</span></button>
 </nav>
 
 <script>
