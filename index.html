@@ -2287,27 +2287,28 @@ async function loadEconomicCalendar(force=false){
  finally{ritelCalendarLoading=false;}
 }
 
-async function ritelOpenAnalysisFromPlus(event){
+window.ritelOpenAnalysisFromPlus = async function(event){
+ if(event){event.preventDefault();event.stopPropagation();}
  const button=event?.currentTarget||document.querySelector('.rv-native-bottom .rv-create');
  if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
  try{
-  const navButton=document.querySelector('#mainNavMenu [data-tab="analyze"]')||document.querySelector('.navbtn[data-tab="analyze"]');
-  await showTab('analyze',navButton);
   const panel=document.getElementById('tab-analyze');
-  if(panel){
-   panel.classList.add('active');
-   document.querySelectorAll('.panel').forEach(x=>{if(x!==panel)x.classList.remove('active')});
-   panel.scrollIntoView({behavior:'smooth',block:'start'});
-  }else{
-   window.scrollTo({top:0,behavior:'smooth'});
-  }
+  if(!panel)throw new Error('Panel tab-analyze tidak ditemukan');
+  const navButton=document.querySelector('#mainNavMenu [data-tab="analyze"]')||document.querySelector('.navbtn[data-tab="analyze"]');
+  if(typeof window.showTab==='function')await window.showTab('analyze',navButton);
+  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x===panel));
+  panel.classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab==='analyze'));
+  if(typeof window.toggleMainNav==='function')window.toggleMainNav(false);
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+  if(typeof window.loadMarketTradingViewChart==='function')window.loadMarketTradingViewChart();
  }catch(error){
-  console.error('Gagal membuka Analisis AI:',error);
-  toast('Analisis AI belum dapat dibuka. Coba muat ulang halaman.');
+  console.error('Gagal membuka Analisis AI dari tombol +:',error);
+  if(typeof window.toast==='function')window.toast('Analisis AI belum dapat dibuka. Muat ulang halaman lalu coba lagi.');
  }finally{
   if(button){button.disabled=false;button.removeAttribute('aria-busy');}
  }
-}
+};
 async function showTab(name,btn){
  if(name==='market')name='analyze';
  if(name==='zero-floating'&&!isOwnerRole(currentRole)){toast('Zero Floating khusus akun Owner.');return;}
@@ -4080,7 +4081,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <nav class="rv-native-bottom" aria-label="Navigasi utama aplikasi">
  <button type="button" data-rv-nav="home" class="is-active" onclick="window.scrollTo({top:0,behavior:'smooth'});document.querySelector('#workspaceLauncher')?.scrollIntoView({behavior:'smooth',block:'start'})"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
  <button type="button" data-rv-nav="market" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-line"></i><span>Market</span></button>
- <button type="button" class="rv-create" aria-label="Buka Analisis AI" onclick="ritelOpenAnalysisFromPlus(event)"><i class="fa-solid fa-plus"></i></button>
+ <button type="button" class="rv-create" aria-label="Buka Analisis AI" onclick="window.ritelOpenAnalysisFromPlus(event)"><i class="fa-solid fa-plus"></i></button>
  <button type="button" data-rv-nav="inbox" onclick="showTab('news',document.querySelector('[data-tab=news]'))"><i class="fa-regular fa-bell"></i><span>Insight</span></button>
  <button type="button" data-rv-nav="profile" onclick="openModal('accountModal')"><i class="fa-regular fa-user"></i><span>Profil</span></button>
 </nav>
