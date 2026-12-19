@@ -848,6 +848,10 @@ main>section.rounded-2xl.border.border-cyan-800\/35 [class*=tracking-widest]{col
 #rvScrollProgress{background:linear-gradient(90deg,#22d3ee,#6366f1,#a78bfa)!important}
 @media(min-width:768px){#workspaceLauncher .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.rv-native-bottom{display:none!important}}
 @media(max-width:480px){main{padding-left:12px!important;padding-right:12px!important}#workspaceLauncher button{min-height:84px;padding:11px!important}#workspaceLauncher button span{font-size:9px!important}.panel>.glass{padding:13px!important}}
+
+/* Reference dashboard feature — live-linked summary, no fabricated performance metrics */
+#rv-terminal-overview{border:1px solid rgba(96,165,250,.25);border-radius:20px;padding:15px;background:radial-gradient(ellipse at 92% 0%,rgba(99,102,241,.2),transparent 40%),linear-gradient(145deg,#101e36,#080f20 72%);box-shadow:0 18px 44px rgba(0,0,0,.25)}
+#rv-terminal-overview .rv-terminal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}#rv-terminal-overview .rv-kicker,#rv-terminal-overview .rv-stat-label{font-size:9px;letter-spacing:.16em;font-weight:800;color:#67e8f9}#rv-terminal-overview h2{font-size:19px;font-weight:800;letter-spacing:-.04em;margin-top:3px}#rv-terminal-overview p,#rv-terminal-overview small{font-size:10px;color:#91a4c2}#rv-terminal-overview .rv-live-state{font-size:8px;color:#9fb4d2;border:1px solid rgba(96,165,250,.2);border-radius:30px;padding:6px 8px;white-space:nowrap}#rv-terminal-overview .rv-live-state i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#fbbf24;margin-right:5px}#rv-terminal-overview .rv-terminal-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#rv-terminal-overview .rv-terminal-card{min-width:0;border:1px solid rgba(96,165,250,.17);border-radius:14px;padding:12px;background:rgba(5,12,27,.7)}#rv-terminal-overview .rv-terminal-card>strong{display:block;font-size:21px;font-weight:800;letter-spacing:-.04em;margin:7px 0 3px;color:#eaf5ff}#rv-terminal-overview .rv-bias-track{height:5px;background:#26334b;border-radius:9px;margin-top:10px;overflow:hidden}#rv-terminal-overview .rv-bias-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#22d3ee,#818cf8);transition:width .3s}#rv-terminal-overview .rv-terminal-lower{display:grid;grid-template-columns:1fr;gap:9px;margin-top:9px}#rv-terminal-overview .rv-shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}#rv-terminal-overview .rv-shortcut-grid button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:11px 3px;border:1px solid rgba(96,165,250,.17);border-radius:11px;background:rgba(22,39,67,.65);color:#c9e6ff;font-size:10px}#rv-terminal-overview .rv-shortcut-grid i{font-size:17px;color:#67e8f9}#rv-terminal-overview .rv-mtf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}#rv-terminal-overview .rv-mtf-grid span{display:flex;justify-content:space-between;gap:4px;border-radius:8px;padding:8px;background:#101c32;color:#b9cbe3;font-size:10px}#rv-terminal-overview .rv-mtf-grid b{color:#fbbf24;font-size:9px}#rv-terminal-overview .rv-mtf-note{font-size:9px;color:#91a4c2}@media(min-width:700px){#rv-terminal-overview .rv-terminal-stats{grid-template-columns:repeat(4,minmax(0,1fr))}#rv-terminal-overview .rv-terminal-lower{grid-template-columns:.85fr 1.15fr}#rv-terminal-overview .rv-mtf-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:380px){#rv-terminal-overview .rv-live-state{display:none}}
 </style>
 </head>
 <body class="min-h-screen">
@@ -881,6 +885,26 @@ main>section.rounded-2xl.border.border-cyan-800\/35 [class*=tracking-widest]{col
   <div class="flex flex-wrap items-center justify-between gap-3">
    <div class="min-w-0"><span class="text-[9px] tracking-widest font-bold text-cyan-300">MARKET WORKSPACE</span><h1 class="text-lg md:text-xl font-extrabold mt-1">RitelAI Chart Vision</h1><p class="muted text-[11px] mt-1">Bias otomatis, SMC, market live, dan kalender ekonomi.</p></div>
    <div class="flex flex-wrap gap-2"><button class="btn primary" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))">Buka Analisis</button></div>
+  </div>
+ </section>
+ <section id="rv-terminal-overview" class="rv-terminal-overview mb-3">
+  <div class="rv-terminal-head"><div><span class="rv-kicker">AI MARKET TERMINAL</span><h2>Market command center</h2><p>Ringkasan kondisi pasar dari modul analisis yang tersedia.</p></div><span class="rv-live-state"><i></i> LIVE DATA · STATUS SUMBER</span></div>
+  <div class="rv-terminal-stats">
+   <article class="rv-terminal-card rv-signal-card"><span class="rv-stat-label">AI TRADE BIAS</span><strong id="rvDashBias">WAIT</strong><small id="rvDashBiasReason">Menunggu data multi-timeframe valid.</small><div class="rv-bias-track"><span id="rvDashBiasFill"></span></div></article>
+   <article class="rv-terminal-card"><span class="rv-stat-label">ENTRY CONFIDENCE</span><strong id="rvDashConfidence">—</strong><small>Diisi hanya dari hasil analisis aktual.</small></article>
+   <article class="rv-terminal-card"><span class="rv-stat-label">WIN RATE</span><strong id="rvDashWinRate">Belum tersedia</strong><small>Memerlukan sampel jurnal terverifikasi.</small></article>
+   <article class="rv-terminal-card"><span class="rv-stat-label">XAUUSD PLAN</span><strong id="rvDashSide">WAIT</strong><small id="rvDashEntry">Entry: menunggu konfirmasi</small></article>
+  </div>
+  <div class="rv-terminal-lower">
+   <div class="rv-terminal-card rv-shortcuts"><span class="rv-stat-label">QUICK WORKSPACE</span><div class="rv-shortcut-grid">
+    <button onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Chart</span></button>
+    <button onclick="openWorkspaceTab('journal')"><i class="fa-solid fa-book-open"></i><span>Journal</span></button>
+    <button onclick="openWorkspaceTab('news')"><i class="fa-regular fa-newspaper"></i><span>News</span></button>
+    <button onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Sinyal AI</span></button>
+   </div></div>
+   <div class="rv-terminal-card rv-mtf-card"><div class="flex items-center justify-between gap-2"><span class="rv-stat-label">MULTI-TIMEFRAME MONITOR</span><span class="rv-mtf-note">Status modul SMC</span></div><div class="rv-mtf-grid" id="rvDashTfGrid">
+    <span>M1 <b>WAIT</b></span><span>M5 <b>WAIT</b></span><span>M15 <b>WAIT</b></span><span>M30 <b>WAIT</b></span><span>H1 <b>WAIT</b></span><span>H4 <b>WAIT</b></span>
+   </div><small>Detail BUY/SELL per timeframe tetap tersedia di panel SMC lengkap.</small></div>
   </div>
  </section>
  <section id="workspaceLauncher" class="glass rounded-xl p-3 mb-3 border border-cyan-900/30">
@@ -3874,5 +3898,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  <button type="button" data-rv-nav="inbox" onclick="showTab('news',document.querySelector('[data-tab=news]'))"><i class="fa-regular fa-bell"></i><span>Insight</span></button>
  <button type="button" data-rv-nav="profile" onclick="openModal('accountModal')"><i class="fa-regular fa-user"></i><span>Profil</span></button>
 </nav>
+
+<script>
+(()=>{const $=id=>document.getElementById(id);const mirror=(target,source,format)=>{const a=$(target),b=$(source);if(!a||!b)return;const update=()=>{const v=(b.textContent||'').trim();a.textContent=v&&v!=='—'?format(v):'WAIT'};update();new MutationObserver(update).observe(b,{childList:true,subtree:true,characterData:true})};mirror('rvDashBias','ownerAutoBiasPercent',v=>v);mirror('rvDashSide','ownerEntrySide',v=>v.toUpperCase());mirror('rvDashEntry','ownerEntryPrice',v=>'Entry: '+v);const reason=$('ownerAutoBiasReason');if(reason){const out=$('rvDashBiasReason');const update=()=>out.textContent=(reason.textContent||'').trim()||'Menunggu data multi-timeframe valid.';update();new MutationObserver(update).observe(reason,{childList:true,subtree:true,characterData:true})}const confidence=$('ownerAutoBiasPercent');if(confidence){const update=()=>{const n=parseFloat((confidence.textContent||'').replace(',','.'));$('rvDashBiasFill').style.width=Number.isFinite(n)?Math.max(0,Math.min(100,n))+'%':'0%'};update();new MutationObserver(update).observe(confidence,{childList:true,subtree:true,characterData:true})}const src=$('ownerEntryAllTf'),grid=$('rvDashTfGrid');if(src&&grid){const update=()=>{const cards=[...src.children].filter(x=>x.nodeType===1);if(!cards.length)return;const labels=['M1','M5','M15','M30','H1','H4'];grid.innerHTML=labels.map((tf,i)=>{const card=cards[i];const txt=card?(card.innerText||'').replace(/\s+/g,' ').trim():'WAIT';const status=/BUY|SELL/.test(txt)?(txt.match(/BUY|SELL/)||['WAIT'])[0]:'WAIT';return '<span>'+tf+' <b>'+status+'</b></span>'}).join('')};update();new MutationObserver(update).observe(src,{childList:true,subtree:true,characterData:true})}})();
+</script>
 </body>
 </html>
