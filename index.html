@@ -1685,7 +1685,7 @@ button,a,input,select,textarea{touch-action:manipulation}
  body.rv-view-module #workspaceLauncher{display:none!important}
  body:not(.rv-view-module) #tab-analyze.active{margin-top:12px!important}
  #navMenuToggle{display:none!important}
- #mainNavMenu{display:none!important;position:fixed!important;left:10px!important;right:10px!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:95!important;max-height:min(62dvh,520px)!important;overflow:auto!important;white-space:normal!important;display:none!important;flex-wrap:wrap!important;align-items:stretch!important;padding:12px!important;border-radius:18px!important;background:rgba(255,255,255,.98)!important;box-shadow:0 18px 60px rgba(18,35,29,.18)!important}
+ #mainNavMenu{display:none!important;position:fixed!important;left:10px!important;right:10px!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:95!important;height:auto!important;max-height:min(48dvh,430px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;white-space:normal!important;display:none!important;flex-wrap:wrap!important;align-items:stretch!important;padding:12px!important;border:1px solid #e3ebe7!important;border-radius:18px!important;background:#fff!important;opacity:1!important;isolation:isolate!important;box-shadow:0 14px 38px rgba(18,35,29,.22)!important;backdrop-filter:none!important}
  #mainNavMenu:not(.hidden){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
  #mainNavMenu .nav-group-label{display:block!important;grid-column:1/-1!important;padding:7px 3px 2px!important;color:#87918c!important;font-size:9px!important;letter-spacing:.12em!important}
  #mainNavMenu .navbtn{display:flex!important;min-height:44px!important;justify-content:flex-start!important;flex-direction:row!important;padding:10px!important;border:1px solid #e8eeea!important;border-radius:11px!important;background:#fff!important;color:#4d5a54!important;font-size:10px!important;white-space:normal!important;text-align:left!important}
@@ -1712,7 +1712,7 @@ button,a,input,select,textarea{touch-action:manipulation}
  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
   <div class="flex items-center gap-3">
    <div class="rv-brand-mark w-10 h-10 rounded-xl flex items-center justify-center" aria-label="Logo geometris RitelAI Chart Vision">
-    <img src="./assets/ritelai-app-icon.svg" alt="RitelAI Chart Vision" class="w-8 h-8 object-contain" width="32" height="32">
+    <svg class="w-8 h-8" viewBox="0 0 512 512" role="img" aria-label="Logo RitelAI Chart Vision" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" rx="104" fill="#fff"/><g fill="#111820"><path d="M78 112h270l48 48H126z"/><path d="M176 190h238l-48 48H224v190h-68V238h-28z"/><path d="M314 238h76l66 66-48 48-66-66h-28z"/><path d="M350 112h84l48 48h-84z"/></g><path d="M224 238h54v190h-54z" fill="#0e6470"/><path d="M278 374l42-42 48 48-42 42z" fill="#0e6470"/></svg>
    </div>
    <div><div class="brandtitle font-extrabold tracking-tight">RitelAI <span class="text-cyan-300">Chart Vision</span></div><div class="text-[9px] tracking-[.2em] muted font-bold">MARKET INTELLIGENCE</div></div>
   </div>
@@ -3155,7 +3155,7 @@ window.ritelMobileNavigate = async function(destination,event){
   if(destination==='menu'){
    toggleMainNav();
    document.querySelectorAll('.rv-native-bottom [data-rv-nav]').forEach(x=>x.classList.toggle('is-active',x.dataset.rvNav==='menu'));
-   if(!document.getElementById('mainNavMenu')?.classList.contains('hidden'))document.getElementById('mainNavMenu')?.scrollIntoView({behavior:'smooth',block:'start'});
+   
    return;
   }
   if(destination==='profile'){
