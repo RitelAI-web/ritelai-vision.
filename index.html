@@ -1000,7 +1000,90 @@ main .field,main input,main select,main textarea{background:#fff!important;color
  .rv-native-bottom{z-index:120!important;isolation:isolate}
  .rv-native-bottom .rv-create{position:relative;z-index:121;pointer-events:auto!important;touch-action:manipulation}
 }
-</style>\n</head>
+</style>\n<style id="ritelai-layout-refresh-2026">
+/* RitelAI Chart Vision — unified layout pass. CSS-only to preserve existing feature logic and IDs. */
+:root{
+ --ui-bg:#070d18;--ui-surface:#0d1727;--ui-surface-raised:#111f32;
+ --ui-border:rgba(148,163,184,.15);--ui-border-active:rgba(45,212,191,.34);
+ --ui-text:#edf5ff;--ui-muted:#91a4bb;--ui-accent:#5eead4;
+}
+html{background:var(--ui-bg)}
+body{color:var(--ui-text);background:radial-gradient(ellipse at 12% -8%,rgba(20,184,166,.13),transparent 32rem),radial-gradient(ellipse at 95% 4%,rgba(59,130,246,.11),transparent 30rem),#070d18!important}
+header.sticky{z-index:60!important;border-bottom:1px solid var(--ui-border)!important;background:rgba(7,13,24,.92)!important;backdrop-filter:blur(20px) saturate(150%)}
+header.sticky>div{max-width:1480px!important;min-height:72px;padding-inline:clamp(14px,2vw,30px)!important}
+header .brandtitle{font-size:clamp(14px,1.2vw,17px)!important;letter-spacing:-.04em}
+main.max-w-7xl{max-width:1480px!important;padding:clamp(14px,2vw,28px)!important;padding-bottom:calc(36px + env(safe-area-inset-bottom))!important}
+main>section{scroll-margin-top:92px}
+main>section#launchPromoBanner{display:flex;align-items:center;gap:14px;padding:12px 16px!important;margin-bottom:14px!important;border:1px solid rgba(245,158,11,.18)!important;border-radius:14px!important;background:linear-gradient(100deg,rgba(120,53,15,.13),rgba(15,23,42,.55))!important}
+main>section#smcAccessLock{padding:15px 18px!important;margin-bottom:14px!important;border-radius:16px!important;background:linear-gradient(110deg,rgba(120,53,15,.13),rgba(15,23,42,.65))!important}
+main>section:nth-of-type(3){margin-bottom:16px!important;padding:clamp(18px,2.5vw,28px)!important;border-radius:22px!important;border:1px solid rgba(45,212,191,.2)!important}
+main>section:nth-of-type(3) h1{font-size:clamp(21px,2.2vw,30px)!important;line-height:1.16}
+main>section:nth-of-type(3) p{max-width:58ch;line-height:1.65}
+#workspaceLauncher{margin:0 0 16px!important;padding:16px!important;border-radius:18px!important}
+#workspaceLauncher>div.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important}
+#workspaceLauncher button{min-height:104px;padding:15px!important;border-radius:14px!important;background:linear-gradient(150deg,rgba(17,31,50,.92),rgba(9,18,31,.94))!important;border-color:var(--ui-border)!important;transition:transform .2s ease,border-color .2s ease,background .2s ease}
+#workspaceLauncher button:hover{transform:translateY(-2px);border-color:var(--ui-border-active)!important;background:linear-gradient(150deg,rgba(18,48,61,.94),rgba(10,22,36,.96))!important}
+#workspaceLauncher button b{font-size:12px!important;letter-spacing:-.015em}
+#workspaceLauncher button span{display:block;line-height:1.45;margin-top:4px}
+#navMenuToggle{min-height:42px;border-radius:12px!important}
+#mainNavMenu{padding:12px!important;border-radius:18px!important;background:rgba(9,17,29,.96)!important}
+.nav-group-label{font-size:9px!important;letter-spacing:.16em!important;color:#7f95ad!important}
+.navbtn{min-height:48px!important;border-radius:12px!important;font-size:11px!important}
+.navbtn.active{background:linear-gradient(135deg,rgba(13,148,136,.2),rgba(37,99,235,.12))!important;border-color:rgba(94,234,212,.24)!important;color:#99f6e4!important}
+.panel{min-width:0}
+.panel>.glass,.panel>.grid>.glass,.panel .glass{border-radius:18px!important}
+.panel h2,.panel h3{line-height:1.3}
+.panel .grid{min-width:0}
+.panel .glass{min-width:0}
+.panel .field{max-width:100%}
+#tab-analyze>.grid{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:16px!important}
+#tab-analyze>.grid>*{min-width:0}
+#analysisResult{overflow-wrap:anywhere}
+#tab-market .glass,#tab-news .glass,#tab-history .glass,#tab-journal .glass{margin-bottom:12px}
+#marketTradingViewFullscreen,#marketTradingViewChart{max-width:100%;overflow:hidden}
+#marketQuotes{gap:10px!important}
+#marketQuotes>*{border:1px solid var(--ui-border)!important;background:rgba(9,18,31,.72)!important;padding:12px!important}
+footer{border-top:1px solid var(--ui-border);margin-top:28px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #5eead4!important;outline-offset:3px}
+@media(max-width:900px){
+ #tab-analyze>.grid{grid-template-columns:minmax(0,1fr)!important}
+ #workspaceLauncher>div.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ header.sticky>div{min-height:62px;padding:8px 12px!important}
+ main.max-w-7xl{padding:12px!important;padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+ main>section#launchPromoBanner{align-items:flex-start;padding:12px!important}
+ main>section#launchPromoBanner .btn{white-space:nowrap}
+ main>section#smcAccessLock{padding:13px!important}
+ main>section:nth-of-type(3){padding:16px!important;border-radius:18px!important}
+ #workspaceLauncher{padding:12px!important}
+ #workspaceLauncher>div.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+ #workspaceLauncher button{min-height:100px;padding:12px!important}
+ #workspaceLauncher button b{font-size:11px!important}
+ #workspaceLauncher button span{font-size:9px!important}
+ #navMenuToggle{width:100%;justify-content:center}
+ #mainNavMenu{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}
+ .nav-group-label{grid-column:1/-1}
+ .panel>.glass,.panel>.grid>.glass,.panel .glass{padding:13px!important;border-radius:15px!important}
+ .panel .grid{gap:10px!important}
+ #marketQuotes{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #marketTradingViewFullscreen{height:clamp(320px,58vh,520px)!important}
+ .rv-native-bottom{z-index:90!important;background:rgba(7,13,24,.97)!important;border-top:1px solid rgba(148,163,184,.16)!important}
+ .rv-native-bottom button.is-active{color:#5eead4!important}
+ .rv-native-bottom .rv-create{background:linear-gradient(135deg,#5eead4,#60a5fa)!important;color:#07111f!important}
+ footer{padding-bottom:16px}
+}
+@media(max-width:380px){
+ #workspaceLauncher>div.grid{gap:6px!important}
+ #workspaceLauncher button{padding:10px!important}
+ #workspaceLauncher button span{font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #workspaceLauncher button,.navbtn{transition:none!important}
+ #workspaceLauncher button:hover{transform:none!important}
+}
+</style>
+</head>
 <body class="min-h-screen">
 <div id="rvScrollProgress" aria-hidden="true"></div>
 <div class="min-h-screen">
