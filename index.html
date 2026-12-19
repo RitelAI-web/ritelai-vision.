@@ -4742,7 +4742,7 @@ async function runSMCWorkbench(options={}){
   document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   document.getElementById('smcReady').textContent=valid.length+' / '+rows.length;
   document.getElementById('smcTimeframeGrid').innerHTML=rows.map(x=>'<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><b class="block text-[10px]">'+safe(x.timeframe)+'</b><span class="text-[10px] '+(x.trend==='BULLISH'?'text-emerald-300':x.trend==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+safe(x.trend||x.status)+'</span><small class="block muted text-[9px] mt-1">'+safe(x.structure||x.candle_count+' candles')+'</small></div>').join('');
-  window.lastSMCChartData=data;window.lastSMCFocus=rows.find(x=>x.timeframe===timeframe);renderAutomaticAIAnalysis(data,window.lastSMCFocus,symbol);renderSMCAnalysisChart(data,window.lastSMCFocus,Number(data.broker_quote?.mid)||null);if(window.__ritelaiRenderMethods)window.__ritelaiRenderMethods();if(window.__ritelaiRenderSignals)window.__ritelaiRenderSignals();
+  window.lastSMCChartData=data;window.lastSMCInstrument=symbol;window.lastSMCFocus=rows.find(x=>x.timeframe===timeframe);renderAutomaticAIAnalysis(data,window.lastSMCFocus,symbol);renderSMCAnalysisChart(data,window.lastSMCFocus,Number(data.broker_quote?.mid)||null);if(window.__ritelaiRenderMethods)window.__ritelaiRenderMethods();if(window.__ritelaiRenderSignals)window.__ritelaiRenderSignals();
   renderSMCAllTimeframeCharts(rows);
   renderSMCShadowChart(data);
   loadSMCLiveTradingView(symbol,timeframe);
@@ -6754,15 +6754,20 @@ html body main #rvMethodResults .rv-method-summary b{color:#18334d!important}
    const owner=typeof window.isOwnerRole==='function'&&window.isOwnerRole(role);
    root.style.display=owner?'block':'none';if(!owner)return;
    const data=window.lastSMCChartData,rows=Array.isArray(data&&data.timeframes)?data.timeframes:[];
-   const methods=rows.filter(r=>r&&r.status==='ok'&&Array.isArray(r.confluence&&r.confluence.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe})));
+   const selected=String(window.ritelMarketSymbol||window.lastSMCInstrument||'').toUpperCase();
+   const dataSymbol=String(window.lastSMCInstrument||data?.symbol||'').toUpperCase();
+   const generated=Date.parse(data?.generated_at||'');
+   const ageMs=Number.isFinite(generated)?Date.now()-generated:Infinity;
+   const feedValid=!!data&&!!selected&&dataSymbol===selected&&ageMs>=-60000&&ageMs<=300000;
+   const methods=feedValid?rows.filter(r=>r&&r.status==='ok'&&Array.isArray(r.confluence&&r.confluence.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe}))):[];
    const active=methods.filter(m=>m.active),bull=active.filter(m=>String(m.bias).toUpperCase()==='BULLISH'),bear=active.filter(m=>String(m.bias).toUpperCase()==='BEARISH');
    const bw=bull.reduce((n,m)=>n+(Number(m.weight)||0),0),sw=bear.reduce((n,m)=>n+(Number(m.weight)||0),0),share=bw+sw?Math.round(bw/(bw+sw)*100):50;
-   const side=bw+sw===0?'WAIT':share>=60?'BUY':share<=40?'SELL':'NETRAL';
+   const side=!feedValid||bw+sw===0?'WAIT':share>=60?'BUY':share<=40?'SELL':'NETRAL';
    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};
    set('ownerLiveBiasLabel',side);set('ownerLiveBiasValue',side);set('ownerLiveMethodCount',active.length+'/'+methods.length);set('ownerLiveBullCount',bull.length);set('ownerLiveBearCount',bear.length);
    const needle=document.getElementById('ownerLiveNeedle');if(needle)needle.style.transform='rotate('+(-90+share*1.8)+'deg)';
-   set('ownerLiveBiasReason',bw+sw?'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · skor arah, bukan win rate.':'Belum ada bobot arah dari candle valid.');
-   set('ownerLiveEngineStatus',data?'AUTO · '+rows.length+' TF':'MENUNGGU DATA');
+   set('ownerLiveBiasReason',!feedValid?'WAIT · Data '+(dataSymbol||'instrumen tidak diketahui')+' tidak cocok dengan '+(selected||'instrumen aktif')+' atau snapshot lebih dari 5 menit.':bw+sw?'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · skor arah, bukan win rate.':'WAIT · Belum ada bobot arah dari candle valid.');
+   set('ownerLiveEngineStatus',feedValid?'LIVE · '+rows.length+' TF':'WAIT · FEED / SYMBOL');
    const host=document.getElementById('ownerLiveMethods');if(host){
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     host.innerHTML=methods.length?methods.map(m=>'<div class="rounded-xl p-3" style="background:#f0f5f9;border:1px solid #c7d6e2"><div class="flex justify-between gap-2"><b style="color:#172f46">'+esc(m.method||'Metode')+' · '+esc(m.tf||'TF')+'</b><b style="color:'+(String(m.bias).toUpperCase()==='BULLISH'?'#08764e':String(m.bias).toUpperCase()==='BEARISH'?'#b4233b':'#946200')+'">'+esc(m.bias||'NEUTRAL')+'</b></div><p class="text-[11px] mt-1" style="color:#304b63">'+esc(m.detail||'Mesin tidak mengirim alasan metode.')+'</p><small style="color:#405b72">'+(m.active?'AKTIF':'TIDAK AKTIF')+' · Bobot '+(Number(m.weight)||0).toFixed(1)+'</small></div>').join(''):'<p class="text-xs" style="color:#304b63">Belum ada output metode dari market-engine.</p>';
