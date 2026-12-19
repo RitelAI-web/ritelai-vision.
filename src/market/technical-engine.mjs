@@ -91,7 +91,7 @@ export function detectStructure(candles, lookback=2) {
 }
 export function detectZones(candles,{symbol,timeframe,source='unknown',receivedAt=Date.now(),now=Date.now(),expiryBars=24}={}) {
   validateCandles(candles);
-  if(!symbol||!timeframe)throw new TypeError('symbol dan timeframe wajib');
+  if(!symbol||!timeframe||!TF_MS[timeframe])throw new TypeError('symbol dan timeframe wajib dan harus didukung');
   const zones=[];
   for(let i=2;i<candles.length;i++){
     const a=candles[i-2],b=candles[i-1],c=candles[i];
@@ -112,5 +112,5 @@ export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,now=Da
   const closes=candles.map(c=>c.close), structure=detectStructure(candles);
   const indicators={ema20:ema(closes,20).at(-1)??null,ema50:ema(closes,50).at(-1)??null,atr14:atr(candles,14).at(-1)??null,rsi14:rsi(closes,14).at(-1)??null,macd:macd(closes).histogram.at(-1)??null,sar:parabolicSar(candles).at(-1)??null};
   const zones=detectZones(candles,{symbol,timeframe,source,receivedAt,now});
-  return {symbol,timeframe,source,asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:new Date(receivedAt).toISOString(),freshness,structure,indicators,zones,liveSignalsAllowed:freshness.fresh&&freshness.enabledDay};
+  return {symbol,timeframe,source:source??'unknown',asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:finite(receivedAt)?new Date(receivedAt).toISOString():null,freshness,structure,indicators,zones,liveSignalsAllowed:freshness.fresh&&freshness.enabledDay};
 }
