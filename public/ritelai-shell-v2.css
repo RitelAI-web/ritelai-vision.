@@ -46,3 +46,9 @@
  #mainNavMenu .rv-drawer-foot{display:flex!important;flex-direction:column!important}
 }
 @media(prefers-reduced-motion:reduce){.rv-native-bottom *,#mainNavMenu *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* First-visit workspace entrance motion */
+@keyframes ritelWorkspaceEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+body.rtl-booting .panel.active{animation:ritelWorkspaceEnter .48s cubic-bezier(.2,.75,.25,1) both}
+body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorkspaceEnter .55s ease-out both}
+@media(prefers-reduced-motion:reduce){body.rtl-booting .panel.active,body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:none!important}}
