@@ -55,3 +55,13 @@ test('premium orbital brand identity is present in the actual website source', (
   assert.match(html, /rvOrbit/);
   assert.match(html, /rel="icon" type="image\/svg\+xml"/);
 });
+
+test('owner XAUUSD strategy and news workspaces stay behind owner-role visibility', () => {
+  assert.match(html, /id="ownerRlmFramework" class="hidden/);
+  assert.match(html, /id="xauMethodLibrary" class="hidden/);
+  assert.match(html, /id="ownerNewsIntelligence" class="hidden/);
+  assert.match(html, /\['ownerRlmFramework','xauMethodLibrary','ownerNewsIntelligence'\]/);
+  assert.match(html, /isOwnerRole\(currentRole\)/);
+  assert.match(html, /ALUR KONFLUENSI · XAUUSD/);
+  assert.match(html, /PRE-RELEASE → ACTUAL → REVIEW/);
+});
