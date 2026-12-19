@@ -55,7 +55,7 @@ if (missing.length) throw new Error(`Required feature markers missing from packa
 if (icon.length < 1000) throw new Error('Packaged app icon is unexpectedly small or empty.');
 if (sha(icon) !== sha(sourceIcon)) throw new Error('APK launcher icon asset differs from the generated branded website icon.');
 if (!packagedSvg.toString('utf8').includes('aria-label="RitelAI Chart Vision"') || !packagedSvg.toString('utf8').includes('fill="#0e6470"')) throw new Error('APK does not contain the new RitelAI geometric SVG identity.');
-if (!html.includes('RitelAI geometric monogram') || !html.includes('RitelAI Light Studio')) throw new Error('Packaged app is missing the new geometric identity or light-first visual refresh.');
+if (!html.includes('Logo geometris RitelAI Chart Vision') || !html.includes('RitelAI Light Studio')) throw new Error('Packaged app is missing the new geometric identity or light-first visual refresh.');
 
 console.log(JSON.stringify({
   result: 'PASS',
