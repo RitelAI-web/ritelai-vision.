@@ -124,3 +124,11 @@ test('Tratio-inspired trading tools use explicit broker inputs and verified jour
   assert.match(html, /status\|\|''\)\.toUpperCase\(\)==='CLOSED'/);
   assert.match(html, /Tidak ada angka contoh yang ditampilkan/);
 });
+
+test('all workspace panels receive readable light surfaces without altering chart embeds', () => {
+  assert.match(html, /id="ritelai-all-workspace-contrast-v17"/);
+  assert.match(html, /html body main \.panel\{color:#172b43!important\}/);
+  assert.match(html, /\[class\*="bg-slate-950"\].*background:#f3f7fb/s);
+  assert.match(html, /input,select,textarea\)\{background:#fff!important;color:#172b43!important/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+});
