@@ -344,9 +344,16 @@ Deno.serve(async(req)=>{
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
    const updated=[];
    const targetAlerts:any[]=[];
+   // Reuse one live quote and one MTF snapshot per symbol within this response.
+   // A dashboard snapshot may contain many positions/signals for the same instrument;
+   // sequentially refetching identical provider data for each row creates avoidable latency.
+   const quoteCache=new Map<string,Promise<any>>();
+   const analysisCache=new Map<string,Promise<any>>();
+   const getQuote=(symbol:string)=>{const key=String(symbol||"").toUpperCase();if(!quoteCache.has(key))quoteCache.set(key,market(userId,{action:"broker_quote",symbol:key}));return quoteCache.get(key)!;};
+   const getAnalysis=(symbol:string)=>{const key=String(symbol||"").toUpperCase();if(!analysisCache.has(key))analysisCache.set(key,market(userId,{action:"smc_multi_timeframe",symbol:key,timeframe:"M15"}));return analysisCache.get(key)!;};
    for(const p of positions||[]){
     try{
-     const q=await market(userId,{action:"broker_quote",symbol:p.symbol});
+     const q=await getQuote(p.symbol);
      const quote=q.broker_quote||{},now=Number(quote.mid);
      const quoteAge=Number(quote.quote_age_seconds);
      if(quote.status!=="LIVE"||!(now>0)||!Number.isFinite(quoteAge)||quoteAge>300){
@@ -359,7 +366,7 @@ Deno.serve(async(req)=>{
      // Revalidate an open virtual position against current multi-timeframe structure.
      let structureInvalid=false,structureReason="";
      try{
-      const liveAnalysis=await market(userId,{action:"smc_multi_timeframe",symbol:p.symbol,timeframe:"M15"});
+      const liveAnalysis=await getAnalysis(p.symbol);
       const validRows=(liveAnalysis.timeframes||[]).filter((x:any)=>x.status==="ok");
       const ownTf=validRows.find((x:any)=>String(x.timeframe||"")===String(p.timeframe||""));
       const opposite=!!ownTf&&(p.side==="BUY"?ownTf.trend==="BEARISH":ownTf.trend==="BULLISH");
@@ -434,7 +441,7 @@ Deno.serve(async(req)=>{
    const freshWithQuotes=[];
    for(const signal of freshSignals||[]){
     try{
-     const q=await market(userId,{action:"broker_quote",symbol:signal.symbol});
+     const q=await getQuote(signal.symbol);
      const quote=q.broker_quote||{},live=Number(quote.mid),age=Number(quote.quote_age_seconds);
      const quoteLive=quote.status==="LIVE"&&live>0&&Number.isFinite(age)&&age<=300;
      const entry=Number(signal.entry_price||((Number(signal.entry_low)+Number(signal.entry_high))/2));
