@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html','manifest.webmanifest','assets/**','scripts/**','tests/**','package.json','capacitor.config.ts','.github/workflows/android-apk.yml']
+    paths: ['index.html','manifest.webmanifest','assets/**','public/**','scripts/**','tests/**','package.json','capacitor.config.ts','.github/workflows/android-apk.yml']
 permissions:
   contents: read
 jobs:
@@ -35,6 +35,7 @@ jobs:
           cp index.html www/index.html
           cp manifest.webmanifest www/manifest.webmanifest
           cp -R assets/. www/assets/
+          if [ -d public ]; then cp -R public/. www/; fi
           cp sw.js www/sw.js
           test -s www/index.html
           test -s www/assets/ritelai-app-icon.svg
