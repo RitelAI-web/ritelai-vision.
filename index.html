@@ -5902,25 +5902,19 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
    const data=window.lastSMCChartData||null;
    const focus=window.lastSMCFocus||(data&&Array.isArray(data.timeframes)?data.timeframes.find(function(x){return x.timeframe===data.selected_timeframe;}):null);
    if(primary){
-    const quote=data&&data.broker_quote||{},live=quote.status==='LIVE'&&Number(quote.mid)>0&&Number(quote.quote_age_seconds)<=300,entry=live?Number(quote.mid):NaN;
+    const quote=data&&data.broker_quote||{},live=quote.status==='LIVE'&&Number(quote.mid)>0&&Number(quote.quote_age_seconds)<=300,spot=live?Number(quote.mid):NaN;
     const order=['M1','M5','M15','M30','H1','H2','H4','H8','H12','D1','W1'];
-    const rows=data&&Array.isArray(data.timeframes)?data.timeframes:[];
-    const all=order.map(tf=>rows.find(x=>String(x.timeframe).toUpperCase()===tf)).filter(Boolean);
-    const count={BUY:0,SELL:0,WAIT:0};
-    const stacked=all.map(row=>{
-     const decision=String(row&&row.confluence&&row.confluence.decision||'WAIT').toUpperCase();
-     const sl=decision==='BUY'?Number(row.nearest_swing_low):decision==='SELL'?Number(row.nearest_swing_high):NaN;
-     const risk=decision==='BUY'?entry-sl:sl-entry;
-     const valid=row.status==='ok'&&live&&['BUY','SELL'].includes(decision)&&Number.isFinite(sl)&&sl>0&&risk>0&&risk/entry<0.05;
-     const side=valid?decision:'WAIT';count[side]++;
-     const tp=valid?(decision==='BUY'?entry+2*risk:entry-2*risk):NaN;
-     const tone=side==='BUY'?'buy':side==='SELL'?'sell':'wait';
-     const methods=Array.isArray(row.confluence&&row.confluence.methods)?row.confluence.methods:[];
-     const active=methods.filter(m=>m.active);
-     const reason=row.status!=='ok'?'Candle belum valid/stale':!live?'Quote belum LIVE':!valid&&decision!=='BUY'&&decision!=='SELL'?(row.confluence&&row.confluence.reason||'Konfluensi belum memenuhi ambang') :!valid?'Level SL tidak valid':'Lolos validasi '+active.length+' metode';
-     return '<article class="rv-signal-tf-row"><div class="flex flex-wrap items-center justify-between gap-2"><b>'+safe(row.timeframe)+'</b><span class="rv-signal-status '+tone+'">'+side+(valid?' · VALID':' · WAIT')+'</span></div><div class="rv-signal-grid mt-2"><div><div class="rv-signal-label">ENTRY</div><div class="rv-signal-value">'+(valid?fmt(entry):'—')+'</div></div><div><div class="rv-signal-label">STOP LOSS</div><div class="rv-signal-value">'+(valid?fmt(sl):'—')+'</div></div><div><div class="rv-signal-label">TAKE PROFIT · 2R</div><div class="rv-signal-value">'+(valid?fmt(tp):'—')+'</div></div><div><div class="rv-signal-label">METODE AKTIF</div><div class="rv-signal-value">'+active.length+'/'+methods.length+'</div></div></div><p class="text-xs muted mt-2">'+safe(reason)+'</p></article>';
-    }).join('');
-    primary.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm">SEMUA TIMEFRAME · '+safe(data&&data.symbol||'—')+'</b><span class="rv-signal-status live-auto">'+(live?'QUOTE LIVE':'QUOTE '+safe(quote.status||'NO DATA'))+'</span></div><div class="rv-signal-counts mt-3"><span>BUY '+count.BUY+'</span><span>SELL '+count.SELL+'</span><span>WAIT '+count.WAIT+'</span></div><div class="rv-signal-tf-stack mt-3">'+(stacked||'<p class="muted text-xs">Menunggu data timeframe tervalidasi.</p>')+'</div><p class="text-[10px] muted mt-3">Semua timeframe disatukan di sini, berurutan M1–W1. Entry hanya tampil jika candle, quote, swing invalidasi, dan risk lolos validasi. Feed '+safe(quote.source||data&&data.source||'—')+' · '+safe(data&&data.generated_at?new Date(data.generated_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'belum diperbarui')+'</p>';
+    const rows=Array.isArray(data&&data.timeframes)?data.timeframes:[];
+    const list=order.map(tf=>rows.find(x=>String(x.timeframe).toUpperCase()===tf)).filter(Boolean);
+    const plans=list.map(row=>{
+     const c=row.confluence||{},side=String(c.decision||'WAIT').toUpperCase(),swing=side==='BUY'?Number(row.nearest_swing_low):side==='SELL'?Number(row.nearest_swing_high):NaN;
+     const risk=side==='BUY'?spot-swing:swing-spot,valid=live&&(side==='BUY'||side==='SELL')&&Number.isFinite(swing)&&swing>0&&risk>0&&risk/spot<0.05;
+     const target=valid?(side==='BUY'?spot+2*risk:spot-2*risk):NaN;
+     return {tf:row.timeframe,side:valid?side:'WAIT',valid,entry:spot,sl:swing,tp:target,align:Number.isFinite(Number(c.alignment_score_pct))?Number(c.alignment_score_pct):null,reason:!live?'Quote tidak LIVE/stale':!row.status||row.status!=='ok'?'Candle belum tervalidasi':!(side==='BUY'||side==='SELL')?'Konfluensi belum memenuhi syarat':!valid?'Swing invalidasi tidak valid':'Setup lolos validasi'};
+    });
+    const active=plans.filter(x=>x.valid),buys=active.filter(x=>x.side==='BUY').length,sells=active.filter(x=>x.side==='SELL').length;
+    const rowsHtml=plans.map(p=>'<div class="rv-signal-tf-row '+(p.valid?(p.side==='BUY'?'is-buy':'is-sell'):'is-wait')+'"><div class="rv-signal-tf-head"><b>'+safe(p.tf)+'</b><span class="rv-signal-status '+(p.valid?(p.side==='BUY'?'buy':'sell'):'wait')+'">'+safe(p.side)+'</span><small>'+ (p.align===null?'Alignment —':'Alignment '+p.align+'%')+'</small></div><div class="rv-signal-tf-levels"><span>Entry <b>'+(p.valid?fmt(p.entry):'—')+'</b></span><span>SL <b>'+(p.valid?fmt(p.sl):'—')+'</b></span><span>TP 2R <b>'+(p.valid?fmt(p.tp):'—')+'</b></span></div><p>'+safe(p.reason)+'</p></div>').join('');
+    primary.innerHTML='<div class="rv-signal-stack-summary"><div><b>'+plans.length+'</b><small>Timeframe diperiksa</small></div><div><b>'+buys+'</b><small>BUY valid</small></div><div><b>'+sells+'</b><small>SELL valid</small></div><div><b>'+ (plans.length-active.length)+'</b><small>WAIT</small></div></div><div class="rv-signal-stack-list">'+(rowsHtml||'<p class="text-xs muted">Menunggu hasil analisis multi-timeframe.</p>')+'</div><p class="text-xs muted mt-3">'+safe(data?'Semua timeframe ditumpuk dalam satu daftar sinyal '+(data.symbol||'')+'. ':'Analisis multi-timeframe belum dijalankan. ')+(live?'Quote LIVE · '+safe(quote.source||'feed market'):'Entry ditahan sampai quote LIVE tersedia.')+'</p><p class="text-[10px] muted mt-1">Diperbarui '+safe(data&&data.generated_at?new Date(data.generated_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'menunggu data')+'. WAIT bukan entry. TP 2R adalah target teknikal, bukan jaminan.</p>';
    }
    if(zero){
     const role=(typeof currentRole!=='undefined'?String(currentRole).toLowerCase():'');
@@ -6273,7 +6267,24 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
 #rvSignalPrimary .rv-signal-tf-row .rv-signal-value{color:#18334d!important}
 #rvSignalPrimary .rv-signal-tf-row .muted{color:#60758a!important}
 </style>
-</body>
+<style id="ritelai-unified-mtf-signals-v1">
+#rvSignalPrimary .rv-signal-stack-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}
+#rvSignalPrimary .rv-signal-stack-summary>div{background:#edf5fb;border:1px solid #d8e5ef;border-radius:11px;padding:9px;text-align:center}
+#rvSignalPrimary .rv-signal-stack-summary b{display:block;color:#173653;font-size:17px}
+#rvSignalPrimary .rv-signal-stack-summary small{display:block;color:#526a80;font-size:10px}
+#rvSignalPrimary .rv-signal-stack-list{display:flex;flex-direction:column;gap:7px}
+#rvSignalPrimary .rv-signal-tf-row{background:#f8fbfe;border:1px solid #dce6ef;border-left:4px solid #94a3b8;border-radius:11px;padding:10px}
+#rvSignalPrimary .rv-signal-tf-row.is-buy{border-left-color:#059669}
+#rvSignalPrimary .rv-signal-tf-row.is-sell{border-left-color:#e11d48}
+#rvSignalPrimary .rv-signal-tf-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#rvSignalPrimary .rv-signal-tf-head>b{color:#173653;min-width:34px}
+#rvSignalPrimary .rv-signal-tf-head small{margin-left:auto;color:#526a80;font-size:10px}
+#rvSignalPrimary .rv-signal-tf-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+#rvSignalPrimary .rv-signal-tf-levels span{display:flex;flex-direction:column;gap:2px;color:#60758a;font-size:10px}
+#rvSignalPrimary .rv-signal-tf-levels b{color:#173653;font-size:12px;overflow-wrap:anywhere}
+#rvSignalPrimary .rv-signal-tf-row p{color:#526a80;font-size:10px;margin-top:6px}
+@media(max-width:480px){#rvSignalPrimary .rv-signal-stack-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#rvSignalPrimary .rv-signal-tf-levels{gap:4px}}
+</style>\n</body>
 </html>
 
 
