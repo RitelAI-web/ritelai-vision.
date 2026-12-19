@@ -1498,10 +1498,10 @@ main .panel [class*="shadow-"]{box-shadow:0 4px 16px rgba(30,57,88,.045)!importa
   </div>
   <div class="rv-terminal-lower">
    <div class="rv-terminal-card rv-shortcuts"><div class="rv-card-topline"><span class="rv-stat-label">QUICK ACCESS</span><span class="rv-card-hint">Workspace</span></div><div class="rv-shortcut-grid">
-    <button type="button" onclick="window.openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Chart market</span></button>
-    <button type="button" onclick="openWorkspaceTab('journal')"><i class="fa-solid fa-book-open"></i><span>Trading journal</span></button>
-    <button type="button" onclick="openWorkspaceTab('news')"><i class="fa-regular fa-newspaper"></i><span>News & kalender</span></button>
-    <button type="button" onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI analysis</span></button>
+    <button type="button" data-rv-quick="market" onclick="window.ritelaiQuickAccess('market')"><i class="fa-solid fa-chart-candlestick"></i><span>Chart market</span></button>
+    <button type="button" data-rv-quick="journal" onclick="window.ritelaiQuickAccess('journal')"><i class="fa-solid fa-book-open"></i><span>Trading journal</span></button>
+    <button type="button" data-rv-quick="news" onclick="window.ritelaiQuickAccess('news')"><i class="fa-regular fa-newspaper"></i><span>News & kalender</span></button>
+    <button type="button" data-rv-quick="analyze" onclick="window.ritelaiQuickAccess('analyze')"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI analysis</span></button>
    </div></div>
    <div class="rv-terminal-card rv-mtf-card"><div class="rv-card-topline"><span class="rv-stat-label">TIMEFRAME MONITOR</span><span class="rv-card-hint">SMC status</span></div><div class="rv-mtf-grid" id="rvDashTfGrid">
     <span>M1 <b>WAIT</b></span><span>M5 <b>WAIT</b></span><span>M15 <b>WAIT</b></span><span>M30 <b>WAIT</b></span><span>H1 <b>WAIT</b></span><span>H4 <b>WAIT</b></span>
@@ -4891,6 +4891,34 @@ main{background:transparent!important}
   if(z){z.addEventListener('click',()=>{if(typeof window.showTab==='function')window.showTab('zero-floating',z)},{passive:true})}
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+
+<script id="ritelai-quick-access-routing-v11">
+(function(){
+ const route={
+  market:{tab:'analyze',target:'tab-market'},
+  journal:{tab:'journal'},
+  news:{tab:'news'},
+  analyze:{tab:'analyze'}
+ };
+ window.ritelaiQuickAccess=async function(key){
+  const item=route[key];if(!item)return;
+  const btn=document.querySelector('#mainNavMenu [data-tab="'+item.tab+'"]');
+  if(typeof window.showTab!=='function'){if(typeof window.toast==='function')window.toast('Navigasi belum siap. Muat ulang halaman.');return;}
+  try{
+   await window.showTab(item.tab,btn);
+   if(item.target){
+    const target=document.getElementById(item.target);
+    if(target){target.scrollIntoView({behavior:'smooth',block:'start'});return;}
+   }
+   window.scrollTo({top:0,behavior:'smooth'});
+  }catch(error){console.error('Quick Access route failed:',key,error);if(typeof window.toast==='function')window.toast('Menu belum dapat dibuka. Coba muat ulang halaman.');}
+ };
+ document.querySelectorAll('[data-rv-quick]').forEach(button=>{
+  button.addEventListener('click',()=>window.ritelaiQuickAccess(button.dataset.rvQuick));
+ });
 })();
 </script>
 
