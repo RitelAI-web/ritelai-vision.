@@ -51,7 +51,7 @@ test('premium orbital brand identity is present in the actual website source', (
   assert.match(html, /--rv-accent:#54e6dc/);
   assert.match(html, /reference-inspired professional trading terminal/);
   assert.match(html, /#workspaceLauncher/);
-  assert.match(html, /#ownerEntrySide|AI Bias Meter|AI Bias/);
+  assert.match(html, /#workspaceLauncher button/);
   assert.match(html, /rvOrbit/);
   assert.match(html, /rel="icon" type="image\/svg\+xml"/);
 });
