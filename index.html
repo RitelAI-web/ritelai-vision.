@@ -4769,6 +4769,7 @@ async function runSMCWorkbench(options={}){
   if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
  }
 }
+window.runSMCWorkbench=runSMCWorkbench;
 async function syncOwnerSMCPushStatus({requestPermission=false}={}){
  const status=document.getElementById('ownerZeroPushStatus')||document.getElementById('ownerSMCNotifyStatus');
  const btn=document.getElementById('ownerZeroPushBtn');
@@ -5814,6 +5815,132 @@ html body #mainNavMenu .navbtn{color:#334155}
 html body #mainNavMenu .navbtn.active{color:#087e9d}
 @media(prefers-reduced-motion:reduce){html body main .panel.active{animation:none!important}}
 </style>
+
+
+<style id="ritelai-signals-methods-functional-v1">
+/* Unified light trading workspace and readable navigation */
+html body header.sticky{background:rgba(255,255,255,.97)!important;color:#17324b!important;border-bottom:1px solid #dce7f0!important;box-shadow:0 8px 26px rgba(24,55,82,.08)!important}
+html body header.sticky :where(.brandtitle,h1,h2,h3,p,span,small){color:#17324b}
+html body header.sticky .muted{color:#60758b!important}
+html body header.sticky button:not(.primary){background:#f5f9fc!important;color:#24516e!important;border-color:#d8e5ef!important}
+#tab-signals .rv-signal-card,#tab-methods .rv-method-card{background:#fff;border:1px solid #dce6ef;border-radius:15px;padding:14px;box-shadow:0 5px 18px rgba(31,62,91,.045)}
+#tab-signals .rv-signal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#tab-signals .rv-signal-value{font-weight:900;color:#18334d;font-size:17px;overflow-wrap:anywhere}
+#tab-signals .rv-signal-label{font-size:10px;color:#6b7e92;font-weight:800;letter-spacing:.04em}
+#tab-signals .rv-signal-status{display:inline-flex;padding:6px 10px;border-radius:99px;font-size:10px;font-weight:900;background:#eff6ff;color:#245a83}
+#tab-signals .rv-signal-status.buy{background:#e9f9f1;color:#08764e}
+#tab-signals .rv-signal-status.sell{background:#fff0f1;color:#b4233b}
+#tab-signals .rv-signal-status.wait{background:#fff7e7;color:#946200}
+#rvMethodResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+#rvMethodResults .rv-method-card{min-width:0}
+#rvMethodResults .rv-method-card b{color:#1b334a}
+#rvMethodResults .rv-method-card p{font-size:11px;line-height:1.55;color:#60758b;margin-top:5px}
+#rvMethodResults .rv-method-bias{font-size:10px;font-weight:900}
+#rvMethodResults .rv-method-bias.bull{color:#08764e}
+#rvMethodResults .rv-method-bias.bear{color:#b4233b}
+#rvMethodResults .rv-method-bias.neutral{color:#946200}
+@media(max-width:640px){#tab-signals .rv-signal-grid,#rvMethodResults{grid-template-columns:1fr}#tab-signals .rv-signal-value{font-size:15px}}
+</style>
+<script id="ritelai-signals-methods-functional-v1-script">
+(function(){
+ const init=function(){
+  const main=document.querySelector('main');
+  const analyze=document.getElementById('tab-analyze');
+  if(!main||!analyze)return;
+  if(!document.getElementById('tab-signals')){
+   const panel=document.createElement('section');
+   panel.id='tab-signals';panel.className='panel';
+   panel.innerHTML=
+    '<div class="rv-workspace-head"><div><span class="rv-kicker">LIVE TRADE SETUPS</span><h2>Signals · BUY / SELL</h2><p>Satu tempat untuk melihat hasil analisis terbaru dan setup Zero Floating yang benar-benar lolos validasi feed. Data kosong atau stale tidak ditampilkan sebagai sinyal aktif.</p></div><span class="rv-workspace-icon"><i class="fa-solid fa-bullseye"></i></span></div>'+
+    '<div class="rv-signal-card mb-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-sm">AI Analysis · Entry Plan</b><p class="text-xs muted mt-1">Berdasarkan candle tertutup dan quote terbaru.</p></div><button type="button" id="rvSignalRefresh" class="btn primary">Perbarui analisis</button></div><div id="rvSignalPrimary" class="mt-3"><p class="muted text-xs">Menunggu data analisis tervalidasi.</p></div></div>'+
+    '<div class="rv-signal-card mb-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-sm">Zero Floating · Owner Only</b><p class="text-xs muted mt-1">Setup otomatis, timer Fresh, dan hasil evaluasi virtual.</p></div><span class="pill">OWNER</span></div><div id="rvSignalZero" class="mt-3"><p class="muted text-xs">Menunggu status akun.</p></div></div>'+
+    '<div class="rv-signal-card"><b class="text-sm">Aturan validasi sinyal</b><p class="text-xs muted mt-2 leading-6">BUY/SELL hanya ditampilkan jika keputusan metode, level invalidasi, dan quote live tersedia. Jika salah satu syarat tidak terpenuhi, status tetap WAIT. TP pada rencana AI dihitung sebagai target teknikal 2R dari jarak Entry–SL, bukan jaminan harga tercapai.</p></div>';
+   analyze.parentNode.insertBefore(panel,analyze);
+  }
+  const nav=document.getElementById('mainNavMenu');
+  if(nav&&!nav.querySelector('[data-tab="signals"]')){
+   const b=document.createElement('button');b.type='button';b.className='navbtn';b.dataset.tab='signals';
+   b.innerHTML='<i class="fa-solid fa-bullseye"></i><span>Signals · Entry</span>';
+   b.addEventListener('click',function(){if(window.showTab)window.showTab('signals',b);});
+   nav.insertBefore(b,nav.firstChild);
+  }
+  const bottom=document.querySelector('.rv-native-bottom [data-rv-nav="analyze"]');
+  if(bottom){bottom.dataset.rvNav='signals';bottom.setAttribute('onclick',"window.ritelMobileNavigate('signals',event)");bottom.querySelector('span').textContent='Signals';}
+  const primary=document.getElementById('rvSignalPrimary');
+  const zero=document.getElementById('rvSignalZero');
+  const safe=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  const fmt=function(v){const n=Number(v);return Number.isFinite(n)&&n>0?n.toLocaleString('en-US',{maximumFractionDigits:8}):'—';};
+  const render=function(){
+   const data=window.lastSMCChartData||null;
+   const focus=window.lastSMCFocus||(data&&Array.isArray(data.timeframes)?data.timeframes.find(function(x){return x.timeframe===data.selected_timeframe;}):null);
+   if(primary){
+    const quote=data&&data.broker_quote||{},decision=String(focus&&focus.confluence&&focus.confluence.decision||'WAIT').toUpperCase();
+    const live=quote.status==='LIVE'&&Number(quote.mid)>0&&Number(quote.quote_age_seconds)<=300;
+    const entry=live?Number(quote.mid):NaN;
+    const rawSl=decision==='BUY'?Number(focus&&focus.nearest_swing_low):decision==='SELL'?Number(focus&&focus.nearest_swing_high):NaN;
+    const validSide=decision==='BUY'||decision==='SELL';
+    const risk=decision==='BUY'?entry-rawSl:rawSl-entry;
+    const valid=live&&validSide&&Number.isFinite(rawSl)&&rawSl>0&&risk>0&&risk/entry<0.05;
+    const tp=valid?(decision==='BUY'?entry+2*risk:entry-2*risk):NaN;
+    const sideClass=valid?(decision==='BUY'?'buy':'sell'):'wait';
+    const title=valid?decision:'WAIT · BELUM VALID';
+    const reason=!data?'Analisis multi-timeframe belum dijalankan.':!live?'Quote tidak LIVE atau sudah stale; entry ditahan.':!validSide?'Metode belum menghasilkan keputusan BUY/SELL yang memenuhi ambang.':!valid?'Level invalidasi tidak tersedia atau tidak masuk akal; entry ditahan.':'Keputusan metode '+decision+'; SL memakai swing invalidasi terdekat; TP memakai target teknikal 2R.';
+    primary.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><span class="rv-signal-status '+sideClass+'">'+title+'</span><span class="text-xs muted">'+safe(data&&data.symbol||'—')+' · '+safe(focus&&focus.timeframe||'TF —')+'</span></div>'+
+     '<div class="rv-signal-grid mt-3">'+
+     '<div><div class="rv-signal-label">ENTRY '+(valid?'LIVE':'—')+'</div><div class="rv-signal-value">'+(valid?fmt(entry):'—')+'</div></div>'+
+     '<div><div class="rv-signal-label">STOP LOSS</div><div class="rv-signal-value">'+(valid?fmt(rawSl):'—')+'</div></div>'+
+     '<div><div class="rv-signal-label">TAKE PROFIT · 2R</div><div class="rv-signal-value">'+(valid?fmt(tp):'—')+'</div></div>'+
+     '<div><div class="rv-signal-label">ALIGNMENT</div><div class="rv-signal-value">'+(focus&&focus.confluence&&Number.isFinite(Number(focus.confluence.alignment_score_pct))?Number(focus.confluence.alignment_score_pct)+'%':'—')+'</div></div></div>'+
+     '<p class="text-xs muted mt-3">'+safe(reason)+'</p>'+
+     '<p class="text-[10px] muted mt-1">Feed: '+safe(quote.source||data&&data.source||'belum tersedia')+' · Status quote: '+safe(quote.status||'NO DATA')+' · '+safe(data&&data.generated_at?new Date(data.generated_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'belum diperbarui')+'</p>';
+   }
+   if(zero){
+    const role=(typeof currentRole!=='undefined'?String(currentRole).toLowerCase():'');
+    const isOwner=['owner','super_admin'].includes(role);
+    const source=document.getElementById('ozfSignalList');
+    if(!isOwner){zero.innerHTML='<p class="text-xs muted">Zero Floating hanya tersedia pada akun Owner.</p>';}
+    else if(source&&source.children.length&&source.textContent.trim()!=='Memuat setup BUY/SELL...'){zero.innerHTML=source.innerHTML;}
+    else{zero.innerHTML='<p class="text-xs muted">Belum ada setup yang lolos validasi feed. Status WAIT lebih aman daripada membuat entry palsu.</p>';}
+    const closed=document.getElementById('ozfClosedPositionsList');
+    if(isOwner&&closed&&closed.children.length){
+     zero.innerHTML+='<div class="mt-4"><b class="text-xs">Riwayat WIN / SL / VOID</b><div class="mt-2 space-y-2">'+closed.innerHTML+'</div></div>';
+    }
+   }
+  };
+  const refresh=document.getElementById('rvSignalRefresh');
+  if(refresh)refresh.addEventListener('click',async function(){
+   refresh.disabled=true;refresh.textContent='Memperbarui...';
+   try{if(typeof window.runSMCWorkbench==='function')await window.runSMCWorkbench({auto:false});else if(window.openWorkspaceTab)await window.openWorkspaceTab('smc');}
+   finally{refresh.disabled=false;refresh.textContent='Perbarui analisis';render();}
+  });
+  const methods=document.getElementById('tab-methods');
+  if(methods&&!document.getElementById('rvMethodResults')){
+   const box=document.createElement('div');box.className='rv-signal-card mt-4';box.id='rvMethodWorkbench';
+   box.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-sm">Live Method Validation</b><p class="text-xs muted mt-1">Hasil EMA, RSI, MACD, Stochastic, SAR, Bollinger, BOS, liquidity sweep, FVG, dan order block dari candle feed.</p></div><button type="button" id="rvMethodRun" class="btn primary">Jalankan semua metode</button></div><div id="rvMethodResults"><p class="text-xs muted">Belum ada hasil kalkulasi. Jalankan analisis untuk membaca feed terbaru.</p></div><p id="rvMethodStatus" class="text-[10px] muted mt-3">Status: menunggu analisis.</p>';
+   methods.appendChild(box);
+   document.getElementById('rvMethodRun').addEventListener('click',async function(){
+    const b=this,st=document.getElementById('rvMethodStatus');b.disabled=true;b.textContent='Menghitung...';if(st)st.textContent='Mengambil candle dan menghitung setiap metode...';
+    try{if(typeof window.runSMCWorkbench==='function')await window.runSMCWorkbench({auto:false});}
+    finally{b.disabled=false;b.textContent='Jalankan semua metode';renderMethods();}
+   });
+  }
+  function renderMethods(){
+   const host=document.getElementById('rvMethodResults'),status=document.getElementById('rvMethodStatus');if(!host)return;
+   const data=window.lastSMCChartData,focus=window.lastSMCFocus||(data&&Array.isArray(data.timeframes)?data.timeframes.find(function(x){return x.timeframe===data.selected_timeframe;}):null);
+   const methods=focus&&focus.confluence&&Array.isArray(focus.confluence.methods)?focus.confluence.methods:[];
+   if(!methods.length){host.innerHTML='<p class="text-xs muted">Belum ada hasil metode yang tervalidasi. Pastikan login dan paket/role memiliki akses analisis multi-timeframe.</p>';if(status)status.textContent='Status: menunggu candle valid.';return;}
+   host.innerHTML=methods.map(function(m){
+    const bias=String(m.bias||'NEUTRAL').toUpperCase(),cls=bias==='BULLISH'?'bull':bias==='BEARISH'?'bear':'neutral';
+    return '<article class="rv-method-card"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+cls+'">'+safe(bias)+'</span></div><p>'+safe(m.detail||'Tidak ada rincian.')+'</p><small class="text-[10px] muted">'+(m.active?'DATA AKTIF':'DATA BELUM CUKUP')+' · bobot '+safe(m.weight??'—')+'</small></article>';
+   }).join('');
+   if(status)status.textContent='Status: '+methods.filter(function(m){return m.active;}).length+'/'+methods.length+' metode dihitung · '+safe(focus.timeframe||'TF')+' · '+safe(data&&data.symbol||'—')+' · '+safe(data&&data.generated_at||'');
+  }
+  window.__ritelaiRenderSignals=render;window.__ritelaiRenderMethods=renderMethods;
+  render();renderMethods();setInterval(function(){if(document.getElementById('tab-signals')?.classList.contains('active'))render();if(document.getElementById('tab-methods')?.classList.contains('active'))renderMethods();},2500);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 
 </body>
 </html>
