@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 
 const required = [
-  'rv-native-bottom', 'data-rv-nav="market"', 'data-rv-nav="menu"',
+  'rv-native-bottom', 'data-rv-nav="market"', 'id="navMenuToggle"',
   'tab-analyze', 'tab-news', 'tab-guide', 'tab-simulator', 'tab-zero-floating',
   'Zero Floating', 'economicCalendar', 'journal', 'history', 'payment',
   'plansModal', 'Supabase', 'TradingView', 'order block', 'FVG', 'BOS', 'CHOCH'
