@@ -994,6 +994,17 @@ main .field,main input,main select,main textarea{background:#fff!important;color
 @media(max-width:600px){main{padding-left:12px!important;padding-right:12px!important}#tab-analyze #smcLiveTradingView{height:290px!important;min-height:260px!important}}
 
 
+/* Regression fix: later legacy rules hid the native bar even on phones.
+   Keep the existing navigation controls reachable on Android; desktop uses the drawer. */
+@media(max-width:767px){
+ .rv-native-bottom{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:center!important;gap:2px!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;padding:7px 5px calc(7px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #dce6e1!important;box-shadow:0 -5px 22px rgba(25,55,45,.09)!important}
+ .rv-native-bottom button{display:flex!important;min-width:0!important;min-height:48px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:5px 2px!important;color:#64716b!important;font-size:9px!important;pointer-events:auto!important}
+ .rv-native-bottom button i{font-size:16px!important}
+ .rv-native-bottom button.is-active{color:#087f76!important}
+ #mainNavMenu{z-index:131!important}
+ #rvNavBackdrop{z-index:130!important}
+}
+@media(min-width:768px){.rv-native-bottom{display:none!important}}
 /* Keep transient toast from blocking the fixed mobile navigation / center + action. */
 @media(max-width:767px){
  #toast{z-index:90!important;pointer-events:none!important;bottom:calc(124px + env(safe-area-inset-bottom))!important;max-height:56px!important;overflow:hidden!important;padding:9px 12px!important;font-size:12px!important;line-height:1.35!important}
