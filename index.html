@@ -1673,6 +1673,37 @@ button,a,input,select,textarea{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 
+
+<style id="ritelai-tratio-navigation-v14">
+/* Native-app hierarchy: Home dashboard, focused module screens, and persistent bottom navigation. */
+@media(max-width:767px){
+ #launchPromoBanner,#smcAccessLock{margin-bottom:9px!important}
+ body.rv-view-module #launchPromoBanner,
+ body.rv-view-module #smcAccessLock,
+ body.rv-view-module .rv-command-hero,
+ body.rv-view-module #rv-terminal-overview,
+ body.rv-view-module #workspaceLauncher{display:none!important}
+ body:not(.rv-view-module) #tab-analyze.active{margin-top:12px!important}
+ #navMenuToggle{display:none!important}
+ #mainNavMenu{display:none!important;position:fixed!important;left:10px!important;right:10px!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:95!important;max-height:min(62dvh,520px)!important;overflow:auto!important;white-space:normal!important;display:none!important;flex-wrap:wrap!important;align-items:stretch!important;padding:12px!important;border-radius:18px!important;background:rgba(255,255,255,.98)!important;box-shadow:0 18px 60px rgba(18,35,29,.18)!important}
+ #mainNavMenu:not(.hidden){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #mainNavMenu .nav-group-label{display:block!important;grid-column:1/-1!important;padding:7px 3px 2px!important;color:#87918c!important;font-size:9px!important;letter-spacing:.12em!important}
+ #mainNavMenu .navbtn{display:flex!important;min-height:44px!important;justify-content:flex-start!important;flex-direction:row!important;padding:10px!important;border:1px solid #e8eeea!important;border-radius:11px!important;background:#fff!important;color:#4d5a54!important;font-size:10px!important;white-space:normal!important;text-align:left!important}
+ #mainNavMenu .navbtn.active{background:#edf5f2!important;border-color:#d7e9e2!important;color:#0c756b!important}
+ .rv-native-bottom{position:fixed!important;z-index:100!important;left:0!important;right:0!important;bottom:0!important;display:grid!important;grid-template-columns:1fr 1fr 1.12fr 1fr 1fr!important;align-items:center!important;gap:2px!important;padding:7px 8px calc(7px + env(safe-area-inset-bottom))!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #e7ece9!important;box-shadow:0 -6px 24px rgba(25,43,35,.08)!important;backdrop-filter:blur(18px)!important}
+ .rv-native-bottom button{min-width:0!important;min-height:49px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;background:transparent!important;border:0!important;color:#87928c!important;font-size:9px!important;font-weight:750!important}
+ .rv-native-bottom button i{font-size:17px!important}
+ .rv-native-bottom button.is-active{color:#0c756b!important}
+ .rv-native-bottom .rv-create{width:49px!important;height:49px!important;min-height:49px!important;justify-self:center!important;align-self:center!important;border-radius:16px!important;background:#0c756b!important;color:#fff!important;box-shadow:0 5px 14px rgba(12,117,107,.2)!important}
+ .rv-native-bottom .rv-create i{font-size:20px!important}
+ main.max-w-7xl,main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+}
+@media(min-width:768px){
+ #mainNavMenu{display:flex!important}
+ #mainNavMenu.hidden{display:flex!important}
+ .rv-native-bottom{display:none!important}
+}
+</style>
 </head>
 <body class="min-h-screen">
 <div id="rvScrollProgress" aria-hidden="true"></div>
@@ -3084,6 +3115,7 @@ async function showTab(name,btn){
  }
  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
  target.classList.add('active');
+ document.body.classList.add('rv-view-module');
  if(name==='tools'&&typeof window.loadTratioParityStats==='function')await window.loadTratioParityStats();
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
  if(btn)btn.classList.add('active');
@@ -3113,9 +3145,17 @@ window.ritelMobileNavigate = async function(destination,event){
  if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
  try{
   if(destination==='home'){
+   document.body.classList.remove('rv-view-module');
    document.querySelectorAll('.rv-native-bottom [data-rv-nav]').forEach(x=>x.classList.toggle('is-active',x.dataset.rvNav==='home'));
+   toggleMainNav(false);
    window.scrollTo({top:0,behavior:'smooth'});
    document.querySelector('#workspaceLauncher')?.scrollIntoView({behavior:'smooth',block:'start'});
+   return;
+  }
+  if(destination==='menu'){
+   toggleMainNav();
+   document.querySelectorAll('.rv-native-bottom [data-rv-nav]').forEach(x=>x.classList.toggle('is-active',x.dataset.rvNav==='menu'));
+   if(!document.getElementById('mainNavMenu')?.classList.contains('hidden'))document.getElementById('mainNavMenu')?.scrollIntoView({behavior:'smooth',block:'start'});
    return;
   }
   if(destination==='profile'){
@@ -4881,8 +4921,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  <button type="button" data-rv-nav="home" class="is-active" onclick="window.ritelMobileNavigate('home',event)"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
  <button type="button" data-rv-nav="market" onclick="window.ritelMobileNavigate('market',event)"><i class="fa-solid fa-chart-line"></i><span>Market</span></button>
  <button type="button" class="rv-create" aria-label="Buka Analisis AI" onclick="window.ritelMobileNavigate('analyze',event)"><i class="fa-solid fa-plus"></i></button>
- <button type="button" data-rv-nav="inbox" onclick="window.ritelMobileNavigate('news',event)"><i class="fa-regular fa-bell"></i><span>Insight</span></button>
- <button type="button" data-rv-nav="profile" onclick="window.ritelMobileNavigate('profile',event)"><i class="fa-regular fa-user"></i><span>Profil</span></button>
+ <button type="button" data-rv-nav="news" onclick="window.ritelMobileNavigate('news',event)"><i class="fa-regular fa-bell"></i><span>Insight</span></button>
+ <button type="button" data-rv-nav="menu" onclick="window.ritelMobileNavigate('menu',event)"><i class="fa-solid fa-grid-2"></i><span>Semua fitur</span></button>
 </nav>
 
 <script>
