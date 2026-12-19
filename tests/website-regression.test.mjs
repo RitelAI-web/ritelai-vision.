@@ -11,7 +11,7 @@ test('website shell and mobile navigation remain present', () => {
   assert.match(html, /rv-native-bottom/);
   assert.match(html, /data-rv-nav="market"/);
   assert.match(html, /data-rv-nav="menu"/);
-  assert.match(html, /data-rv-nav="news"/);
+  assert.match(html, /data-tab="news" onclick="showTab\('news',this\)"/);
 });
 
 test('core trading and account feature surfaces remain in the website bundle', () => {
@@ -80,11 +80,12 @@ test('fixed mobile navigation handlers are exported from the app closure', () =>
     assert.match(html, new RegExp("ritelaiQuickAccess\\('" + key + "'\\)"));
   }
   assert.match(html, /onclick="window\.ritelMobileNavigate\('analyze',event\)"/);
-  for (const destination of ['home','market','menu','news','analyze']) {
+  for (const destination of ['home','market','menu','analyze']) {
     assert.match(html, new RegExp("ritelMobileNavigate\\('" + destination + "',event\\)"));
   }
   assert.match(html, /window\.ritelMobileNavigate\s*=\s*async function/);
   assert.match(html, /Target navigasi .* tidak ditemukan/);
+  assert.match(html, /destination==='news'\?'inbox'/);
 });
 
 test('mobile navigation routes to existing panels and guards missing targets', () => {
