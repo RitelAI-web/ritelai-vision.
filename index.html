@@ -1685,8 +1685,24 @@ button,a,input,select,textarea{touch-action:manipulation}
  body.rv-view-module #workspaceLauncher{display:none!important}
  body:not(.rv-view-module) #tab-analyze.active{margin-top:12px!important}
  .rv-drawer-toggle{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;flex:0 0 38px!important;border:1px solid #e2eaf2!important;border-radius:12px!important;background:#fff!important;color:#526477!important;font-size:17px!important}
+ .rv-nav-backdrop{position:fixed!important;inset:0!important;z-index:125!important;background:rgba(15,25,35,.42)!important;border:0!important;backdrop-filter:blur(2px)!important}
+ .rv-nav-backdrop.hidden{display:none!important}
  #mainNavMenu{display:none!important;position:fixed!important;left:0!important;top:0!important;bottom:0!important;right:auto!important;width:min(82vw,330px)!important;height:100dvh!important;max-height:100dvh!important;z-index:130!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;white-space:normal!important;padding:calc(22px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom))!important;border:1px solid #e3ebe7!important;border-radius:0 20px 20px 0!important;background:#fff!important;opacity:1!important;isolation:isolate!important;box-shadow:18px 0 48px rgba(18,35,29,.2)!important;backdrop-filter:none!important}
  #mainNavMenu:not(.hidden){display:block!important}
+ #mainNavMenu .rv-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:17px;border-bottom:1px solid #e8eeea}
+ #mainNavMenu .rv-drawer-head b{display:block;color:#1c302b;font-size:13px}
+ #mainNavMenu .rv-drawer-head small,#mainNavMenu .rv-drawer-account small{display:block;margin-top:3px;color:#89958f;font-size:10px}
+ #mainNavMenu .rv-drawer-logo{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#0e827b,#2b9bc2);color:white;font-size:20px;font-weight:800}
+ #mainNavMenu .rv-drawer-close{display:grid;place-items:center;width:36px;height:36px;border:1px solid #e6ece8;border-radius:11px;background:#fff;color:#607168;font-size:17px}
+ #mainNavMenu .rv-drawer-account{display:flex;align-items:center;gap:10px;margin:14px 0 8px;padding:11px;border:1px solid #e5ece8;border-radius:13px;background:#f7faf8;color:#33463d}
+ #mainNavMenu .rv-drawer-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e3f1ec;color:#0c756b}
+ #mainNavMenu .rv-drawer-account b{font-size:11px}
+ #mainNavMenu .rv-drawer-account>button{margin-left:auto;color:#819087}
+ #mainNavMenu .nav-group-label{display:block!important;padding:17px 5px 7px!important;color:#89958f!important;font-size:9px!important;letter-spacing:.13em!important;font-weight:800!important}
+ #mainNavMenu .navbtn{display:flex!important;width:100%!important;min-height:45px!important;align-items:center!important;justify-content:flex-start!important;flex-direction:row!important;gap:12px!important;margin:3px 0!important;padding:10px 12px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#46564e!important;font-size:12px!important;white-space:normal!important;text-align:left!important}
+ #mainNavMenu .navbtn i{width:18px;text-align:center;color:#72867b}
+ #mainNavMenu .navbtn.active{background:#edf5f2!important;border-color:#d7e9e2!important;color:#0c756b!important}
+ #mainNavMenu .rv-drawer-foot{display:flex;flex-direction:column;gap:4px;margin-top:18px;padding:15px 5px;border-top:1px solid #e8eeea;color:#8a9690;font-size:9px}
  #mainNavMenu .nav-group-label{display:block!important;padding:14px 5px 7px!important;color:#87918c!important;font-size:9px!important;letter-spacing:.12em!important}
  #mainNavMenu .navbtn{display:flex!important;width:100%!important;min-height:46px!important;justify-content:flex-start!important;flex-direction:row!important;margin:4px 0!important;padding:10px 12px!important;border:1px solid #e8eeea!important;border-radius:11px!important;background:#fff!important;color:#4d5a54!important;font-size:12px!important;white-space:normal!important;text-align:left!important}
  #mainNavMenu .navbtn.active{background:#edf5f2!important;border-color:#d7e9e2!important;color:#0c756b!important}
@@ -1773,21 +1789,27 @@ button,a,input,select,textarea{touch-action:manipulation}
  </section>
  <div class="mb-3"><button id="ownerZeroFloatingNavBtn" class="navbtn hidden w-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-200" data-tab="zero-floating" onclick="showTab('zero-floating',this)"><i class="fa-solid fa-bolt"></i><span>ZERO FLOATING — BUKA PELUANG ENTRY</span></button></div>
  
- <div id="mainNavMenu" class="nav-menu glass rounded-2xl p-3 mb-5 hidden">
-  <div class="nav-group-label">TRADING & MARKET</div>
-  <button class="navbtn active" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-chart-line"></i><span>Analisis AI</span></button>
+ <button id="rvNavBackdrop" type="button" class="rv-nav-backdrop hidden" aria-label="Tutup menu" onclick="toggleMainNav(false)"></button>
+ <aside id="mainNavMenu" class="nav-menu hidden" aria-label="Menu utama">
+  <div class="rv-drawer-head"><div class="flex items-center gap-3"><span class="rv-drawer-logo">R</span><div><b>RitelAI Chart Vision</b><small>Workspace navigasi</small></div></div><button type="button" class="rv-drawer-close" aria-label="Tutup menu" onclick="toggleMainNav(false)"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="rv-drawer-account"><div class="rv-drawer-avatar"><i class="fa-solid fa-user"></i></div><div><b>Akun & profil</b><small>Login, identitas, dan akses akun</small></div><button type="button" onclick="toggleMainNav(false);openModal('accountModal')" aria-label="Buka akun"><i class="fa-solid fa-chevron-right"></i></button></div>
+  <div class="nav-group-label">TRADING WORKSPACE</div>
+  <button class="navbtn" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-bullseye"></i><span>Analisis AI & Signals</span></button>
+  <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-line"></i><span>Market Live & Chart</span></button>
   <button class="navbtn" data-tab="simulator" onclick="showTab('simulator',this)"><i class="fa-solid fa-calculator"></i><span>Simulator Broker</span></button>
-  <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Market Live</span></button>
-  <button class="navbtn" data-tab="tools" onclick="showTab('tools',this)"><i class="fa-solid fa-calculator"></i><span>Trading Tools & Stats</span></button>
-  
-  <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender</span></button>
-  <div class="nav-group-label">CATATAN & PEMBELAJARAN</div>
-  <button class="navbtn" data-tab="history" onclick="showTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></button>
-  <button class="navbtn" data-tab="journal" onclick="showTab('journal',this)"><i class="fa-solid fa-book"></i><span>Jurnal Trading</span></button>
-  <button class="navbtn" data-tab="guide" onclick="showTab('guide',this)"><i class="fa-solid fa-book-open"></i><span>Akademi</span></button>
-  <div class="nav-group-label">KONEKSI</div>
-  <button class="navbtn" data-tab="mt5" onclick="showTab('mt5',this)"><i class="fa-solid fa-plug"></i><span>MT5 Demo</span></button>
- </div>
+  <button class="navbtn" data-tab="tools" onclick="showTab('tools',this)"><i class="fa-solid fa-chart-column"></i><span>Trading Tools & Stats</span></button>
+  <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender Ekonomi</span></button>
+  <button class="navbtn" data-tab="zero-floating" onclick="showTab('zero-floating',this)"><i class="fa-solid fa-bolt"></i><span>Zero Floating</span></button>
+  <div class="nav-group-label">PERFORMANCE & LEARNING</div>
+  <button class="navbtn" data-tab="history" onclick="showTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat & History</span></button>
+  <button class="navbtn" data-tab="journal" onclick="showTab('journal',this)"><i class="fa-solid fa-book"></i><span>Trading Diary</span></button>
+  <button class="navbtn" data-tab="guide" onclick="showTab('guide',this)"><i class="fa-solid fa-graduation-cap"></i><span>Trading Academy</span></button>
+  <div class="nav-group-label">KONEKSI & PREFERENSI</div>
+  <button class="navbtn" data-tab="mt5" onclick="showTab('mt5',this)"><i class="fa-solid fa-plug"></i><span>MT5 & EA Connection</span></button>
+  <button class="navbtn" onclick="toggleMainNav(false);openModal('plansModal')"><i class="fa-solid fa-crown"></i><span>Paket & Langganan</span></button>
+  <button class="navbtn" onclick="toggleMainNav(false);openModal('accountModal')"><i class="fa-solid fa-gear"></i><span>Pengaturan Akun</span></button>
+  <div class="rv-drawer-foot"><span>RitelAI Chart Vision</span><span>AI Market Intelligence</span></div>
+ </aside>>
 
  <section id="tab-simulator" class="panel">
   <div class="glass rounded-2xl p-4 md:p-5 mb-4">
@@ -2603,7 +2625,7 @@ let currentRole='customer';
 let currentUser=null;
 async function openWorkspaceTab(name){const button=document.querySelector('#mainNavMenu [data-tab="'+name+'"]');await showTab(name,button||null);if(name==='analyze')document.getElementById('tab-analyze')?.scrollIntoView({behavior:'smooth',block:'start'});}
 async function openWorkspaceSection(id){await showTab('analyze',document.querySelector('#mainNavMenu [data-tab="analyze"]'));const target=document.getElementById(id);if(target){target.scrollIntoView({behavior:'smooth',block:'start'});const focus=target.matches('input,select,button')?target:target.querySelector('input,select,button');if(focus&&id==='chartFile')focus.focus({preventScroll:true});}}
-function toggleMainNav(force){const menu=document.getElementById('mainNavMenu'),button=document.getElementById('navMenuToggle'),label=document.getElementById('navMenuToggleText');if(!menu||!button)return;const open=typeof force==='boolean'?force:menu.classList.contains('hidden');menu.classList.toggle('hidden',!open);button.setAttribute('aria-expanded',String(open));if(label)label.textContent=open?'Tutup menu':'Buka menu';const icon=button.querySelector('i');if(icon)icon.className=open?'fa-solid fa-xmark mr-2':'fa-solid fa-bars mr-2';}
+function toggleMainNav(force){const menu=document.getElementById("mainNavMenu"),button=document.getElementById("navMenuToggle"),backdrop=document.getElementById("rvNavBackdrop");if(!menu||!button)return;const open=typeof force==="boolean"?force:menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);if(backdrop)backdrop.classList.toggle("hidden",!open);button.setAttribute("aria-expanded",String(open));button.setAttribute("aria-label",open?"Tutup menu navigasi":"Buka menu navigasi");document.body.classList.toggle("rv-drawer-open",open);const icon=button.querySelector("i");if(icon)icon.className=open?"fa-solid fa-xmark":"fa-solid fa-bars";}
 
 /* Market terminal: authenticated candle-context polling + lazy TradingView embed. */
 let ritelMarketTimer=null,ritelMarketBusy=false,ritelMarketContext=null,ritelMarketSymbol='XAUUSD',ritelMarketInterval='5',ritelMarketChartReady=false,ritelMarketChartLoading=false;
