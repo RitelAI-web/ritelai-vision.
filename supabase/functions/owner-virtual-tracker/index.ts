@@ -295,7 +295,12 @@ Deno.serve(async(req)=>{
       if(ie){if(ie.code==="23505")continue;throw ie;}
       createdPositions.push(inserted);
      }
-     return {symbol,created:createdPositions.length>0,created_count:createdPositions.length,positions:createdPositions,valid_timeframes:rows.length,candidate_timeframes:candidates.length,quote_status:quote.status||"UNKNOWN",quote_age_seconds:Number.isFinite(age)?age:null};
+     const diagnosticReasons:string[]=[];
+     if(!rows.length)diagnosticReasons.push("Tidak ada timeframe dengan candle valid/terbaru dari market-engine.");
+     if(rows.length&&candidates.length===0)diagnosticReasons.push("Candle tersedia, tetapi belum ada setup yang lolos struktur, momentum, zona, dan konfirmasi HTF; threshold tidak diturunkan.");
+     if(!quoteLive)diagnosticReasons.push("Quote live tidak tersedia atau berumur lebih dari 300 detik; kandidat tidak boleh dipromosikan menjadi FRESH.");
+     if(candidates.length&&createdPositions.length===0)diagnosticReasons.push("Kandidat ada, tetapi belum menghasilkan posisi baru; periksa status/expiry sinyal aktif atau posisi virtual yang sudah tercatat.");
+     return {symbol,created:createdPositions.length>0,created_count:createdPositions.length,positions:createdPositions,valid_timeframes:rows.length,candidate_timeframes:candidates.length,quote_status:quote.status||"UNKNOWN",quote_age_seconds:Number.isFinite(age)?age:null,diagnostics:{state:createdPositions.length?"POSITION_CREATED":candidates.length?"CANDIDATE_WAITING":rows.length?"NO_QUALIFIED_SETUP":"NO_VALID_CANDLES",reasons:diagnosticReasons,scan_timeframes:rows.map((x:any)=>x.timeframe),candidate_sides:[...new Set(candidates.map((x:any)=>x.sideTf))],live_quote_required_for_fresh:true,stale_after_seconds:300,setup_expiry_minutes:10}};
     }catch(e){return {symbol,created:false,error:String(e?.message||e).slice(0,300),stage:"scan_symbol"};}
    }));
    const created=results.filter((x:any)=>x.created);
