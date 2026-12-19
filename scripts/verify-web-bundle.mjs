@@ -18,7 +18,7 @@ const missing = required.filter(marker => !html.toLowerCase().includes(marker.to
 if (missing.length) throw new Error('Canonical website bundle is missing required feature markers: ' + missing.join(', '));
 const svg = fs.readFileSync('www/assets/ritelai-app-icon.svg', 'utf8');
 if (!svg.includes('aria-label="RitelAI Chart Vision"') || !svg.includes('fill="#0e6470"')) throw new Error('New RitelAI geometric app icon is missing from web bundle.');
-if (!html.includes('RitelAI geometric monogram') || !html.includes('RitelAI Light Studio')) {
+if (!html.includes('Logo geometris RitelAI Chart Vision') || !html.includes('RitelAI Light Studio')) {
   throw new Error('New RitelAI geometric brand mark / light-first visual system is not in the web bundle.');
 }
 for (const p of ['www/manifest.webmanifest','www/sw.js','www/assets/ritelai-app-icon.png']) {
