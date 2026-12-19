@@ -5755,5 +5755,27 @@ main #tab-analyze .text-rose-200,
 main #tab-analyze .text-rose-300{color:#b4233b!important}
 </style>
 
+
+<!-- RitelAI all-workspace contrast correction v17 -->
+<style id="ritelai-all-workspace-contrast-v17">
+/* Extend the proven light-panel correction to every existing workspace panel.
+   Keep chart canvases/TradingView embeds untouched; correct only app-owned surfaces. */
+html body main .panel{color:#172b43!important}
+html body main .panel :where(h1,h2,h3,h4,p,span,small,label,li,dt,dd,strong,b,summary){text-shadow:none}
+html body main .panel :where(.muted,.text-slate-300,.text-slate-400,.text-slate-500,.text-gray-400,.text-gray-500){color:#52657b!important}
+html body main .panel :where(.text-slate-100,.text-slate-200,.text-gray-200,.text-gray-300){color:#344960!important}
+html body main .panel :where([class*="bg-slate-950"],[class*="bg-slate-900"],[class*="bg-gray-950"],[class*="bg-gray-900"]){
+ background:#f3f7fb!important;border-color:#d8e3ed!important;color:#20364d!important
+}
+html body main .panel :where([class*="bg-slate-950"],[class*="bg-slate-900"],[class*="bg-gray-950"],[class*="bg-gray-900"]) :where(p,span,small,label,strong,b,i){color:inherit}
+html body main .panel :where(input,select,textarea){background:#fff!important;color:#172b43!important;border-color:#cbd5e1!important}
+html body main .panel :where(input,select,textarea)::placeholder{color:#64748b!important;opacity:1}
+html body main .panel :where(button:not(.primary):not(.navbtn)){text-shadow:none}
+html body #mainNavMenu{color:#172b43}
+html body #mainNavMenu .navbtn{color:#334155}
+html body #mainNavMenu .navbtn.active{color:#087e9d}
+@media(prefers-reduced-motion:reduce){html body main .panel.active{animation:none!important}}
+</style>
+
 </body>
 </html>
