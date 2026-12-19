@@ -128,7 +128,7 @@ Deno.serve(async(req)=>{
        const sellPct=100-buyPct;
        const directionalBias=trend===(sideTf==="BUY"?"BULLISH":"BEARISH")||(sideTf==="BUY"?emaBull:emaBear);
        const mappedZoneContext=Boolean(row.demand||row.buy_zone||row.supply||row.sell_zone||matchingFvgs.length||row.order_block);
-       const earlyTrigger=structureTf||sweepTf||(directionalMomentum&&directionalBias)||(directionalBias&&mappedZoneContext);
+       const earlyTrigger=hasHigherContext&&(structureTf||sweepTf||(directionalMomentum&&directionalBias)||(directionalBias&&mappedZoneContext));
        // Early anticipation: a mapped same-side zone plus directional EMA/trend context is enough to publish WATCH before displacement/BOS. This is a heads-up, never a claim of guaranteed entry.
        if(!earlyTrigger||scoreTf<35)continue;
        // A mapped swing demand/supply zone is a valid early WATCH/READY base even before an FVG or displacement OB forms.
