@@ -6583,3 +6583,65 @@ body main .panel :where([class*="bg-slate-950"],[class*="bg-slate-900"],[class*=
 @media(max-width:640px){#rvMethodResults .rv-method-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#rvMethodResults .rv-method-tf-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#rvMethodResults .rv-gauge-needle{transition:none}}
 </style>
+
+
+<style id="ritelai-signal-readable-cards-v4">
+/* Contrast fix applies to the actual Signals and Analyze panels, independent of active tab wrapper. */
+html body main #riskBudgetCard,
+html body main #riskBudgetCard + div,
+html body main #analysisQuotaCard,
+html body main #entryAlertCard,
+html body main #autoAnalysisStatus,
+html body main #analysisResult,
+html body main #analysisResult ~ div,
+html body main #rvMethodWorkbench,
+html body main #rvMethodResults .rv-method-card,
+html body main #rvMethodResults .rv-method-tf,
+html body main #rvSignalPrimary .rv-signal-overview,
+html body main #rvSignalPrimary .rv-signal-tf-row,
+html body main #rvSignalPrimary .rv-signal-stack-summary > div {
+  background:#fff!important;background-image:none!important;background-color:#fff!important;
+  color:#20364d!important;border:1px solid #d6e1eb!important;
+  box-shadow:0 3px 12px rgba(22,48,74,.06)!important;
+}
+html body main #riskBudgetCard *,
+html body main #riskBudgetCard + div *,
+html body main #analysisQuotaCard *,
+html body main #entryAlertCard *,
+html body main #autoAnalysisStatus *,
+html body main #analysisResult *,
+html body main #analysisResult ~ div *,
+html body main #rvMethodWorkbench *,
+html body main #rvSignalPrimary .rv-signal-overview *,
+html body main #rvSignalPrimary .rv-signal-tf-row * {
+  color:#263b50!important;text-shadow:none!important;
+}
+html body main #riskBudgetCard .muted,
+html body main #riskBudgetCard p,
+html body main #riskBudgetCard + div p,
+html body main #analysisQuotaCard .muted,
+html body main #entryAlertCard .muted,
+html body main #autoAnalysisStatus p,
+html body main #analysisResult .muted,
+html body main #analysisResult ~ div .muted,
+html body main #rvMethodWorkbench small,
+html body main #rvMethodWorkbench p,
+html body main #rvSignalPrimary .rv-signal-overview p,
+html body main #rvSignalPrimary .rv-signal-tf-row p {color:#60758a!important}
+html body main #riskBudgetCard + div .grid > div,
+html body main #analysisQuotaCard .grid > div,
+html body main #analysisResult ~ div .grid > div,
+html body main #rvMethodResults .rv-method-summary > div {
+ background:#f0f5f9!important;background-color:#f0f5f9!important;
+ color:#263b50!important;border:1px solid #dce6ee!important;
+}
+html body main #riskBudgetAmount,html body main #autoRiskAmount{color:#087f8c!important}
+html body main #riskBudgetStatus{color:#087a58!important}
+html body main #entryAlertCard button{background:#e8eff6!important;color:#263b50!important;border:1px solid #cad8e5!important}
+html body main #rvSignalPrimary .rv-signal-status{color:#245a83!important}
+html body main #rvSignalPrimary .rv-signal-status.buy{color:#08764e!important}
+html body main #rvSignalPrimary .rv-signal-status.sell{color:#b4233b!important}
+html body main #rvSignalPrimary .rv-signal-status.wait{color:#946200!important}
+html body main #rvSignalPrimary .rv-signal-stack-summary b,
+html body main #rvMethodResults .rv-method-summary b{color:#18334d!important}
+</style>
