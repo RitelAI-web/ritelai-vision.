@@ -5244,5 +5244,80 @@ main{background:transparent!important}
 </script>
 
 <script type="module" src="./src/market/boot.mjs"></script>
+
+<!-- RitelAI Tratio-inspired light workspace + persistent navigation v14 -->
+<style id="ritelai-light-workspace-v14">
+:root{color-scheme:light;--rv-bg:#f4f7fb;--rv-panel:#fff;--rv-panel-2:#f7f9fc;--rv-line:#e2e8f0;--rv-text:#172b43;--rv-muted:#64748b}
+html,body{background:#f4f7fb!important;color:#172b43!important}
+body{background:linear-gradient(180deg,#f8fbff 0%,#f1f5fa 100%)!important}
+body:before,body:after{display:none!important}
+header.sticky{background:rgba(255,255,255,.94)!important;border-color:#e2e8f0!important;box-shadow:0 4px 18px rgba(15,35,60,.07)!important}
+header .brandtitle,header .brandtitle+div{color:#172b43!important}
+main{background:transparent!important}
+.glass,.panel>.glass,.panel>.grid>.glass,
+#workspaceLauncher,.rv-workspace-launcher,.rv-terminal-overview,.rv-terminal-card,
+#tab-analyze .glass,#tab-market .glass,#tab-zero-floating .glass,#tab-bias .glass,#tab-smc .glass,#tab-methods .glass,
+#ownerAutoBiasPanel,#ownerRlmFramework,#smcWorkbench,#xauMethodLibrary{
+ background:#fff!important;color:#26384d!important;border:1px solid #e2e8f0!important;
+ box-shadow:0 7px 24px rgba(26,52,80,.055)!important;backdrop-filter:none!important
+}
+.glass:hover{border-color:#cbd8e6!important}
+.muted,.text-slate-400,.text-slate-500,.text-gray-400{color:#64748b!important}
+h1,h2,h3,h4,.brandtitle{color:#172b43}
+.field,input.field,select.field,textarea.field{background:#fff!important;color:#172b43!important;border-color:#d6e0eb!important}
+.field::placeholder{color:#94a3b8!important}
+.pill{background:#eaf5ff!important;color:#1769aa!important;border-color:#d6eaff!important}
+.nav-menu,.nav-menu.hidden{
+ display:flex!important;position:sticky!important;top:72px!important;z-index:30!important;
+ flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;
+ gap:7px!important;padding:9px!important;margin:0 0 18px!important;width:100%!important;
+ border:1px solid #e2e8f0!important;border-radius:15px!important;background:#fff!important;
+ box-shadow:0 5px 18px rgba(26,52,80,.055)!important;scrollbar-width:none
+}
+.nav-menu::-webkit-scrollbar{display:none}
+.nav-group-label{display:none!important}
+.navbtn{flex:0 0 auto!important;min-height:42px!important;padding:10px 14px!important;
+ justify-content:center!important;white-space:nowrap!important;color:#52657c!important;
+ border:1px solid transparent!important;background:transparent!important;border-radius:10px!important}
+.navbtn.active{background:#eaf4ff!important;color:#1268ad!important;border-color:#d4e8fb!important;box-shadow:none!important}
+.navbtn.active:after{display:none!important}
+#navMenuToggle{display:none!important}
+.btn.primary{color:#fff!important}
+.panel.active{animation:rvPanelEnter .2s ease-out both}
+#marketTradingViewFullscreen,#marketTradingViewChart,#smcLiveTradingView,#smcAnalysisChartScroll,
+#smcAnalysisChart,#smcChartScroll{background:#081321!important;color:#e5edf7!important}
+#marketTradingViewFullscreen .glass,#marketTradingViewChart .glass{background:transparent!important}
+.toast{background:#fff!important;color:#172b43!important;border-color:#dbe5ef!important;box-shadow:0 10px 30px rgba(15,35,60,.15)!important}
+.rv-native-bottom{background:rgba(255,255,255,.97)!important;border-color:#e2e8f0!important}
+@media(max-width:640px){
+ body{padding-bottom:76px!important}
+ header.sticky{top:0!important}
+ .nav-menu,.nav-menu.hidden{
+  position:fixed!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;
+  z-index:1000!important;width:100%!important;margin:0!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom))!important;
+  border:0!important;border-top:1px solid #dce5ef!important;border-radius:16px 16px 0 0!important;
+  box-shadow:0 -8px 28px rgba(26,52,80,.10)!important;gap:5px!important;
+  overflow-x:auto!important;background:rgba(255,255,255,.98)!important
+ }
+ .navbtn{flex:0 0 auto!important;min-width:74px!important;min-height:52px!important;
+  display:flex!important;flex-direction:column!important;gap:4px!important;
+  padding:7px 9px!important;font-size:9px!important;border-radius:10px!important}
+ .navbtn i{font-size:15px!important}
+ main.max-w-7xl{padding-bottom:18px!important}
+ .panel>.glass,.panel>.grid>.glass{border-radius:15px!important}
+}
+@media(prefers-reduced-motion:reduce){.panel.active{animation:none!important}}
+</style>
+<script id="ritelai-persistent-navigation-v14">
+(function(){
+ const init=()=>{
+  const nav=document.getElementById('mainNavMenu');
+  if(nav){nav.classList.remove('hidden');nav.setAttribute('aria-label','Navigasi utama RitelAI');}
+  const toggle=document.getElementById('navMenuToggle');if(toggle)toggle.hidden=true;
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
