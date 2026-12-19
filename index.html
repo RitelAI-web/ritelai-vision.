@@ -4697,8 +4697,8 @@ async function refreshSMCAccess(force=false){
    else{
     const {data,error}=await supabaseClient.functions.invoke('quick-service',{body:{action:'check_smc_access'}});
     if(error||!data)throw new Error(data?.error||error?.message||'Akses paket tidak dapat diperiksa.');
-    allowed=data.allowed===true;
-    message=allowed?'Akses SMC aktif untuk paket Anda.':'SMC hanya tersedia untuk paket Pro dan Elite aktif.';
+    allowed=data.allowed===true||isOwnerRole(currentRole);
+    message=allowed?(isOwnerRole(currentRole)?'Akses Owner aktif untuk seluruh metode SMC.':'Akses SMC aktif untuk paket Anda.'):'SMC hanya tersedia untuk paket Pro dan Elite aktif.';
    }
   }catch(e){message=e.message||'Akses paket tidak dapat diperiksa.';allowed=false;}
   smcPlanAccess=allowed;
@@ -5969,6 +5969,59 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
 })();
 </script>
 
+
+<style id="ritelai-mobile-light-risk-fix-v2">
+/* Explicitly neutralize dark utility backgrounds on analysis/risk cards on mobile and desktop. */
+#tab-analyze #riskBudgetCard,
+#tab-analyze #riskBudgetCard *,
+#tab-analyze #riskBudgetCard~.rounded-xl,
+#tab-analyze #riskBudgetCard~.rounded-xl *,
+#tab-analyze #analysisQuotaCard,
+#tab-analyze #analysisQuotaCard *,
+#tab-analyze #entryAlertCard,
+#tab-analyze #entryAlertCard *,
+#tab-analyze #analysisResult,
+#tab-analyze #analysisResult *,
+#tab-analyze #analysisResult~div,
+#tab-analyze #analysisResult~div *{
+  color:#26384d!important;
+}
+#tab-analyze #riskBudgetCard,
+#tab-analyze #riskBudgetCard~.rounded-xl,
+#tab-analyze #analysisQuotaCard,
+#tab-analyze #entryAlertCard,
+#tab-analyze #analysisResult,
+#tab-analyze #analysisResult~div{
+  background:#f4f8fc!important;
+  background-color:#f4f8fc!important;
+  border-color:#d7e3ed!important;
+  box-shadow:0 4px 14px rgba(25,55,85,.06)!important;
+}
+#tab-analyze #riskBudgetCard .muted,
+#tab-analyze #riskBudgetCard p,
+#tab-analyze #riskBudgetCard~.rounded-xl .muted,
+#tab-analyze #riskBudgetCard~.rounded-xl p,
+#tab-analyze #analysisQuotaCard .muted,
+#tab-analyze #entryAlertCard .muted,
+#tab-analyze #analysisResult .muted,
+#tab-analyze #analysisResult~div .muted{color:#60748a!important}
+#tab-analyze #riskBudgetCard #riskBudgetAmount,
+#tab-analyze #autoRiskAmount{color:#087f8c!important}
+#tab-analyze #analysisQuotaCard .bg-slate-950\/60,
+#tab-analyze #analysisQuotaCard .bg-slate-800,
+#tab-analyze #autoRiskAmount,
+#tab-analyze #autoRiskDistance{background:#eaf1f7!important;color:#26384d!important}
+#tab-analyze #entryAlertCard button{background:#e7eef5!important;color:#243b53!important;border-color:#cad8e5!important}
+#tab-analyze #analysisResult .bg-slate-100{background:#eaf1f7!important;color:#26384d!important}
+#rvMethodWorkbench{background:#fff!important;color:#26384d!important}
+#rvMethodWorkbench .rv-method-card,#rvMethodWorkbench .rv-method-summary>div{background:#f7fafc!important;color:#26384d!important;border-color:#d7e3ed!important}
+@media(max-width:760px){
+ #tab-analyze #riskBudgetCard~.rounded-xl,
+ #tab-analyze #analysisQuotaCard,
+ #tab-analyze #entryAlertCard,
+ #tab-analyze #analysisResult~div{border-radius:16px!important}
+}
+</style>
 </body>
 </html>
 
