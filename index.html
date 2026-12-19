@@ -4730,17 +4730,19 @@ main .btn.primary,main button.primary{color:#fff!important}
 </script>
 
 
-<!-- RITELAI CONFIDENCE & DIAGRAM SYSTEM V9 -->
-<style id="ritelai-confidence-v9">
+<!-- RITELAI CONFIDENCE & PARAMETER DIAGRAM SYSTEM V12 -->
+<style id="ritelai-confidence-v12">
 .rv-confidence{margin:16px 0;padding:17px;border:1px solid #d9e6f1;border-radius:20px;background:linear-gradient(145deg,#fff,#f7fbff);box-shadow:0 8px 24px rgba(32,68,102,.05);color:#203148}
 .rv-confidence-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .rv-confidence-title{font-size:14px;font-weight:900;color:#1b2d43}
 .rv-confidence-sub{font-size:11px;color:#718197;margin-top:4px}
 .rv-confidence-score{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:5px solid #d9e8f4;background:#f3f9ff;color:#647a91;font-size:16px;font-weight:900;flex:0 0 64px}
 .rv-confidence-factors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
-.rv-confidence-factor{padding:10px 11px;border:1px solid #e2ebf3;border-radius:12px;background:#fff}
-.rv-confidence-factor b{display:block;font-size:11px;color:#334a62}
-.rv-confidence-factor span{display:block;margin-top:4px;font-size:10px;color:#8190a1}
+.rv-confidence-factor{padding:11px;border:1px solid #e2ebf3;border-radius:13px;background:#fff;min-width:0}
+.rv-confidence-factor b{display:block;font-size:11px;color:#334a62;line-height:1.4}
+.rv-confidence-factor span{display:block;margin-top:5px;font-size:10px;color:#718197}
+.rv-confidence-factor-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:9px}
+.rv-confidence-factor-track i{height:5px;border-radius:9px;background:#e7edf3;display:block}
 .rv-confidence-note{margin-top:12px;padding:10px 12px;border-radius:11px;background:#fff8e9;color:#805515;font-size:10px;line-height:1.55}
 .rv-flow{margin:16px 0;padding:16px;border:1px solid #dce7f1;border-radius:18px;background:#fff}
 .rv-flow-title{font-size:13px;font-weight:900;color:#21364c;margin-bottom:12px}
@@ -4752,26 +4754,27 @@ main .btn.primary,main button.primary{color:#fff!important}
 .rv-flow-foot{font-size:10px;color:#75869a;margin-top:10px;line-height:1.5}
 @media(max-width:520px){.rv-confidence{padding:13px}.rv-confidence-factors{gap:6px}.rv-confidence-factor{padding:9px}.rv-flow{padding:12px}.rv-flow-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rv-flow-step:not(:last-child):after{display:none}}
 </style>
-<script id="ritelai-confidence-v9-script">
+<script id="ritelai-confidence-v12-script">
 (function(){
  const init=()=>{
-  if(window.__ritelaiConfidenceV9)return;window.__ritelaiConfidenceV9=true;
+  if(window.__ritelaiConfidenceV12)return;window.__ritelaiConfidenceV12=true;
   const add=(id,kind)=>{
    const root=document.getElementById(id);if(!root||root.querySelector('.rv-confidence'))return;
    const config={
+    analysis:{title:'Confidence · AI Analysis',sub:'Kelengkapan dan keselarasan setup trading',factors:['Trend & multi-timeframe','Support / resistance','Momentum & indikator','Entry, SL dan risk-reward'],flow:['Market data check','Technical analysis','Risk validation','Setup assessment']},
     bias:{title:'Confidence · Market Bias',sub:'Konfluensi arah lintas timeframe',factors:['Struktur & swing high/low','EMA / momentum','Support & resistance','Volatilitas & sesi pasar'],flow:['Data pasar','Validasi timeframe','Konfluensi faktor','Bias bersyarat']},
     smc:{title:'Confidence · SMC Validation',sub:'Kualitas struktur dan lokasi setup',factors:['BOS / CHoCH terkonfirmasi','OB / FVG dan mitigasi','Liquidity sweep','Risk-to-reward & invalidasi'],flow:['Swing structure','Liquidity event','Zone validation','Setup assessment']},
-    zero:{title:'Confidence · Zero Floating',sub:'Gerbang validasi peluang sebelum notifikasi owner',factors:['Harga dan candle terbaru','Entry masih fresh','Confluence zona / struktur','SL, invalidasi & spread'],flow:['Live feed check','Setup detection','Freshness gate','Owner alert gate']},
+    zero:{title:'Confidence · Zero Floating',sub:'Gerbang validasi peluang sebelum notifikasi owner',factors:['Harga dan candle terbaru','Entry masih fresh','Confluence zona / struktur','SL, invalidasi & spread'],flow:['Feed freshness','Setup detection','Freshness gate','Owner alert gate']},
     methods:{title:'Confidence · Method Scorecard',sub:'Evaluasi metode, bukan klaim win rate',factors:['Aturan entry terdefinisi','Kondisi pasar sesuai','Backtest dan sample size','Forward test & drawdown'],flow:['Rule definition','Historical test','Forward validation','Method rating']}
    }[kind];
    if(!config)return;
    const box=document.createElement('section');box.className='rv-confidence';
-   box.innerHTML='<div class="rv-confidence-top"><div><div class="rv-confidence-title">'+config.title+'</div><div class="rv-confidence-sub">'+config.sub+'</div></div><div class="rv-confidence-score" aria-label="Confidence belum tersedia">—</div></div><div class="rv-confidence-factors">'+config.factors.map(x=>'<div class="rv-confidence-factor"><b>'+x+'</b><span>Menunggu data tervalidasi</span></div>').join('')+'</div><div class="rv-confidence-note">Skor confidence belum ditampilkan sampai input dan sumber data tersedia. Confidence adalah tingkat konfluensi/kelengkapan setup, bukan probabilitas profit atau jaminan kemenangan.</div>';
+   box.innerHTML='<div class="rv-confidence-top"><div><div class="rv-confidence-title">'+config.title+'</div><div class="rv-confidence-sub">'+config.sub+'</div></div><div class="rv-confidence-score" aria-label="Confidence belum tersedia">—</div></div><div class="rv-confidence-factors" role="group" aria-label="Diagram parameter confidence">'+config.factors.map(x=>'<div class="rv-confidence-factor"><b>'+x+'</b><span>Status: menunggu data tervalidasi · Bobot: belum dikalibrasi</span><div class="rv-confidence-factor-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>').join('')+'</div><div class="rv-confidence-note">Diagram menunjukkan parameter yang wajib diperiksa. Segmen netral bukan nilai nol atau hasil gagal. Bobot dan skor hanya boleh muncul setelah metode kalibrasi, sumber data, dan hasil validasi tersedia. Confidence bukan probabilitas profit atau jaminan kemenangan.</div>';
    const flow=document.createElement('section');flow.className='rv-flow';
-   flow.innerHTML='<div class="rv-flow-title">Diagram alur validasi</div><div class="rv-flow-track">'+config.flow.map((x,i)=>'<div class="rv-flow-step"><b>'+String(i+1).padStart(2,'0')+' · '+x+'</b><small>'+(i===config.flow.length-1?'Hasil dan status':'Periksa sebelum lanjut')+'</small></div>').join('')+'</div><div class="rv-flow-foot">Setiap tahap harus lolos validasi; data kosong atau stale menghentikan penilaian dan tidak boleh menghasilkan skor palsu.</div>';
+   flow.innerHTML='<div class="rv-flow-title">Diagram alur validasi</div><div class="rv-flow-track">'+config.flow.map((x,i)=>'<div class="rv-flow-step"><b>'+String(i+1).padStart(2,'0')+' · '+x+'</b><small>'+(i===config.flow.length-1?'Hasil dan status':'Periksa sebelum lanjut')+'</small></div>').join('')+'</div><div class="rv-flow-foot">Tahapan berjalan berurutan. Data kosong, stale, atau tidak terverifikasi harus menghentikan penilaian, bukan menghasilkan skor perkiraan.</div>';
    root.appendChild(box);root.appendChild(flow);
   };
-  add('tab-bias','bias');add('tab-smc','smc');add('tab-methods','methods');add('tab-zero-floating','zero');
+  add('tab-analyze','analysis');add('tab-bias','bias');add('tab-smc','smc');add('tab-methods','methods');add('tab-zero-floating','zero');
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
