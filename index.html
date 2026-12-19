@@ -5951,7 +5951,12 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
    if(!ready.length){host.innerHTML='<div class="rv-method-empty"><b>Menunggu candle tervalidasi di seluruh timeframe</b><p>Belum ada data metode yang lolos validasi. Sistem tidak akan mengarang sinyal.</p></div>';if(status)status.textContent='AUTO · belum ada timeframe dengan candle dan konfluensi valid.';return;}
    const all=ready.flatMap(row=>row.confluence.methods.map(m=>({...m,timeframe:row.timeframe}))),active=all.filter(m=>m.active);
    const count=b=>active.filter(m=>String(m.bias).toUpperCase()===b).length;
-   const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+all.length+'</b><small>Metode aktif · semua TF</small></div><div><b>'+count('BULLISH')+'</b><small>Bullish</small></div><div><b>'+count('BEARISH')+'</b><small>Bearish</small></div><div><b>'+count('NEUTRAL')+'</b><small>Netral</small></div></div>';
+   const weight=b=>active.filter(m=>String(m.bias).toUpperCase()===b).reduce((n,m)=>n+(Number(m.weight)||0),0);
+   const bullW=weight('BULLISH'),bearW=weight('BEARISH'),neutralW=weight('NEUTRAL'),directionalW=bullW+bearW;
+   const bullShare=directionalW?Math.round(bullW/directionalW*100):50,bearShare=directionalW?100-bullShare:50;
+   const stance=directionalW===0?'NETRAL':bullShare>=60?'BIAS BULLISH':bullShare<=40?'BIAS BEARISH':'BERIMBANG';
+   const stanceText=directionalW===0?'Belum ada bobot arah yang cukup untuk menyimpulkan bias.':stance==='BERIMBANG'?'Bobot bullish dan bearish masih berdekatan; tunggu konfirmasi struktur.':(stance==='BIAS BULLISH'?'Bobot bullish lebih dominan. Tunggu trigger entry dan validasi risiko.':'Bobot bearish lebih dominan. Tunggu trigger entry dan validasi risiko.');
+   const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+all.length+'</b><small>Metode aktif · semua TF</small></div><div><b>'+count('BULLISH')+'</b><small>Bullish</small></div><div><b>'+count('BEARISH')+'</b><small>Bearish</small></div><div><b>'+count('NEUTRAL')+'</b><small>Netral</small></div></div><section class="rv-confluence-meter"><div class="rv-confluence-meter-head"><div><b>Confluence · arah gabungan</b><small>Bobot metode aktif dari semua timeframe</small></div><strong>'+stance+'</strong></div><div class="rv-meter-track"><span style="width:'+bullShare+'%"></span></div><div class="rv-meter-values"><span>BULLISH '+bullShare+'%</span><span>BEARISH '+bearShare+'%</span></div><div class="rv-meter-needle-wrap"><div class="rv-meter-arc"><i style="transform:rotate('+(-90+bullShare*1.8)+'deg)"></i></div><b class="rv-meter-number">'+bullShare+' / 100</b><small>porsi bobot bullish pada bobot directional</small></div><p>'+stanceText+'</p><small class="rv-meter-disclaimer">Ini ukuran keselarasan bobot metode, bukan probabilitas profit atau win rate. Netral: '+neutralW+' bobot.</small></section>';
    const sections=ready.map(row=>{
     const ms=row.confluence.methods,a=ms.filter(m=>m.active),decision=String(row.confluence.decision||'WAIT').toUpperCase(),dc=decision==='BUY'?'bull':decision==='SELL'?'bear':'neutral';
     const cards=ms.map(m=>{const b=String(m.bias||'NEUTRAL').toUpperCase(),c=b==='BULLISH'?'bull':b==='BEARISH'?'bear':'neutral';return '<article class="rv-method-card"><div class="flex items-center justify-between gap-2"><b>'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+c+'">'+safe(b)+'</span></div><p>'+safe(m.detail||'Tidak ada rincian')+'</p><small>'+(m.active?'DATA AKTIF':'DATA BELUM CUKUP')+' · bobot '+safe(m.weight??'—')+'</small></article>';}).join('');
@@ -6531,4 +6536,21 @@ body main .panel :where([class*="bg-slate-950"],[class*="bg-slate-900"],[class*=
 #tab-signals .rv-signal-overview.is-wait{border-left-color:#d69e19}
 #tab-signals .rv-signal-overview .rv-signal-tf-levels{margin-top:10px}
 #tab-signals .rv-signal-overview p{color:#60758a;font-size:11px;margin-top:8px}
+</style>
+<style id="ritelai-confluence-gauge-v1">
+#rvMethodWorkbench .rv-confluence-meter{margin:14px 0;padding:16px;border:1px solid #d9e3ed;border-radius:16px;background:#f7fafc;color:#26384d}
+#rvMethodWorkbench .rv-confluence-meter-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#rvMethodWorkbench .rv-confluence-meter-head b{display:block;font-size:14px}
+#rvMethodWorkbench .rv-confluence-meter-head small{display:block;color:#64788c;font-size:11px;margin-top:3px}
+#rvMethodWorkbench .rv-confluence-meter-head strong{font-size:12px;color:#087f8c;background:#e1f5f2;border-radius:999px;padding:7px 10px}
+#rvMethodWorkbench .rv-meter-track{height:11px;background:#e7a5ad;border-radius:99px;overflow:hidden;margin-top:16px}
+#rvMethodWorkbench .rv-meter-track span{display:block;height:100%;background:#159b78;border-radius:99px}
+#rvMethodWorkbench .rv-meter-values{display:flex;justify-content:space-between;font-size:10px;font-weight:800;margin-top:7px;color:#52677b}
+#rvMethodWorkbench .rv-meter-needle-wrap{position:relative;width:190px;height:112px;margin:20px auto 6px;text-align:center;overflow:hidden}
+#rvMethodWorkbench .rv-meter-arc{position:absolute;left:10px;top:0;width:170px;height:170px;border:13px solid #e6a4ad;border-bottom-color:#159b78;border-radius:50%;transform:rotate(-90deg);clip-path:inset(0 0 50% 0)}
+#rvMethodWorkbench .rv-meter-arc i{position:absolute;left:72px;top:72px;width:70px;height:3px;background:#26384d;transform-origin:0 50%;border-radius:3px}
+#rvMethodWorkbench .rv-meter-number{position:absolute;top:66px;left:0;right:0;font-size:23px;color:#26384d}
+#rvMethodWorkbench .rv-meter-needle-wrap small{position:absolute;top:96px;left:0;right:0;color:#64788c;font-size:10px}
+#rvMethodWorkbench .rv-confluence-meter>p{font-size:12px;color:#334b60;margin-top:8px}
+#rvMethodWorkbench .rv-meter-disclaimer{display:block;color:#718398;font-size:10px;margin-top:6px}
 </style>
