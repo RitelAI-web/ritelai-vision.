@@ -2663,7 +2663,11 @@ function ritelSetInstrumentEverywhere(symbol){
 }
 function ritelApplyScheduledSymbol(){
  const symbol=ritelScheduledSymbol();
+ ritelMarketSymbol=symbol;
  ritelSetInstrumentEverywhere(symbol);
+ const methodTitle=document.querySelector('#xauMethodLibrary [data-method-library-title]');
+ if(methodTitle)methodTitle.textContent='Pustaka Metode Analisis '+(symbol==='BTCUSD'?'Bitcoin':'Gold');
+ document.querySelectorAll('[data-ritelai-instrument-label]').forEach(el=>el.textContent=symbol);
  const asset=document.getElementById('asset');
  if(asset){const option=Array.from(asset.options).find(o=>o.value.toUpperCase().startsWith(symbol));if(option)asset.value=option.value;}
  const smc=document.getElementById('smcSymbol');if(smc)smc.value=symbol;
@@ -2687,13 +2691,18 @@ function ritelUpdateMarketWatch(c){
 }
 async function loadMarketIntelligence(options={}){
  if(!supabaseClient||ritelMarketBusy)return;
+ const scheduledSymbol=ritelScheduledSymbol();
+ ritelMarketSymbol=scheduledSymbol;
+ const scheduledAsset=document.getElementById('asset');
+ if(scheduledAsset){const option=Array.from(scheduledAsset.options).find(o=>String(o.value||o.textContent).toUpperCase().startsWith(scheduledSymbol));if(option)scheduledAsset.value=option.value;}
+ const scheduledSMC=document.getElementById('smcSymbol');if(scheduledSMC)scheduledSMC.value=scheduledSymbol;
+ const scheduledChoice=document.getElementById('ozfSymbolChoice');if(scheduledChoice)scheduledChoice.value=scheduledSymbol;
  ritelMarketBusy=true;const btn=document.getElementById('refreshMarketBtn');if(btn&&!options.silent){btn.disabled=true;btn.dataset.old=btn.innerHTML;btn.textContent='Memuat data...'}
  ritelMarketStatus('Mengambil candle...',false);
  try{
-  const asset=document.getElementById('asset')?.value||ritelMarketSymbol;
   const timeframe=document.getElementById('timeframe')?.value||'M15';
-  ritelMarketSymbol=String(asset).split(/[—–-]/)[0].trim().toUpperCase();
-  const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'watch_context',symbol:ritelMarketSymbol,timeframe}});
+  const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'watch_context',symbol:scheduledSymbol,timeframe}});
+  if(scheduledSymbol!==ritelScheduledSymbol())return;
   if(error)throw new Error(data?.error||error.message||'Market feed belum merespons.');
   if(data?.error)throw new Error(data.error);
   if(data?.status==='insufficient_data'){
@@ -2716,9 +2725,9 @@ async function loadMarketIntelligence(options={}){
  }catch(e){let detail=e?.message||'Feed market belum tersedia.';try{const response=e?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();if(payload?.error)detail=payload.error;}}catch(_){}ritelMarketStatus('Data belum tersedia · '+detail,false);const warn=document.getElementById('marketWarnings');if(warn){warn.textContent=detail;warn.classList.remove('hidden')}const watch=document.getElementById('marketWatchStatus');if(watch)watch.textContent='Menunggu data';}
  finally{ritelMarketBusy=false;if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.old||'<i class="fa-solid fa-rotate mr-1"></i>Perbarui harga'}}
 }
-function startMarketAutoRefresh(){if(ritelMarketTimer)clearInterval(ritelMarketTimer);ritelMarketTimer=setInterval(()=>{if(document.visibilityState==='visible'&&document.getElementById('tab-analyze')?.classList.contains('active')){loadMarketIntelligence({silent:true});refreshMarketLiveTick()}},15000)}
-async function refreshMarketLiveTick(){if(!supabaseClient||document.hidden)return;const symbol=ritelMarketSymbol||'XAUUSD';try{const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'broker_quote',symbol}});if(error||data?.error)return;const q=data.broker_quote||{};const price=document.getElementById('marketLiveMid'),ba=document.getElementById('marketLiveBidAsk');if(price)price.textContent=(q.status==='LIVE'||q.status==='CLOSED')?ritelMarketValue(q.mid):'—';if(ba)ba.textContent=(q.status==='LIVE'||q.status==='CLOSED')?'BID '+ritelMarketValue(q.bid)+' · ASK '+ritelMarketValue(q.ask)+' · '+(q.status==='CLOSED'?'MARKET TUTUP':'LIVE'):'Tick tidak tersedia';const stamp=document.getElementById('marketUpdated');if(stamp&&q.timestamp)stamp.textContent='Tick '+new Date(q.timestamp).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+(q.source||'BiQuote');}catch(_){}}
-function startMarketWatch(){if(!ritelMarketContext)loadMarketIntelligence({silent:true});refreshMarketLiveTick();startMarketAutoRefresh()}
+function startMarketAutoRefresh(){if(ritelMarketTimer)clearInterval(ritelMarketTimer);ritelMarketTimer=setInterval(()=>{if(document.visibilityState==='visible'){const expected=ritelScheduledSymbol();if(expected!==ritelMarketSymbol)ritelApplyScheduledSymbol();if(document.getElementById('tab-analyze')?.classList.contains('active')){loadMarketIntelligence({silent:true});refreshMarketLiveTick()}}},15000)}
+async function refreshMarketLiveTick(){if(!supabaseClient||document.hidden)return;const symbol=ritelScheduledSymbol();ritelMarketSymbol=symbol;try{const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'broker_quote',symbol}});if(error||data?.error)return;const q=data.broker_quote||{};const price=document.getElementById('marketLiveMid'),ba=document.getElementById('marketLiveBidAsk');if(price)price.textContent=(q.status==='LIVE'||q.status==='CLOSED')?ritelMarketValue(q.mid):'—';if(ba)ba.textContent=(q.status==='LIVE'||q.status==='CLOSED')?'BID '+ritelMarketValue(q.bid)+' · ASK '+ritelMarketValue(q.ask)+' · '+(q.status==='CLOSED'?'MARKET TUTUP':'LIVE'):'Tick tidak tersedia';const stamp=document.getElementById('marketUpdated');if(stamp&&q.timestamp)stamp.textContent='Tick '+new Date(q.timestamp).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+(q.source||'BiQuote');}catch(_){}}
+function startMarketWatch(){ritelApplyScheduledSymbol();if(!ritelMarketContext||ritelMarketContext.symbol!==ritelScheduledSymbol())loadMarketIntelligence({silent:true});refreshMarketLiveTick();startMarketAutoRefresh()}
 function setMarketChartSymbol(symbol){ritelMarketSymbol=symbol;document.querySelectorAll('#marketChartSymbols [data-symbol]').forEach(b=>b.classList.toggle('active',b.dataset.symbol===symbol));loadMarketTradingViewChart();loadMarketIntelligence({silent:true})}
 function setMarketChartInterval(interval){ritelMarketInterval=interval;document.querySelectorAll('#marketChartIntervals [data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===interval));loadMarketTradingViewChart()}
 function loadMarketTradingViewChart(){
@@ -4178,7 +4187,10 @@ async function refreshRitelAIPushStatus(){
   else status.textContent="Aktivasi notifikasi diperlukan satu kali pada perangkat ini.";
  }catch(e){status.textContent="Status notifikasi belum dapat disinkronkan.";}
 }
- document.addEventListener('DOMContentLoaded',()=>{void refreshRitelAIPushStatus();const pushButton=document.getElementById("enablePushBtn");if(pushButton&&!pushButton.dataset.bound){pushButton.dataset.bound="true";pushButton.addEventListener("click",event=>{event.preventDefault();enableRitelAIPush();});}});
+ document.addEventListener('DOMContentLoaded',()=>{
+ try{ritelApplyScheduledSymbol();}catch(e){console.warn('Initial WIB instrument selection:',e);}
+ if(window.ritelaiInstrumentScheduleTimer)clearInterval(window.ritelaiInstrumentScheduleTimer);
+ window.ritelaiInstrumentScheduleTimer=setInterval(()=>{try{if(ritelScheduledSymbol()!==ritelMarketSymbol)ritelApplyScheduledSymbol();}catch(e){console.warn('WIB instrument schedule:',e);}},60000);void refreshRitelAIPushStatus();const pushButton=document.getElementById("enablePushBtn");if(pushButton&&!pushButton.dataset.bound){pushButton.dataset.bound="true";pushButton.addEventListener("click",event=>{event.preventDefault();enableRitelAIPush();});}});
 document.addEventListener('DOMContentLoaded',updateMT5ProfileOptions);
 document.getElementById('mt5Broker')?.addEventListener('change',updateMT5ProfileOptions);
 window.addEventListener('DOMContentLoaded',async()=>{
