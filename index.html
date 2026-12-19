@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#060b14">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./assets/ritelai-app-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="application-name" content="RitelAI Chart Vision">
 <meta name="description" content="RitelAI Chart Vision adalah workspace AI-assisted untuk analisis chart, market intelligence, kalender ekonomi, dan perencanaan risiko trading.">
 <meta property="og:type" content="website">
@@ -1581,18 +1581,15 @@ main.max-w-7xl{max-width:1480px!important;padding:clamp(16px,2.4vw,34px)!importa
 <body class="min-h-screen">
 <div id="rvScrollProgress" aria-hidden="true"></div>
 <div class="min-h-screen">
-<header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#07111f]/95 backdrop-blur">
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
   <div class="flex items-center gap-3">
-   <div class="rv-brand-mark w-10 h-10 rounded-xl flex items-center justify-center text-white" aria-label="Logo RitelAI Chart Vision">
-   <svg viewBox="0 0 48 48" role="img" aria-label="RitelAI chart signal mark" class="w-8 h-8">
-    <defs><linearGradient id="rvSignal" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#36d6c5"/><stop offset=".55" stop-color="#42a5ff"/><stop offset="1" stop-color="#b4f36b"/></linearGradient></defs>
-    <path d="M5 39H43" stroke="#8ba8c5" stroke-opacity=".3" stroke-width="1.5"/>
-    <path d="M10 31V21M17 35V26M24 27V14M31 22V10M38 16V6" stroke="#83a6c5" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>
-    <path d="M7 32 17 25 23 28 32 16 41 9M33 9H41V17" fill="none" stroke="url(#rvSignal)" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="41" cy="9" r="2.2" fill="#c8f77b"/>
-   </svg>
-  </div>
+   <div class="rv-brand-mark w-10 h-10 rounded-xl flex items-center justify-center" aria-label="Logo geometris RitelAI Chart Vision">
+    <svg viewBox="0 0 48 48" role="img" aria-label="RitelAI geometric monogram" class="w-8 h-8">
+     <path d="M8 8H40V16H29V40H20V16H8Z" fill="#111827"/>
+     <path d="M29 24H40V32H29Z" fill="#14B8A6"/>
+    </svg>
+   </div>>
    <div><div class="brandtitle font-extrabold tracking-tight">RitelAI <span class="text-cyan-300">Chart Vision</span></div><div class="text-[9px] tracking-[.2em] muted font-bold">MARKET INTELLIGENCE</div></div>
   </div>
   <div class="hidden md:flex items-center gap-2 text-[11px] muted"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Supabase Auth · konfigurasi frontend terpasang</div>
@@ -5307,6 +5304,26 @@ h1,h2,h3,h4,.brandtitle{color:#172b43}
  .panel>.glass,.panel>.grid>.glass{border-radius:15px!important}
 }
 @media(prefers-reduced-motion:reduce){.panel.active{animation:none!important}}
+
+/* RitelAI Light Studio — consistent light-first web and Android shell. */
+:root{color-scheme:light;--rv-bg:#fff;--rv-panel:#fff;--rv-panel-2:#f8fafc;--rv-line:rgba(15,23,42,.10);--rv-text:#111827;--rv-muted:#64748b;--rv-cyan:#0f766e;--rv-blue:#2563eb}
+html,body{background:#fff!important;color:#111827!important}
+body{background:#fff!important;color:#111827!important}
+body:before{display:none!important}
+header.sticky{background:rgba(255,255,255,.96)!important;border-color:#e5e7eb!important;box-shadow:0 6px 24px rgba(15,23,42,.06)!important}
+header .brandtitle span{background:none!important;color:#0f766e!important;-webkit-text-fill-color:#0f766e!important}
+.rv-brand-mark{background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:0 4px 14px rgba(15,23,42,.08)!important}
+.glass{background:#fff!important;color:#111827!important;border:1px solid #e5e7eb!important;box-shadow:0 8px 28px rgba(15,23,42,.055)!important;backdrop-filter:none!important}
+.muted{color:#64748b!important}
+.field{background:#fff!important;color:#111827!important;border-color:#cbd5e1!important}
+.nav-menu{background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:0 8px 24px rgba(15,23,42,.07)!important}
+.navbtn{color:#475569!important}
+.navbtn.active{background:#ecfdf5!important;color:#0f766e!important;border-color:#99f6e4!important;box-shadow:none!important}
+.pill{background:#ecfdf5!important;color:#0f766e!important}
+.toast{background:#fff!important;color:#111827!important;border-color:#e2e8f0!important;box-shadow:0 8px 24px rgba(15,23,42,.12)!important}
+.calendar-month-btn{background:#fff!important;color:#334155!important;border-color:#cbd5e1!important}
+.signal{background:#f0fdfa!important;border-color:#99f6e4!important}
+@media(max-width:640px){body{background:#fff!important}header.sticky{background:rgba(255,255,255,.97)!important}.nav-menu{background:#fff!important;border-color:#e5e7eb!important;box-shadow:0 8px 24px rgba(15,23,42,.08)!important}.glass{box-shadow:0 6px 22px rgba(15,23,42,.05)!important}}
 </style>
 <script id="ritelai-persistent-navigation-v14">
 (function(){
