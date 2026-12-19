@@ -99,3 +99,15 @@ test('interactive controls do not declare empty inline click handlers', () => {
   const emptyHandlers = [...html.matchAll(/onclick\s*=\s*["']\s*["']/gi)];
   assert.equal(emptyHandlers.length, 0, 'Found empty onclick handler(s)');
 });
+
+test('Tratio-inspired trading tools use explicit broker inputs and verified journal records', () => {
+  assert.match(html, /id="tab-tools" class="panel"/);
+  assert.match(html, /data-tab="tools"/);
+  assert.match(html, /id="rtLotPipValue"/);
+  assert.match(html, /id="rtRrResult"/);
+  assert.match(html, /id="rtPipResult"/);
+  assert.match(html, /loadTratioParityStats/);
+  assert.match(html, /trade_journal'\.select\('status,pnl_amount,opened_at,closed_at'\)/);
+  assert.match(html, /status\|\|'\)\.toUpperCase\(\)==='CLOSED'/);
+  assert.match(html, /Tidak ada angka contoh yang ditampilkan/);
+});
