@@ -140,3 +140,11 @@ test('owner entry plan enforces the configured 50-pip stop distance instead of o
 test('Zero Floating FRESH entries reject missing, stale, and future-dated live validations',()=>{assert.match(html,/freshValidatedAt=Date\.parse\(s\.validated_at\|\|s\.fresh_at\|\|''\)/);assert.match(html,/freshAge>=0&&freshAge<600000/);assert.match(html,/fresh_feed_status\|\|''\)\.toUpperCase\(\)==='LIVE'/);});
 
 test('owner live workbench uses the canonical owner-role guard',()=>{assert.match(html,/const owner=typeof window\.isOwnerRole==='function'&&window\.isOwnerRole\(role\);/);});
+
+test('owner live gauge refuses stale or cross-instrument snapshots',()=>{
+  assert.match(html,/window\.lastSMCInstrument=symbol/);
+  assert.match(html,/const selected=String\(window\.ritelMarketSymbol\|\|window\.lastSMCInstrument\|\|''\)\.toUpperCase\(\)/);
+  assert.match(html,/dataSymbol===selected&&ageMs>=-60000&&ageMs<=300000/);
+  assert.match(html,/WAIT · Data /);
+  assert.match(html,/LIVE · '\+rows\.length\+' TF/);
+});
