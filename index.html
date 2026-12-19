@@ -5918,18 +5918,19 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
    const box=document.createElement('div');box.className='rv-signal-card mt-4';box.id='rvMethodWorkbench';
    box.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-sm">Live Method Engine</b><p class="text-xs muted mt-1">Semua metode dihitung otomatis dari candle feed tervalidasi, bukan kartu teori.</p></div><span class="rv-signal-status live-auto">AUTO · LIVE DATA</span></div><div id="rvMethodResults"><p class="text-xs muted">Belum ada hasil kalkulasi. Jalankan analisis untuk membaca feed terbaru.</p></div><p id="rvMethodStatus" class="text-[10px] muted mt-3">Status: menunggu analisis.</p>';
    methods.appendChild(box);
-   document.getElementById('rvMethodRun').addEventListener('click',async function(){
-    const b=this,st=document.getElementById('rvMethodStatus');b.disabled=true;b.textContent='Menghitung...';if(st)st.textContent='Mengambil candle dan menghitung setiap metode...';
-    try{if(typeof window.runSMCWorkbench==='function')await window.runSMCWorkbench({auto:false});}
-    finally{b.disabled=false;b.textContent='Jalankan semua metode';renderMethods();}
-   });
+   // Tidak ada tombol hitung manual: metode diperbarui oleh siklus analisis otomatis.
   }
   function renderMethods(){
    const host=document.getElementById('rvMethodResults'),status=document.getElementById('rvMethodStatus');if(!host)return;
    const data=window.lastSMCChartData,focus=window.lastSMCFocus||(data&&Array.isArray(data.timeframes)?data.timeframes.find(function(x){return x.timeframe===data.selected_timeframe;}):null);
    const methods=focus&&focus.confluence&&Array.isArray(focus.confluence.methods)?focus.confluence.methods:[];
-   if(!methods.length){host.innerHTML='<p class="text-xs muted">Belum ada hasil metode yang tervalidasi. Pastikan login dan paket/role memiliki akses analisis multi-timeframe.</p>';if(status)status.textContent='Status: menunggu candle valid.';return;}
-   host.innerHTML=methods.map(function(m){
+   if(!methods.length){host.innerHTML='<div class="rv-method-empty"><b>Menunggu candle tervalidasi</b><p>Metode tidak akan menampilkan skor palsu. Sistem mencoba memperbarui feed otomatis setiap 60 detik.</p></div>';if(status)status.textContent='AUTO · belum ada feed candle yang memenuhi syarat.';return;}
+   const active=methods.filter(function(m){return m.active;});
+   const buy=active.filter(function(m){return String(m.bias).toUpperCase()==='BULLISH';}).length;
+   const sell=active.filter(function(m){return String(m.bias).toUpperCase()==='BEARISH';}).length;
+   const neutral=active.filter(function(m){return String(m.bias).toUpperCase()==='NEUTRAL';}).length;
+   const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+methods.length+'</b><small>Metode aktif</small></div><div><b>'+buy+'</b><small>Bullish</small></div><div><b>'+sell+'</b><small>Bearish</small></div><div><b>'+neutral+'</b><small>Netral</small></div></div>';
+   host.innerHTML=summary+methods.map(function(m){
     const bias=String(m.bias||'NEUTRAL').toUpperCase(),cls=bias==='BULLISH'?'bull':bias==='BEARISH'?'bear':'neutral';
     return '<article class="rv-method-card"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+cls+'">'+safe(bias)+'</span></div><p>'+safe(m.detail||'Tidak ada rincian.')+'</p><small class="text-[10px] muted">'+(m.active?'DATA AKTIF':'DATA BELUM CUKUP')+' · bobot '+safe(m.weight??'—')+'</small></article>';
    }).join('');
@@ -6029,4 +6030,22 @@ html body main .panel :where(.text-violet-100,.text-violet-200,.text-fuchsia-100
    color:#26384d!important;
  }
 }
+</style>
+
+<style id="ritelai-final-light-auto-methods-v1">
+html,body{background:#f3f7fb!important;color:#172b43!important}
+body header.sticky,body header,body .site-header,body #appHeader{background:#f8fbff!important;background-image:none!important;color:#172b43!important;border-color:#dce6ef!important;box-shadow:0 4px 18px rgba(20,45,70,.08)!important}
+body header :where(*),body .site-header :where(*),body #appHeader :where(*){color:#172b43!important}
+body main .panel :where([class*="bg-slate-950"],[class*="bg-slate-900"],[class*="bg-slate-800"],[class*="bg-gray-950"],[class*="bg-gray-900"],[class*="bg-neutral-950"],[class*="bg-neutral-900"],[class*="bg-black"]){background:#f4f7fb!important;color:#172b43!important;border-color:#d7e1ec!important}
+#tab-signals .live-auto{background:#e8f7f2!important;color:#087a55!important}
+#rvMethodResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#rvMethodResults .rv-method-summary{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#rvMethodResults .rv-method-summary>div{background:#eef4fa;border:1px solid #dbe5ef;border-radius:12px;padding:11px}
+#rvMethodResults .rv-method-summary b{display:block;font-size:18px;color:#18334d}
+#rvMethodResults .rv-method-summary small{display:block;color:#64778b;font-size:10px;margin-top:3px}
+#rvMethodResults .rv-method-empty{grid-column:1/-1;background:#fff8e8;border:1px solid #f0dfb5;border-radius:12px;padding:14px;color:#73551a}
+#rvMethodResults .rv-method-empty p{font-size:12px;margin-top:5px;line-height:1.6}
+#rvMethodResults .rv-method-card{background:#fff;border:1px solid #dce6ef;border-radius:13px;padding:13px;box-shadow:0 3px 12px rgba(20,45,70,.04)}
+#rvMethodResults .rv-method-card b{color:#18334d}
+@media(max-width:640px){#rvMethodResults{grid-template-columns:1fr}#rvMethodResults .rv-method-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
