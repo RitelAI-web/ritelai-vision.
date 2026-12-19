@@ -344,15 +344,25 @@ Deno.serve(async(req)=>{
      if(raw>=be){protectedPips=Math.max(protectedPips,0);protectedStop=p.side==="BUY"?Math.max(protectedStop,Number(p.entry_price)):Math.min(protectedStop,Number(p.entry_price));}
      if(raw>=lockAt){const lockValue=Math.max(0,Math.min(lock,raw-trail));protectedPips=Math.max(protectedPips,lockValue);const lockPrice=Number(p.entry_price)+(p.side==="BUY"?1:-1)*lockValue*unit;protectedStop=p.side==="BUY"?Math.max(protectedStop,lockPrice):Math.min(protectedStop,lockPrice);}
      let status=String(p.status);
-     if(p.side==="BUY"&&now<=protectedStop||p.side==="SELL"&&now>=protectedStop)status="SL";
-     if(p.side==="BUY"&&now>=Number(p.take_profit_3)||p.side==="SELL"&&now<=Number(p.take_profit_3))status="TP3";
-     else if(p.side==="BUY"&&now>=Number(p.take_profit_2)||p.side==="SELL"&&now<=Number(p.take_profit_2))status="TP2";
-     if(p.side==="BUY"&&now>=Number(p.take_profit_1)||p.side==="SELL"&&now<=Number(p.take_profit_1))status=status==="OPEN"?"TP1":status;
-     const closed=["SL","TP3"].includes(status);
+     const slHit=p.side==="BUY"?now<=protectedStop:now>=protectedStop;
+     const tp1Hit=p.side==="BUY"?now>=Number(p.take_profit_1):now<=Number(p.take_profit_1);
+     const tp2Hit=p.side==="BUY"?now>=Number(p.take_profit_2):now<=Number(p.take_profit_2);
+     const tp3Hit=p.side==="BUY"?now>=Number(p.take_profit_3):now<=Number(p.take_profit_3);
+     // A single sampled quote cannot establish which level was hit first after a price gap.
+     // Mark a simultaneous SL/TP crossing as VOID/ambiguous; never award a false TP win.
+     const targetHit=tp3Hit||tp2Hit||tp1Hit;
+     const ambiguousCross=slHit&&targetHit;
+     if(ambiguousCross)status="CLOSED_INVALID";
+     else if(slHit)status="SL";
+     else if(tp3Hit)status="TP3";
+     else if(tp2Hit)status="TP2";
+     else if(tp1Hit)status=status==="OPEN"?"TP1":status;
+     const closed=["SL","TP3","CLOSED_INVALID"].includes(status);
      if(status==="TP1"&&String(p.status)==="OPEN")targetAlerts.push({position:p,target:"TP1",price:now});
      if(status==="TP2"&&String(p.status)!=="TP2")targetAlerts.push({position:p,target:"TP2",price:now});
      if(status==="TP3"&&String(p.status)!=="TP3")targetAlerts.push({position:p,target:"TP3",price:now});
-     const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),stop_loss:protectedStop,status,last_tick_at:new Date().toISOString(),closed_at:closed?new Date().toISOString():null};
+     const closeReason=ambiguousCross?"AMBIGUOUS · Satu sampel harga melewati SL dan TP; urutan intrabar tidak dapat diverifikasi.":status==="SL"?"SL tersentuh berdasarkan quote live.":status==="TP3"?"TP3 tercapai berdasarkan quote live.":null;
+     const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),stop_loss:protectedStop,status,last_tick_at:new Date().toISOString(),closed_at:closed?new Date().toISOString():null,close_reason:closed?closeReason:null};
      const {error:up}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId);if(up)throw up;
      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
     }catch(e){
