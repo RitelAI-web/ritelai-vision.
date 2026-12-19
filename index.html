@@ -5913,8 +5913,9 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
      return {tf:row.timeframe,side:valid?side:'WAIT',valid,entry:spot,sl:swing,tp:target,align:Number.isFinite(Number(c.alignment_score_pct))?Number(c.alignment_score_pct):null,reason:!live?'Quote tidak LIVE/stale':!row.status||row.status!=='ok'?'Candle belum tervalidasi':!(side==='BUY'||side==='SELL')?'Konfluensi belum memenuhi syarat':!valid?'Swing invalidasi tidak valid':'Setup lolos validasi'};
     });
     const active=plans.filter(x=>x.valid),buys=active.filter(x=>x.side==='BUY').length,sells=active.filter(x=>x.side==='SELL').length;
-    const rowsHtml=plans.map(p=>'<div class="rv-signal-tf-row '+(p.valid?(p.side==='BUY'?'is-buy':'is-sell'):'is-wait')+'"><div class="rv-signal-tf-head"><b>'+safe(p.tf)+'</b><span class="rv-signal-status '+(p.valid?(p.side==='BUY'?'buy':'sell'):'wait')+'">'+safe(p.side)+'</span><small>'+ (p.align===null?'Alignment —':'Alignment '+p.align+'%')+'</small></div><div class="rv-signal-tf-levels"><span>Entry <b>'+(p.valid?fmt(p.entry):'—')+'</b></span><span>SL <b>'+(p.valid?fmt(p.sl):'—')+'</b></span><span>TP 2R <b>'+(p.valid?fmt(p.tp):'—')+'</b></span></div><p>'+safe(p.reason)+'</p></div>').join('');
-    primary.innerHTML='<div class="rv-signal-stack-summary"><div><b>'+plans.length+'</b><small>Timeframe diperiksa</small></div><div><b>'+buys+'</b><small>BUY valid</small></div><div><b>'+sells+'</b><small>SELL valid</small></div><div><b>'+ (plans.length-active.length)+'</b><small>WAIT</small></div></div><div class="rv-signal-stack-list">'+(rowsHtml||'<p class="text-xs muted">Menunggu hasil analisis multi-timeframe.</p>')+'</div><p class="text-xs muted mt-3">'+safe(data?'Semua timeframe ditumpuk dalam satu daftar sinyal '+(data.symbol||'')+'. ':'Analisis multi-timeframe belum dijalankan. ')+(live?'Quote LIVE · '+safe(quote.source||'feed market'):'Entry ditahan sampai quote LIVE tersedia.')+'</p><p class="text-[10px] muted mt-1">Diperbarui '+safe(data&&data.generated_at?new Date(data.generated_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'menunggu data')+'. WAIT bukan entry. TP 2R adalah target teknikal, bukan jaminan.</p>';
+    const best=active.slice().sort((a,b)=>(Number(b.align)||0)-(Number(a.align)||0))[0]||null;
+    const overall=best?best.side:'WAIT';
+    primary.innerHTML='<div class="rv-signal-stack-summary"><div><b>'+plans.length+'</b><small>Timeframe diperiksa</small></div><div><b>'+buys+'</b><small>BUY valid</small></div><div><b>'+sells+'</b><small>SELL valid</small></div><div><b>'+ (plans.length-active.length)+'</b><small>WAIT</small></div></div><div class="rv-signal-overview '+(best?(best.side==='BUY'?'is-buy':'is-sell'):'is-wait')+'"><div class="rv-signal-tf-head"><b>Sinyal keseluruhan</b><span class="rv-signal-status '+(best?(best.side==='BUY'?'buy':'sell'):'wait')+'">'+overall+'</span><small>'+(best&&best.align!==null?'Alignment '+best.align+'%':'Belum ada setup valid')+'</small></div><div class="rv-signal-tf-levels"><span>Entry <b>'+(best?fmt(best.entry):'—')+'</b></span><span>SL <b>'+(best?fmt(best.sl):'—')+'</b></span><span>TP 2R <b>'+(best?fmt(best.tp):'—')+'</b></span></div><p>'+(best?'Setup valid terbaik dari '+safe(best.tf)+'. Detail analyzer multi-timeframe tersedia di menu Analisis.':'Belum ada timeframe yang memenuhi validasi BUY/SELL. Detail pemeriksaan seluruh timeframe tersedia di menu Analisis.')+'</p></div><p class="text-xs muted mt-3">'+safe(data?'Ringkasan '+(data.symbol||'instrumen')+'. ':'Analisis multi-timeframe belum dijalankan. ')+(live?'Quote LIVE · '+safe(quote.source||'feed market'):'Entry ditahan sampai quote LIVE tersedia.')+'</p><p class="text-[10px] muted mt-1">Diperbarui '+safe(data&&data.generated_at?new Date(data.generated_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'menunggu data')+'. WAIT bukan entry. TP 2R adalah target teknikal, bukan jaminan.</p>';
    }
    if(zero){
     const role=(typeof currentRole!=='undefined'?String(currentRole).toLowerCase():'');
@@ -6471,4 +6472,63 @@ body main .panel :where([class*="bg-slate-950"],[class*="bg-slate-900"],[class*=
 #rvMethodResults .rv-method-card{background:#fff;border:1px solid #dce6ef;border-radius:13px;padding:13px;box-shadow:0 3px 12px rgba(20,45,70,.04)}
 #rvMethodResults .rv-method-card b{color:#18334d}
 @media(max-width:640px){#rvMethodResults{grid-template-columns:1fr}#rvMethodResults .rv-method-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style id="ritelai-analyze-white-cards-v2">
+/* Analyze: one consistent light-card system, including nested statistic tiles. */
+#tab-analyze #riskBudgetCard,
+#tab-analyze #riskBudgetCard + div,
+#tab-analyze #analysisQuotaCard,
+#tab-analyze #entryAlertCard,
+#tab-analyze #autoAnalysisStatus,
+#tab-analyze #analysisResult,
+#tab-analyze #analysisResult ~ .grid > div,
+#tab-analyze #rvMethodWorkbench,
+#tab-analyze #rvMethodWorkbench .rv-method-card,
+#tab-analyze #rvMethodWorkbench .rv-method-tf,
+#tab-analyze #rvMethodWorkbench .rv-method-summary > div {
+ background:#fff!important;background-image:none!important;background-color:#fff!important;
+ color:#24384d!important;border:1px solid #d7e2ec!important;
+ box-shadow:0 3px 12px rgba(25,48,72,.06)!important;
+}
+#tab-analyze #riskBudgetCard + div > .grid > div,
+#tab-analyze #analysisQuotaCard .grid > div,
+#tab-analyze #analysisResult ~ .grid > div,
+#tab-analyze #rvMethodWorkbench [class*="bg-slate-"],
+#tab-analyze #analysisResult [class*="bg-slate-"] {
+ background:#f1f6fa!important;background-color:#f1f6fa!important;
+ color:#263b50!important;border-color:#dce6ee!important;
+}
+#tab-analyze #riskBudgetCard *,
+#tab-analyze #riskBudgetCard + div *,
+#tab-analyze #analysisQuotaCard *,
+#tab-analyze #entryAlertCard *,
+#tab-analyze #autoAnalysisStatus *,
+#tab-analyze #analysisResult *,
+#tab-analyze #analysisResult ~ .grid *,
+#tab-analyze #rvMethodWorkbench * {
+ color:#263b50!important;text-shadow:none!important;
+}
+#tab-analyze #riskBudgetCard .muted,
+#tab-analyze #riskBudgetCard + div p,
+#tab-analyze #analysisQuotaCard .muted,
+#tab-analyze #entryAlertCard .muted,
+#tab-analyze #autoAnalysisStatus p,
+#tab-analyze #analysisResult .muted,
+#tab-analyze #analysisResult ~ .grid .muted,
+#tab-analyze #rvMethodWorkbench small,
+#tab-analyze #rvMethodWorkbench p {color:#60758a!important}
+#tab-analyze #riskBudgetAmount,#tab-analyze #autoRiskAmount,#tab-analyze #analysisQuotaValue,#tab-analyze #uploadCount30d{color:#087f8c!important}
+#tab-analyze #riskBudgetStatus,#tab-analyze #analysisSuccess30d{color:#087a58!important}
+#tab-analyze #analysisFailed30d{color:#b4234b!important}
+#tab-analyze #entryAlertCard button{background:#e8eff6!important;color:#263b50!important;border:1px solid #cbd8e5!important}
+#tab-analyze #analysisResult .text-emerald-300,#tab-analyze #analysisResult .text-emerald-200{color:#087a58!important}
+#tab-analyze #analysisResult .text-rose-300,#tab-analyze #analysisResult .text-rose-200{color:#b4234b!important}
+#tab-analyze #analysisResult .text-amber-300,#tab-analyze #analysisResult .text-amber-200{color:#946200!important}
+#tab-analyze #analysisResult .text-cyan-200,#tab-analyze #analysisResult .text-cyan-300{color:#087f9a!important}
+#tab-signals .rv-signal-overview{background:#fff;border:1px solid #d7e2ec;border-left:4px solid #94a3b8;border-radius:13px;padding:14px;color:#263b50}
+#tab-signals .rv-signal-overview.is-buy{border-left-color:#059669}
+#tab-signals .rv-signal-overview.is-sell{border-left-color:#e11d48}
+#tab-signals .rv-signal-overview.is-wait{border-left-color:#d69e19}
+#tab-signals .rv-signal-overview .rv-signal-tf-levels{margin-top:10px}
+#tab-signals .rv-signal-overview p{color:#60758a;font-size:11px;margin-top:8px}
 </style>
