@@ -1809,7 +1809,7 @@ button,a,input,select,textarea{touch-action:manipulation}
   <button class="navbtn" onclick="toggleMainNav(false);openModal('plansModal')"><i class="fa-solid fa-crown"></i><span>Paket & Langganan</span></button>
   <button class="navbtn" onclick="toggleMainNav(false);openModal('accountModal')"><i class="fa-solid fa-gear"></i><span>Pengaturan Akun</span></button>
   <div class="rv-drawer-foot"><span>RitelAI Chart Vision</span><span>AI Market Intelligence</span></div>
- </aside>>
+ </aside>
 
  <section id="tab-simulator" class="panel">
   <div class="glass rounded-2xl p-4 md:p-5 mb-4">
@@ -5486,6 +5486,40 @@ header .brandtitle span{background:none!important;color:#0f766e!important;-webki
 @media(max-width:640px){body{background:#fff!important}header.sticky{background:rgba(255,255,255,.97)!important}.nav-menu{background:#fff!important;border-color:#e5e7eb!important;box-shadow:0 8px 24px rgba(15,23,42,.08)!important}.glass{box-shadow:0 6px 22px rgba(15,23,42,.05)!important}}
 </style>
 <!-- Removed legacy override: drawer must stay closed until the user opens it. -->
+
+
+<!-- RitelAI mobile drawer layout correction v15 -->
+<style id="ritelai-mobile-drawer-fix-v15">
+@media(max-width:767px){
+  #mainNavMenu:not(.hidden){
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    justify-content:flex-start!important;
+    gap:0!important;
+    left:0!important;right:auto!important;top:0!important;bottom:0!important;
+    width:min(86vw,340px)!important;max-width:340px!important;
+    height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;
+    min-height:0!important;box-sizing:border-box!important;
+    padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+  }
+  #mainNavMenu:not(.hidden)>*{
+    position:relative!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  #mainNavMenu .rv-drawer-head{margin:0!important;justify-content:space-between!important;align-items:center!important}
+  #mainNavMenu .rv-drawer-account{margin:14px 0 8px!important;align-items:center!important}
+  #mainNavMenu .nav-group-label{margin:0!important}
+  #mainNavMenu .navbtn{flex:0 0 auto!important}
+  #mainNavMenu .rv-drawer-foot{margin-top:18px!important}
+  body.rv-drawer-open{overflow:hidden!important;touch-action:none!important}
+}
+</style>
 
 </body>
 </html>
