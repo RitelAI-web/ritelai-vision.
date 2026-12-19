@@ -3514,10 +3514,11 @@ async function refreshOwnerVirtualSnapshot(){
  try{
   const {data,error}=await supabaseClient.functions.invoke('owner-virtual-tracker',{body:{action:'snapshot'}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Snapshot gagal');
-  const activeSymbol=String(data.active_symbol||getOwnerZeroFloatingActiveSymbol()),positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1','TP2'].includes(String(x.status||'').toUpperCase())&&String(x.symbol||'').toUpperCase()===activeSymbol&&String(x.feed_status||'').toUpperCase()==='LIVE');
-  const sum=active.reduce((n,x)=>n+Number(x.current_pips||0),0),best=active.reduce((n,x)=>Math.max(n,Number(x.best_pips||0)),0);
+  const activeSymbol=String(data.active_symbol||getOwnerZeroFloatingActiveSymbol()),positions=data.positions||[],active=positions.filter(x=>['OPEN','TP1','TP2'].includes(String(x.status||'').toUpperCase())&&String(x.symbol||'').toUpperCase()===activeSymbol),liveActive=active.filter(x=>String(x.feed_status||'').toUpperCase()==='LIVE');
+  // Preserve every open lifecycle row in the count; only fresh LIVE quotes contribute to floating P/L.
+  const sum=liveActive.reduce((n,x)=>n+Number(x.current_pips||0),0),best=liveActive.reduce((n,x)=>Math.max(n,Number(x.best_pips||0)),0),staleCount=active.length-liveActive.length;
   const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=String(v);};
-  put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',active.length?(active.every(x=>String(x.feed_status||'').toUpperCase()==='LIVE')?'LIVE':(active.some(x=>String(x.feed_status||'').toUpperCase()==='LIVE')?'PARTIAL':'OFFLINE · PIPS TERAKHIR')):'BiQuote');
+  put('ozfOpenPositions',active.length);put('ozfFloating',(sum>=0?'+':'')+sum.toFixed(1));put('ozfPips','Best '+best.toFixed(1));put('ozfFeed',!active.length?'Menunggu posisi':staleCount===0?'LIVE':liveActive.length?'PARTIAL · '+staleCount+' STALE':'OFFLINE · '+staleCount+' STALE');
   const badge=document.getElementById('ozfModeBadge');if(badge)badge.textContent='AUTO · WEBSITE';
   updateOwnerZeroFloatingTimer();
   const notice=document.getElementById('ozfFeedNotice');if(notice)notice.textContent='Jadwal WIB: '+(activeSymbol==='BTCUSD'?'Sabtu–Minggu · BTCUSD saja':'Senin–Jumat · XAUUSD prioritas utama')+' · Sumber '+(data.source||'BiQuote')+' · Snapshot diperbarui otomatis.';
