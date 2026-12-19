@@ -84,10 +84,12 @@ export function detectStructure(candles, lookback=2) {
     const p=pivots.filter(x=>x.index===i);
     for(const x of p){if(x.type==='HIGH')lastHigh=x;else lastLow=x;}
     const c=candles[i];
+    if(lastHigh&&c.high>lastHigh.price&&c.close<lastHigh.price&&i>lastHigh.index)events.push({type:'LIQUIDITY_SWEEP',direction:'BEARISH',time:c.time,level:lastHigh.price,sourceIndex:i,referenceIndex:lastHigh.index});
+    if(lastLow&&c.low<lastLow.price&&c.close>lastLow.price&&i>lastLow.index)events.push({type:'LIQUIDITY_SWEEP',direction:'BULLISH',time:c.time,level:lastLow.price,sourceIndex:i,referenceIndex:lastLow.index});
     if(lastHigh&&c.close>lastHigh.price&&i>lastHigh.index){const type=bias==='BEARISH'?'CHOCH':'BOS';events.push({type,direction:'BULLISH',time:c.time,level:lastHigh.price,sourceIndex:i,referenceIndex:lastHigh.index});bias='BULLISH';lastHigh=null;}
     if(lastLow&&c.close<lastLow.price&&i>lastLow.index){const type=bias==='BULLISH'?'CHOCH':'BOS';events.push({type,direction:'BEARISH',time:c.time,level:lastLow.price,sourceIndex:i,referenceIndex:lastLow.index});bias='BEARISH';lastLow=null;}
   }
-  return {pivots,events,bias};
+  return {pivots,events,bias,supportResistance:{support:pivots.filter(x=>x.type==='LOW').map(x=>({price:x.price,time:x.time,sourceIndex:x.index})),resistance:pivots.filter(x=>x.type==='HIGH').map(x=>({price:x.price,time:x.time,sourceIndex:x.index}))}};
 }
 export function detectZones(candles,{symbol,timeframe,source='unknown',receivedAt=Date.now(),now=Date.now(),expiryBars=24}={}) {
   validateCandles(candles);
@@ -100,6 +102,13 @@ export function detectZones(candles,{symbol,timeframe,source='unknown',receivedA
     const prev=candles[i-1];
     if(c.close>prev.high&&prev.close<prev.open)zones.push({kind:'ORDER_BLOCK',side:'BUY',low:prev.low,high:prev.high,sourceIndex:i-1,time:prev.time,reason:'Last bearish candle before bullish break'}); 
     if(c.close<prev.low&&prev.close>prev.open)zones.push({kind:'ORDER_BLOCK',side:'SELL',low:prev.low,high:prev.high,sourceIndex:i-1,time:prev.time,reason:'Last bullish candle before bearish break'});
+  }
+  // Confirmed swing pivots provide transparent demand/supply references, not guaranteed reactions.
+  const lookback=2;
+  for(let i=lookback;i<candles.length-lookback;i++){
+    const c=candles[i],left=candles.slice(i-lookback,i),right=candles.slice(i+1,i+lookback+1);
+    if(left.every(x=>c.low<x.low)&&right.every(x=>c.low<x.low))zones.push({kind:'DEMAND',side:'BUY',low:c.low,high:Math.max(c.open,c.close),sourceIndex:i,time:c.time,reason:'Confirmed local swing low; demand candidate'});
+    if(left.every(x=>c.high>x.high)&&right.every(x=>c.high>x.high))zones.push({kind:'SUPPLY',side:'SELL',low:Math.min(c.open,c.close),high:c.high,sourceIndex:i,time:c.time,reason:'Confirmed local swing high; supply candidate'});
   }
   const last=candles.at(-1), cutoff=candles.length-expiryBars;
   const unique=new Map();
