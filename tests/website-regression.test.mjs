@@ -107,7 +107,10 @@ test('Tratio-inspired trading tools use explicit broker inputs and verified jour
   assert.match(html, /id="rtRrResult"/);
   assert.match(html, /id="rtPipResult"/);
   assert.match(html, /loadTratioParityStats/);
-  assert.match(html, /trade_journal'\.select\('status,pnl_amount,opened_at,closed_at'\)/);
+  assert.match(html, /from\('trade_journal'\)\.select\('status,pnl_amount,opened_at,closed_at'\)/);
+  assert.match(html, /\.eq\('user_id',session\.user\.id\)/);
+  assert.match(html, /const decided=filtered\.filter\(x=>Number\(x\.pnl_amount\)!==0\)/);
+  assert.match(html, /winRate=decided\.length\?/);
   assert.match(html, /status\|\|''\)\.toUpperCase\(\)==='CLOSED'/);
   assert.match(html, /Tidak ada angka contoh yang ditampilkan/);
 });
