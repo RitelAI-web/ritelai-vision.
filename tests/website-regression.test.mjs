@@ -78,5 +78,24 @@ test('fixed mobile navigation handlers are exported from the app closure', () =>
     assert.match(html, new RegExp("data-rv-quick=\"" + key + "\""));
     assert.match(html, new RegExp("ritelaiQuickAccess\\('" + key + "'\\)"));
   }
-  assert.match(html, /onclick="window\.ritelOpenAnalysisFromPlus\(event\)"/);
+  assert.match(html, /onclick="window\\.ritelMobileNavigate\\('analyze',event\\)"/);
+  for (const destination of ['home','market','profile','news','analyze']) {
+    assert.match(html, new RegExp("ritelMobileNavigate\\('" + destination + "',event\\)"));
+  }
+  assert.match(html, /window\\.ritelMobileNavigate\\s*=\\s*async function/);
+  assert.match(html, /Target navigasi .* tidak ditemukan/);
+});
+
+test('mobile navigation routes to existing panels and guards missing targets', () => {
+  assert.match(html, /destination==='market'\?'analyze':destination/);
+  assert.match(html, /document\.getElementById\('tab-market'\)/);
+  assert.match(html, /openModal\('accountModal'\)/);
+  assert.match(html, /document\.getElementById\('tab-'\+tab\)/);
+  assert.match(html, /button\.setAttribute\('aria-busy','true'\)/);
+  assert.match(html, /button\.removeAttribute\('aria-busy'\)/);
+});
+
+test('interactive controls do not declare empty inline click handlers', () => {
+  const emptyHandlers = [...html.matchAll(/onclick\s*=\s*["']\s*["']/gi)];
+  assert.equal(emptyHandlers.length, 0, 'Found empty onclick handler(s)');
 });
