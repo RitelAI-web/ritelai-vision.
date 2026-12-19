@@ -1544,6 +1544,39 @@ main.max-w-7xl{max-width:1480px!important;padding:clamp(16px,2.4vw,34px)!importa
 }
 </style>
 
+
+<style id="ritelai-market-workspace-structure-v13">
+#tab-market>.glass{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+#rvMarketWorkspace{display:grid;gap:16px;color:#172b43}
+#rvMarketWorkspace>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,#071b31,#103d5c);border:1px solid #1d587b;border-radius:22px;padding:20px 22px;color:#fff;box-shadow:0 16px 38px rgba(7,28,48,.16)}
+#rvMarketWorkspace>div:first-child h2,#rvMarketWorkspace>div:first-child p{color:#fff!important}
+#rvMarketWorkspace>div:first-child p{opacity:.72}
+#rvMarketStatusBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 2px}
+#rvMarketStatusBar #marketUpdated{font-size:11px!important;color:#526a80!important;font-weight:650}
+#rvMarketStatusBar #marketWarnings{flex-basis:100%;margin-top:0!important;background:#fff7e8!important;color:#86530c!important;border:1px solid #f1d49e!important}
+#rvMarketWorkspace .mt-5.rounded-xl.border{margin:0!important;background:#0a1728!important;border:1px solid #203d58!important;border-radius:22px!important;padding:clamp(14px,2vw,22px)!important;box-shadow:0 18px 44px rgba(9,27,46,.14)}
+#rvMarketWorkspace #marketTradingViewFullscreen{height:clamp(340px,58vw,620px)!important;border-radius:14px!important}
+#rvMarketWorkspace #marketChartSymbols,#rvMarketWorkspace #marketChartIntervals{gap:8px!important}
+#rvMarketWorkspace #marketWatchAssistant{margin:0!important;background:#fff!important;border:1px solid #dce6f0!important;border-radius:18px!important;padding:18px!important;box-shadow:0 12px 30px rgba(20,48,78,.06)!important}
+#rvMarketWorkspace #marketWatchAssistant h3,#rvMarketWorkspace #marketWatchAssistant b{color:#172b43!important}
+#rvMarketWorkspace #marketWatchAssistant .muted{color:#71839a!important}
+#rvMarketWorkspace #marketWatchAssistant .grid>div{background:#f2f6fb!important;border:1px solid #e1eaf3!important;border-radius:13px!important}
+#rvMarketWorkspace #marketWatchAssistant .grid>div b{color:#1d344b!important}
+#rvMarketInsights{display:grid;gap:10px}
+.rv-market-section-label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 3px}
+.rv-market-section-label span{font-size:11px;font-weight:850;letter-spacing:.13em;color:#52718e}
+.rv-market-section-label small{font-size:11px;color:#8092a5}
+@media(max-width:640px){
+ #rvMarketWorkspace{gap:12px}
+ #rvMarketWorkspace>div:first-child{padding:17px;border-radius:17px}
+ #rvMarketWorkspace .mt-5.rounded-xl.border{padding:12px!important;border-radius:17px!important}
+ #rvMarketWorkspace #marketTradingViewFullscreen{height:390px!important}
+ #rvMarketWorkspace #marketWatchAssistant{padding:14px!important}
+ #rvMarketWorkspace #marketWatchAssistant .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #rvMarketStatusBar{gap:7px}
+}
+</style>
+
 </head>
 <body class="min-h-screen">
 <div id="rvScrollProgress" aria-hidden="true"></div>
@@ -5166,5 +5199,49 @@ main{background:transparent!important}
  $('rtStatsRange')?.addEventListener('change',()=>window.loadTratioParityStats());
 })();
 </script>
+
+<script id="ritelai-market-workspace-structure-v13">
+(function(){
+ function rebuildMarketWorkspace(){
+  const root=document.querySelector('#tab-market > .glass');
+  if(!root||root.dataset.rvWorkspaceV13==='1')return;
+  const children=[...root.children];
+  const header=children.find(el=>el.querySelector?.('#refreshMarketBtn'));
+  const updated=root.querySelector('#marketUpdated');
+  const connection=root.querySelector('#marketConnectionStatus')?.parentElement;
+  const warnings=root.querySelector('#marketWarnings');
+  const timeframe=[...root.children].find(el=>el.textContent?.includes('TIMEFRAME CHART'));
+  const watch=root.querySelector('#marketWatchAssistant');
+  const terminal=[...root.children].find(el=>el.querySelector?.('#marketTradingViewFullscreen'));
+  if(!header||!terminal||!watch)return;
+  const workspace=document.createElement('div');
+  workspace.id='rvMarketWorkspace';
+  workspace.className='rv-market-workspace';
+  const status=document.createElement('div');
+  status.id='rvMarketStatusBar';
+  status.className='rv-market-statusbar';
+  if(updated)status.append(updated);
+  if(connection)status.append(connection);
+  if(warnings)status.append(warnings);
+  if(header)workspace.append(header);
+  workspace.append(status);
+  if(timeframe)timeframe.remove();
+  workspace.append(terminal);
+  const insights=document.createElement('section');
+  insights.id='rvMarketInsights';
+  insights.className='rv-market-insights';
+  const label=document.createElement('div');
+  label.className='rv-market-section-label';
+  label.innerHTML='<span>MARKET INTELLIGENCE</span><small>Ringkasan struktur & volatilitas · berdasarkan data feed yang tersedia</small>';
+  insights.append(label,watch);
+  workspace.append(insights);
+  root.replaceChildren(workspace);
+  root.dataset.rvWorkspaceV13='1';
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',rebuildMarketWorkspace,{once:true});
+ else rebuildMarketWorkspace();
+})();
+</script>
+
 </body>
 </html>
