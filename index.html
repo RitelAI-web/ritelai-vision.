@@ -5640,5 +5640,30 @@ header .brandtitle span{background:none!important;color:#0f766e!important;-webki
 }
 </style>
 
+
+<!-- RitelAI final readability and startup pass v16 -->
+<style id="ritelai-final-readability-v16">
+/* Keep the light workspace readable after every earlier theme override. */
+html body main .panel,
+html body main .panel .glass,
+html body main .panel .glass :where(p,span,small,label,li,dt,dd,strong,b,h1,h2,h3,h4){color:#172b43}
+html body main .panel :where(.muted,.text-slate-300,.text-slate-400,.text-slate-500,.text-gray-400,.text-gray-500){color:#475569!important}
+html body main .panel :where(.text-slate-200,.text-gray-300){color:#334155!important}
+html body main .panel :where(.text-emerald-200,.text-emerald-300){color:#047857!important}
+html body main .panel :where(.text-rose-200,.text-rose-300){color:#be123c!important}
+html body main .panel :where(.text-cyan-200,.text-cyan-300){color:#0e7490!important}
+html body main .panel :where(.text-amber-200,.text-amber-300){color:#92400e!important}
+html body main .panel :where(input,select,textarea){color:#172b43!important;background:#fff!important;border-color:#cbd5e1!important}
+html body main .panel :where(input,select,textarea)::placeholder{color:#64748b!important;opacity:1}
+html body main .panel :where(button:not(.primary):not(.navbtn)){text-shadow:none}
+@media(max-width:767px){
+ html body main .panel.active{animation:rvPanelEnter .28s ease-out both}
+ html body main .panel.active .glass{animation:rvBootReveal .48s ease-out both}
+}
+@media(prefers-reduced-motion:reduce){
+ html body main .panel.active,html body main .panel.active .glass{animation:none!important}
+}
+</style>
+
 </body>
 </html>
