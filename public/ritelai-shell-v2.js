@@ -15,6 +15,8 @@
  }
  window.toggleMainNav=setOpen;
  function boot(){
+  document.body.classList.add('rtl-booting');
+  window.setTimeout(()=>document.body.classList.remove('rtl-booting'),900);
   const m=menu();if(!m)return;
   m.setAttribute('aria-hidden',String(m.classList.contains('hidden')));
   if(m.classList.contains('hidden'))m.setAttribute('inert','');
