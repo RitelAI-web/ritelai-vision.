@@ -236,7 +236,7 @@ Deno.serve(async(req)=>{
       const tf=String(sig.timeframe||"");
       const entry=Number(sig.entry_price),sl=Number(sig.stop_loss),tp1=Number(sig.take_profit_1),tp2=Number(sig.take_profit_2),tp3=Number(sig.take_profit_3);
       if(!(tf in tfMinutes)||!(entry>0)||!(sl>0)||!(tp1>0)||!(tp2>0)||!(tp3>0)||!["BUY","SELL"].includes(String(sig.side||"").toUpperCase()))continue;
-      const {data:existing,error:existingError}=await db.from("owner_virtual_positions").select("id").eq("user_id",userId).eq("symbol",sig.symbol).eq("timeframe",tf).in("status",["OPEN","TP1"]).like("reason","ZERO FLOATING · SETUP TRACKED%");
+      const {data:existing,error:existingError}=await db.from("owner_virtual_positions").select("id").eq("user_id",userId).eq("symbol",sig.symbol).eq("timeframe",tf).in("status",["OPEN","TP1","TP2"]).like("reason","ZERO FLOATING · SETUP TRACKED%");
       if(existingError)throw existingError;
       if(existing?.length)continue;
       const trackedReason="ZERO FLOATING · SETUP TRACKED · "+tf+" "+sig.side+" "+sig.symbol+" · pips dihitung sejak setup diterbitkan; harga entry acuan mengikuti entry setup · "+String(sig.reason||"");
@@ -279,7 +279,7 @@ Deno.serve(async(req)=>{
       if(!(risk>0)||!Number.isFinite(risk)||risk/px>.02)continue;
       const {data:existing,error:existingError}=await db.from("owner_virtual_positions")
        .select("id,side,status").eq("user_id",userId).eq("symbol",symbol).eq("timeframe",tf)
-       .in("status",["OPEN","TP1"]).order("opened_at",{ascending:false}).limit(1).maybeSingle();
+       .in("status",["OPEN","TP1","TP2"]).order("opened_at",{ascending:false}).limit(1).maybeSingle();
       if(existingError)throw existingError;
       if(existing)continue;
       const score=qualified.scoreTf;
@@ -332,7 +332,7 @@ Deno.serve(async(req)=>{
      if(structureInvalid){
       const closedAt=new Date().toISOString();
       const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_INVALID",closed_at:closedAt,close_reason:structureReason,last_tick_at:closedAt};
-      const {error:closeError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1"]);
+      const {error:closeError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1","TP2"]);
       if(closeError)throw closeError;
       updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
       continue;
