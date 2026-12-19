@@ -5034,7 +5034,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  <button type="button" data-rv-nav="journal" onclick="window.ritelMobileNavigate('journal',event)"><i class="fa-solid fa-book"></i><span>Diary</span></button>
  <button type="button" data-rv-nav="tools" onclick="window.ritelMobileNavigate('tools',event)"><i class="fa-solid fa-chart-column"></i><span>Stats</span></button>
  <button type="button" data-rv-nav="news" onclick="window.ritelMobileNavigate('news',event)"><i class="fa-regular fa-newspaper"></i><span>News</span></button>
- <button type="button" data-rv-nav="menu" onclick="window.ritelMobileNavigate('menu',event)"><i class="fa-solid fa-bars"></i><span>Menu</span></button>
+ 
 </nav>
 
 <script>
@@ -5780,6 +5780,32 @@ html body #mainNavMenu .navbtn.active{color:#087e9d}
 </body>
 </html>
 
+
+<!-- RitelAI workspace contrast + single navigation row v20 -->
+<style id="ritelai-workspace-contrast-v20">
+html body main .panel :where(
+ [class*="bg-slate-950"],[class*="bg-slate-900"],[class*="bg-slate-800"],[class*="bg-slate-700"],[class*="bg-slate-600"],
+ [class*="bg-gray-950"],[class*="bg-gray-900"],[class*="bg-gray-800"],[class*="bg-gray-700"],[class*="bg-gray-600"],
+ [class*="bg-neutral-950"],[class*="bg-neutral-900"],[class*="bg-neutral-800"],[class*="bg-neutral-700"],[class*="bg-black"]
+){background:#f4f7fb!important;background-color:#f4f7fb!important;color:#172b43!important;border-color:#d7e1ec!important;box-shadow:0 3px 12px rgba(15,35,60,.045)!important}
+html body main .panel :where(
+ [class*="bg-slate-950"],[class*="bg-slate-900"],[class*="bg-slate-800"],[class*="bg-slate-700"],[class*="bg-slate-600"],
+ [class*="bg-gray-950"],[class*="bg-gray-900"],[class*="bg-gray-800"],[class*="bg-gray-700"],[class*="bg-gray-600"],
+ [class*="bg-neutral-950"],[class*="bg-neutral-900"],[class*="bg-neutral-800"],[class*="bg-neutral-700"],[class*="bg-black"]
+) :where(*){color:inherit}
+html body main .panel :where(.muted,.text-slate-300,.text-slate-400,.text-slate-500,.text-gray-300,.text-gray-400,.text-gray-500){color:#52657b!important}
+html body main .panel :where(.text-white,.text-slate-100,.text-slate-200,.text-gray-100,.text-gray-200){color:#172b43!important}
+html body main .panel :where(.text-cyan-100,.text-cyan-200,.text-cyan-300){color:#087e9d!important}
+html body main .panel :where(.text-emerald-100,.text-emerald-200,.text-emerald-300){color:#087a55!important}
+html body main .panel :where(.text-rose-100,.text-rose-200,.text-rose-300){color:#b4233b!important}
+html body main .panel :where(.text-amber-100,.text-amber-200,.text-amber-300){color:#946200!important}
+html body main .panel :where(.text-violet-100,.text-violet-200,.text-fuchsia-100,.text-fuchsia-200){color:#7041a6!important}
+@media(max-width:767px){
+ html body .rv-native-bottom{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ html body .rv-native-bottom [data-rv-nav="menu"]{display:none!important}
+}
+</style>
+<!-- End RitelAI workspace contrast + single navigation row v20 -->
 
 <!-- RitelAI mobile drawer trigger fix v19 -->
 <style id="ritelai-mobile-drawer-trigger-v19">
