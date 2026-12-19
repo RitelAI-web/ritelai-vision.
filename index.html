@@ -4099,7 +4099,15 @@ async function requestAnalysis(){
   const {data:uploadRow,error:uploadError}=await supabaseClient.from('chart_uploads').insert({user_id:session.user.id,asset:instrument,timeframe,file_name:file.name||'chart-upload',status:'uploaded'}).select('id').single();
   if(!uploadError&&uploadRow?.id){uploadId=uploadRow.id;window.currentChartUploadId=uploadId;}
   const {data,error}=await supabaseClient.functions.invoke('quick-handler',{body:{image,instrument,timeframe,risk,strategyMode:document.getElementById("strategyMode")?.value||"INTRADAY"}});
-  if(error)throw new Error(data?.error||error.message||'Layanan analisis gagal merespons.');
+  if(error){
+    let detail=data?.error||error.message||'Layanan analisis gagal merespons.';
+    const context=error.context;
+    if(context&&typeof context.clone==="function"){
+     try{const payload=await context.clone().json();detail=payload?.error||payload?.message||detail;}
+     catch(_){try{const raw=(await context.clone().text()).trim();if(raw)detail=raw.slice(0,700);}catch(__){}}
+    }
+    throw new Error(detail);
+   }
   if(data?.error)throw new Error(data.error);
   const result=data?.result||data;
   if(!result||typeof result!=='object')throw new Error('Respons analisis kosong. Coba ulangi dengan screenshot yang lebih jelas.');
@@ -5046,6 +5054,16 @@ main .calendar-month-btn{background:#fff!important;color:#52647a!important;borde
 main .calendar-month-btn.active{background:#e8f5ff!important;color:#1769a6!important;border-color:#9bc9eb!important}
 main #analysisResult{background:#f8fbff!important;border-color:#dce8f2!important;color:#1c3048!important}
 main #analysisResult *{color:inherit}
+ /* Ensure nested analysis cards use the same light surface as the mobile workspace. */
+ main #tab-analyze .bg-slate-950\\/60,main #tab-analyze .bg-slate-950\\/70,
+ main #tab-analyze .bg-slate-900\\/80,main #tab-analyze .bg-slate-900\\/90{
+  background:#f2f7fb!important;color:#24384e!important;border-color:#d9e5ef!important;
+ }
+ main #tab-analyze .muted{color:#62758a!important}
+ main #tab-analyze .text-emerald-200,main #tab-analyze .text-emerald-300{color:#087a55!important}
+ main #tab-analyze .text-rose-200,main #tab-analyze .text-rose-300{color:#b4233b!important}
+ main #tab-analyze .text-amber-100,main #tab-analyze .text-amber-200{color:#895b12!important}
+ main #tab-analyze .text-cyan-200,main #tab-analyze .text-cyan-300{color:#087e9d!important}
 main #marketWatchAssistant{background:#fff!important;color:#203148!important;border-color:#dce6ef!important}
 main #marketWatchAssistant .bg-slate-950,main #marketWatchAssistant .bg-slate-900,main #marketWatchAssistant .bg-slate-900\/80{background:#f1f6fb!important;color:#25374c!important}
 main #marketWatchAssistant .text-slate-400,main #marketWatchAssistant .text-slate-300{color:#61748a!important}
