@@ -1723,8 +1723,8 @@ button,a,input,select,textarea{touch-action:manipulation}
  .rv-native-bottom{display:none!important}
 }
 </style>
-  <link rel="stylesheet" href="./public/ritelai-shell-v2.css?v=20261219-4">
-  <script defer src="./public/ritelai-shell-v2.js?v=20261219-4"></script>
+  <link rel="stylesheet" href="./public/ritelai-shell-v2.css?v=20261219-5">
+  <script defer src="./public/ritelai-shell-v2.js?v=20261219-5"></script>
 </head>
 <body class="min-h-screen">
 <div id="rvScrollProgress" aria-hidden="true"></div>
@@ -1927,7 +1927,7 @@ button,a,input,select,textarea{touch-action:manipulation}
   <div id="ownerAutoBiasRows" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3"></div>
   <section id="ownerRtlFramework" class="mt-3 rounded-xl border border-violet-500/35 bg-slate-950/80 p-3">
    <div class="flex flex-wrap items-center justify-between gap-2">
-    <div><span class="pill border-violet-400/40 text-violet-200">OWNER ONLY · XAUUSD</span><h3 class="font-bold text-sm mt-2">RTL · Liquidity Reaction Framework</h3><p class="muted text-[10px] mt-1">Filter tambahan untuk bias SMC dan Zero Floating.</p></div>
+    <div><span class="pill border-violet-400/40 text-violet-200">OWNER ONLY · <span data-ritelai-instrument-label>XAUUSD</span></span><h3 class="font-bold text-sm mt-2">RTL · Liquidity Reaction Framework</h3><p class="muted text-[10px] mt-1">Filter tambahan untuk bias SMC dan Zero Floating.</p></div>
     <span id="ownerRtlStatus" class="pill">KERANGKA AKTIF · MENUNGGU VALIDASI DATA</span>
    </div>
    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
@@ -1953,7 +1953,7 @@ button,a,input,select,textarea{touch-action:manipulation}
   </div><p id="ownerAutoBiasUpdated" class="muted text-[10px] mt-3">Bias dihitung otomatis dari candle market tertutup, terpisah dari upload chart.</p>
  </details>
  <section id="ownerRlmFramework" class="hidden mt-3 rounded-xl border border-fuchsia-500/35 bg-slate-950/80 p-3">
-  <div class="flex flex-wrap items-center justify-between gap-2"><div><span class="pill border-fuchsia-400/40 text-fuchsia-200">OWNER ONLY · XAUUSD</span><h3 class="font-bold text-sm mt-2">RLM · Raft Liquidity Matriks</h3><p class="muted text-[10px] mt-1">Kerangka uji likuiditas, sweep, dan kelayakan entry.</p></div><span id="ownerRlmStatus" class="pill">MODE UJI · MENUNGGU DATA</span></div>
+  <div class="flex flex-wrap items-center justify-between gap-2"><div><span class="pill border-fuchsia-400/40 text-fuchsia-200">OWNER ONLY · <span data-ritelai-instrument-label>XAUUSD</span></span><h3 class="font-bold text-sm mt-2">RLM · Raft Liquidity Matriks</h3><p class="muted text-[10px] mt-1">Kerangka uji likuiditas, sweep, dan kelayakan entry.</p></div><span id="ownerRlmStatus" class="pill">MODE UJI · MENUNGGU DATA</span></div>
   <div class="grid sm:grid-cols-3 gap-2 mt-3">
    <div class="rounded-lg border border-slate-800 bg-slate-900/80 p-2"><b class="text-[10px] text-fuchsia-200">1 · LIQUIDITY MAPPING</b><p class="muted text-[10px] mt-1">Equal highs/lows, high/low sesi Asia dan London, serta batas range yang telah diuji.</p></div>
    <div class="rounded-lg border border-slate-800 bg-slate-900/80 p-2"><b class="text-[10px] text-fuchsia-200">2 · SWEEP VALIDATION</b><p class="muted text-[10px] mt-1">Harga menembus ekstrem lalu gagal bertahan dan close kembali ke dalam area. Bedakan rejection dari breakout berkelanjutan.</p></div>
@@ -2653,6 +2653,10 @@ function ritelSetInstrumentEverywhere(symbol){
  document.querySelectorAll('#marketChartSymbols [data-symbol]').forEach(b=>b.classList.toggle('active',b.dataset.symbol===symbol));
  const notice=document.getElementById('ozfFeedNotice');
  if(notice)notice.textContent='Instrumen aktif: '+symbol+'. '+(symbol==='BTCUSD'?'Prioritas BTCUSD akhir pekan.':'Prioritas XAUUSD hari kerja.')+' Bias harga, SMC, FVG, BOS/CHoCH, supply/demand dan Zero Floating mengikuti pilihan ini; setup hanya tampil setelah data live tervalidasi.';
+ document.querySelectorAll('[data-ritelai-instrument-label]').forEach(el=>el.textContent=symbol);
+ const rlm=document.getElementById('ownerRlmStatus'),rtl=document.getElementById('ownerRtlStatus');
+ if(rlm)rlm.textContent='MONITOR '+symbol+' · MENUNGGU VALIDASI CANDLE';
+ if(rtl)rtl.textContent='MONITOR '+symbol+' · MENUNGGU VALIDASI CANDLE';
  if(typeof loadMarketTradingViewChart==='function')loadMarketTradingViewChart();
  if(typeof loadMarketIntelligence==='function')loadMarketIntelligence({silent:true});
  if(typeof scheduleSMCAutoRefresh==='function')scheduleSMCAutoRefresh(true);
@@ -4679,6 +4683,10 @@ async function runSMCWorkbench(options={}){
   document.getElementById('smcGuidance').textContent=(data.consensus==='BULLISH'?'Bias harga BULLISH. Cari konfirmasi BUY saat pullback ke demand/discount; hindari mengejar candle impulsif.':data.consensus==='BEARISH'?'Bias harga BEARISH. Cari konfirmasi SELL saat retracement ke supply/premium; hindari mengejar candle impulsif.':'Bias harga MIXED/sideways. Tunggu BOS/CHoCH dan konfirmasi struktur; jangan memaksakan entry.')+' '+alignText;
   document.getElementById('smcDisclaimer').textContent=data.disclaimer||'Analisis estimasi berbasis candle tertutup.';
   status.textContent='Diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
+  const rlmStatus=document.getElementById('ownerRlmStatus'),rtlStatus=document.getElementById('ownerRtlStatus');
+  const methodState=valid.length?('DATA SMC '+symbol+' · '+valid.length+'/'+rows.length+' TF VALID'):'DATA '+symbol+' BELUM CUKUP';
+  if(rlmStatus)rlmStatus.textContent='RLM · '+methodState;
+  if(rtlStatus)rtlStatus.textContent='RTL · '+methodState;
  }catch(e){
   if(status)status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');
   console.error('runSMCWorkbench:',e);
