@@ -1,14 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RitelAI Chart Vision">
-<defs>
-<linearGradient id="field" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#142d4b"/><stop offset="1" stop-color="#071321"/></linearGradient>
-<linearGradient id="signal" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#36d6c5"/><stop offset=".55" stop-color="#42a5ff"/><stop offset="1" stop-color="#b4f36b"/></linearGradient>
-<filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<rect width="512" height="512" rx="116" fill="url(#field)"/>
-<path d="M64 386H448" stroke="#8ba8c5" stroke-opacity=".18" stroke-width="3"/>
-<path d="M92 322V190M142 354V240M192 286V142M242 326V205M292 248V112M342 286V166M392 214V92" stroke="#6f91b4" stroke-opacity=".2" stroke-width="7" stroke-linecap="round"/>
-<g fill="none" stroke="url(#signal)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" filter="url(#softGlow)"><path d="M105 314 183 252 239 276 322 174 405 117"/><path d="M326 117H405V196"/></g>
-<path d="M112 395V350M168 395V328M224 395V365M280 395V309M336 395V270M392 395V232" stroke="#b6d5ee" stroke-opacity=".38" stroke-width="7" stroke-linecap="round"/>
-<circle cx="405" cy="117" r="17" fill="#c8f77b" stroke="#10243a" stroke-width="8"/>
-<rect x="13" y="13" width="486" height="486" rx="104" fill="none" stroke="#8ecbfa" stroke-opacity=".22" stroke-width="3"/>
+<rect width="512" height="512" rx="104" fill="#fff"/>
+<g fill="#111820"><path d="M78 112h270l48 48H126z"/><path d="M176 190h238l-48 48H224v190h-68V238h-28z"/><path d="M314 238h76l66 66-48 48-66-66h-28z"/><path d="M350 112h84l48 48h-84z"/></g>
+<path d="M224 238h54v190h-54z" fill="#0e6470"/><path d="M278 374l42-42 48 48-42 42z" fill="#0e6470"/>
+<rect x="13" y="13" width="486" height="486" rx="94" fill="none" stroke="#dce4e8" stroke-width="3"/>
 </svg>
