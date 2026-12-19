@@ -5946,7 +5946,9 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
    // Tidak ada tombol hitung manual: metode diperbarui oleh siklus analisis otomatis.
   }
   function renderMethods(){
-   const host=document.getElementById('rvMethodResults'),status=document.getElementById('rvMethodStatus');if(!host)return;
+   const host=document.getElementById('rvMethodResults'),status=document.getElementById('rvMethodStatus'),panel=document.getElementById('tab-methods');if(!host)return;
+   const role=String(window.currentRole||(typeof currentRole!=='undefined'?currentRole:'')).toLowerCase(),owner=['owner','super_admin'].includes(role);
+   if(panel)panel.style.display=owner?'':'none';if(!owner){host.innerHTML='<p class="rv-method-empty">Panel metode khusus Owner.</p>';return;}
    const data=window.lastSMCChartData,rows=Array.isArray(data?.timeframes)?data.timeframes:[];
    const order=['M1','M5','M15','M30','H1','H2','H4','H8','H12','D1','W1'];
    const ready=order.map(tf=>rows.find(x=>String(x.timeframe).toUpperCase()===tf)).filter(x=>x&&x.status==='ok'&&Array.isArray(x.confluence?.methods));
@@ -6374,6 +6376,24 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
 #tab-analyze #analysisResult svg,
 #tab-analyze #rvMethodWorkbench svg {background:transparent!important}
 </style>
+
+<style id="ritelai-owner-contrast-and-methods-v2">
+#ownerLiveWorkbench,#ownerLiveWorkbench *{text-shadow:none!important}
+#ownerLiveWorkbench{background:#fff!important;color:#172f46!important;border-color:#b9cbd9!important}
+#ownerLiveWorkbench .muted,#ownerLiveWorkbench small,#ownerLiveWorkbench p{color:#304b63!important}
+#ownerLiveWorkbench [class*="bg-slate-950"],#ownerLiveWorkbench [class*="bg-cyan-950"]{background:#f0f5f9!important;border-color:#c7d6e2!important}
+#ownerLiveWorkbench [class*="text-cyan-200"],#ownerLiveWorkbench [class*="text-white"],#ownerLiveWorkbench [class*="text-slate-400"]{color:#203b54!important}
+#rvMethodWorkbench,#rvMethodWorkbench *{text-shadow:none!important}
+#rvMethodWorkbench{background:#fff!important;color:#172f46!important}
+#rvMethodWorkbench .muted,#rvMethodWorkbench small{color:#304b63!important}
+#rvMethodResults .rv-method-tf{background:#f4f8fb!important;border-color:#cbd9e4!important}
+#rvMethodResults .rv-method-live{background:#fff!important;color:#203b54!important;border-left-width:5px!important}
+#rvMethodResults .rv-method-live p{color:#29445c!important}
+#rvMethodResults .rv-method-live small,#rvMethodResults .rv-method-weight{color:#405b72!important}
+#rvMethodResults .rv-method-summary small,#rvMethodResults .rv-gauge-scale,#rvMethodResults .rv-meter-values{color:#304b63!important}
+#rvMethodResults .rv-gauge-conclusion{color:#203b54!important;background:#eaf2f8!important}
+@media(prefers-contrast:more){#ownerLiveWorkbench *,#rvMethodWorkbench *{color:#10283d!important}}
+</style>
 </body>
 </html>
 
@@ -6735,17 +6755,17 @@ html body main #rvMethodResults .rv-method-summary b{color:#18334d!important}
    root.style.display=owner?'block':'none';if(!owner)return;
    const data=window.lastSMCChartData,rows=Array.isArray(data&&data.timeframes)?data.timeframes:[];
    const methods=rows.filter(r=>r&&r.status==='ok'&&Array.isArray(r.confluence&&r.confluence.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe})));
-   const unique=[...new Map(methods.map(m=>[String(m.method),m])).values()];
-   const bull=unique.filter(m=>String(m.bias).toUpperCase()==='BULLISH'),bear=unique.filter(m=>String(m.bias).toUpperCase()==='BEARISH');
+   const active=methods.filter(m=>m.active),bull=active.filter(m=>String(m.bias).toUpperCase()==='BULLISH'),bear=active.filter(m=>String(m.bias).toUpperCase()==='BEARISH');
    const bw=bull.reduce((n,m)=>n+(Number(m.weight)||0),0),sw=bear.reduce((n,m)=>n+(Number(m.weight)||0),0),share=bw+sw?Math.round(bw/(bw+sw)*100):50;
    const side=bw+sw===0?'WAIT':share>=60?'BUY':share<=40?'SELL':'NETRAL';
    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};
-   set('ownerLiveBiasLabel',side);set('ownerLiveBiasValue',side);set('ownerLiveMethodCount',unique.length+'/10');set('ownerLiveBullCount',bull.length);set('ownerLiveBearCount',bear.length);
+   set('ownerLiveBiasLabel',side);set('ownerLiveBiasValue',side);set('ownerLiveMethodCount',active.length+'/'+methods.length);set('ownerLiveBullCount',bull.length);set('ownerLiveBearCount',bear.length);
    const needle=document.getElementById('ownerLiveNeedle');if(needle)needle.style.transform='rotate('+(-90+share*1.8)+'deg)';
    set('ownerLiveBiasReason',bw+sw?'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · skor arah, bukan win rate.':'Belum ada bobot arah dari candle valid.');
    set('ownerLiveEngineStatus',data?'AUTO · '+rows.length+' TF':'MENUNGGU DATA');
    const host=document.getElementById('ownerLiveMethods');if(host){
-    host.innerHTML=unique.length?unique.map(m=>'<div class="rounded-xl p-3" style="background:#f0f5f9;border:1px solid #d8e4ed"><div class="flex justify-between gap-2"><b style="color:#20364d">'+String(m.method||'Metode').replace(/[<>&"]/g,'')+'</b><b style="color:'+(m.bias==='BULLISH'?'#08764e':m.bias==='BEARISH'?'#b4233b':'#946200')+'">'+String(m.bias||'NEUTRAL')+'</b></div><p class="text-[11px] mt-1" style="color:#60758b">'+String(m.detail||'Data belum cukup').replace(/[<>&"]/g,'')+'</p><small style="color:#60758b">Bobot '+(Number(m.weight)||0).toFixed(1)+' · '+String(m.tf||'')+'</small></div>').join(''):'<p class="text-xs" style="color:#60758b">Belum ada candle valid. Metode menunggu data, bukan dinyatakan berhasil.</p>';
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    host.innerHTML=methods.length?methods.map(m=>'<div class="rounded-xl p-3" style="background:#f0f5f9;border:1px solid #c7d6e2"><div class="flex justify-between gap-2"><b style="color:#172f46">'+esc(m.method||'Metode')+' · '+esc(m.tf||'TF')+'</b><b style="color:'+(String(m.bias).toUpperCase()==='BULLISH'?'#08764e':String(m.bias).toUpperCase()==='BEARISH'?'#b4233b':'#946200')+'">'+esc(m.bias||'NEUTRAL')+'</b></div><p class="text-[11px] mt-1" style="color:#304b63">'+esc(m.detail||'Mesin tidak mengirim alasan metode.')+'</p><small style="color:#405b72">'+(m.active?'AKTIF':'TIDAK AKTIF')+' · Bobot '+(Number(m.weight)||0).toFixed(1)+'</small></div>').join(''):'<p class="text-xs" style="color:#304b63">Belum ada output metode dari market-engine.</p>';
    }
    const textOf=id=>document.getElementById(id)?.textContent?.trim()||'0';
    set('ownerLiveOpenCount',textOf('ozfOpenPositions'));set('ownerLiveFloatPips',textOf('ozfFloating'));set('ownerLiveBestPips',textOf('ozfPips'));
