@@ -2641,9 +2641,8 @@ function toggleMainNav(force){const menu=document.getElementById("mainNavMenu"),
 let ritelMarketTimer=null,ritelMarketBusy=false,ritelMarketContext=null,ritelMarketSymbol='XAUUSD',ritelMarketInterval='5',ritelMarketChartReady=false,ritelMarketChartLoading=false;
 const RITEL_TV_SYMBOLS={XAUUSD:'OANDA:XAUUSD',BTCUSD:'BINANCE:BTCUSDT',EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY',US30:'FOREXCOM:DJI'};
 function ritelScheduledSymbol(){
- const day=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',weekday:'short'}).formatToParts(new Date()).find(p=>p.type==='weekday')?.value==='Sat'?6:0);
  const weekday=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',weekday:'short'}).format(new Date());
- return weekday==='Sat'||weekday==='Sun'?'BTCUSD':'XAUUSD';
+ return (weekday==='Sat'||weekday==='Sun')?'BTCUSD':'XAUUSD';
 }
 function ritelSetInstrumentEverywhere(symbol){
  if(!RITEL_TV_SYMBOLS[symbol])return;
@@ -2728,7 +2727,11 @@ async function loadMarketIntelligence(options={}){
 function startMarketAutoRefresh(){if(ritelMarketTimer)clearInterval(ritelMarketTimer);ritelMarketTimer=setInterval(()=>{if(document.visibilityState==='visible'){const expected=ritelScheduledSymbol();if(expected!==ritelMarketSymbol)ritelApplyScheduledSymbol();if(document.getElementById('tab-analyze')?.classList.contains('active')){loadMarketIntelligence({silent:true});refreshMarketLiveTick()}}},15000)}
 async function refreshMarketLiveTick(){if(!supabaseClient||document.hidden)return;const symbol=ritelScheduledSymbol();ritelMarketSymbol=symbol;try{const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'broker_quote',symbol}});if(error||data?.error)return;const q=data.broker_quote||{};const price=document.getElementById('marketLiveMid'),ba=document.getElementById('marketLiveBidAsk');if(price)price.textContent=(q.status==='LIVE'||q.status==='CLOSED')?ritelMarketValue(q.mid):'—';if(ba)ba.textContent=(q.status==='LIVE'||q.status==='CLOSED')?'BID '+ritelMarketValue(q.bid)+' · ASK '+ritelMarketValue(q.ask)+' · '+(q.status==='CLOSED'?'MARKET TUTUP':'LIVE'):'Tick tidak tersedia';const stamp=document.getElementById('marketUpdated');if(stamp&&q.timestamp)stamp.textContent='Tick '+new Date(q.timestamp).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+(q.source||'BiQuote');}catch(_){}}
 function startMarketWatch(){ritelApplyScheduledSymbol();if(!ritelMarketContext||ritelMarketContext.symbol!==ritelScheduledSymbol())loadMarketIntelligence({silent:true});refreshMarketLiveTick();startMarketAutoRefresh()}
-function setMarketChartSymbol(symbol){ritelMarketSymbol=symbol;document.querySelectorAll('#marketChartSymbols [data-symbol]').forEach(b=>b.classList.toggle('active',b.dataset.symbol===symbol));loadMarketTradingViewChart();loadMarketIntelligence({silent:true})}
+function setMarketChartSymbol(symbol){
+ const scheduled=ritelScheduledSymbol();
+ if(symbol!==scheduled){symbol=scheduled;if(typeof toast==='function')toast('Prioritas instrumen WIB: '+scheduled+'. Pilihan chart diselaraskan otomatis.');}
+ ritelSetInstrumentEverywhere(symbol);
+}
 function setMarketChartInterval(interval){ritelMarketInterval=interval;document.querySelectorAll('#marketChartIntervals [data-interval]').forEach(b=>b.classList.toggle('active',b.dataset.interval===interval));loadMarketTradingViewChart()}
 function loadMarketTradingViewChart(){
  const host=document.getElementById('marketTradingViewChart');if(!host)return;
