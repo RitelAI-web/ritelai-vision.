@@ -4,7 +4,7 @@ This document maps publicly observable product behavior on https://tratio.pro/ i
 
 ## Product boundary
 
-- Keep the RitelAI Chart Vision product name, but replace the previous app logo. The new original RitelAI mark uses a clean signal/chart motif and a premium dark-blue/cyan visual direction informed by the public Tratio experience; do not copy Tratio's proprietary logo or assets. Apply it to web brand surfaces, favicon/PWA, Android launcher/adaptive icon and splash. Preserve current auth, subscription/payment flows, admin/owner boundaries, MT5 integrations, existing analysis, Zero Floating, and all current features.
+- Keep the RitelAI Chart Vision product name, but replace the previous app logo. The new original RitelAI mark is a bold angular geometric monogram with a crisp white app-icon field and restrained dark/teal palette, taking the visual direction shown in the user's reference video; it must remain distinct and must not copy Tratio's exact proprietary T mark or assets. Apply it to web brand surfaces, favicon/PWA, Android launcher/adaptive icon and splash. Preserve current auth, subscription/payment flows, admin/owner boundaries, MT5 integrations, existing analysis, Zero Floating, and all current features.
 - Deliver one shared web experience and Android Capacitor shell from the same web source and commit.
 - Reuse the current RitelAI market/analysis engine where appropriate; do not replace it with static examples.
 - Never label stale snapshots as live. Every market value and signal must show source and last-update time or an explicit unavailable state.
@@ -117,3 +117,7 @@ Status is evidence-based and intentionally conservative. A successful APK build 
 2. Run the latest regression suite and test the previously reported +, Market and Insight controls on Android.
 3. Verify signal lifecycle, chart-zone synchronization, stats, journal RLS, news timing and push delivery against real provider/device data.
 4. Confirm the deployed website and downloadable APK are built from the same tested commit.
+
+
+### User video reference clarification (19 December 2026)
+The user supplied a screen recording showing the intended Tratio direction: white/light page canvas, compact floating white navigation bar, dark angular geometric monogram centered in the hero, large confident typography, teal accents, generous whitespace, and clean card surfaces. The first chart-signal app icon concept was not aligned and has been superseded by a geometric monogram direction. Remaining work: refine the original RitelAI monogram to a distinctive RitelAI mark (not a direct Tratio T copy), apply a consistent light design system across all screens, and verify actual app launcher/splash/web rendering.
