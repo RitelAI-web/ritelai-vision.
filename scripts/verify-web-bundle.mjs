@@ -17,8 +17,8 @@ if (hash(source) !== hash(bundle)) {
 const missing = required.filter(marker => !html.toLowerCase().includes(marker.toLowerCase()));
 if (missing.length) throw new Error('Canonical website bundle is missing required feature markers: ' + missing.join(', '));
 const svg = fs.readFileSync('www/assets/ritelai-app-icon.svg', 'utf8');
-if (!svg.includes('RitelAI') && !svg.includes('orbit')) throw new Error('Updated RitelAI orbital icon is missing from web bundle.');
-if (!html.includes('RitelAI orbital intelligence mark') || !html.includes('--rv-accent:#54e6dc') && html.includes('reference-inspired professional trading terminal')) {
+if (!svg.includes('RitelAI Chart Vision') || !svg.includes('id="signal"')) throw new Error('New RitelAI chart-signal app icon is missing from web bundle.');
+if (!html.includes('RitelAI chart signal mark') || !html.includes('--rv-accent:#54e6dc') && html.includes('reference-inspired professional trading terminal')) {
   throw new Error('New RitelAI brand mark / premium mobile visual refresh is not in the web bundle.');
 }
 for (const p of ['www/manifest.webmanifest','www/sw.js','www/assets/ritelai-app-icon.png']) {
@@ -29,6 +29,6 @@ console.log(JSON.stringify({
   canonicalWebsiteSha256: hash(source),
   bundledWebsiteSha256: hash(bundle),
   preservedFeatureMarkers: required.length,
-  orbitalBrandMark: true,
+  chartSignalBrandMark: true,
   premiumMobileVisualRefresh: true
 }, null, 2));
