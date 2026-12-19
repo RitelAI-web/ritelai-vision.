@@ -4463,7 +4463,7 @@ async function loadAdminOpsCenter(){
 
 
 <script>
-function syncSMCSymbol(){const a=document.getElementById('asset'),s=document.getElementById('smcSymbol');if(a&&s){const v=String(a.value||'XAUUSD').split(/[—–-]/)[0].trim().toUpperCase();if(Array.from(s.options).some(o=>o.value===v))s.value=v;}}
+function syncSMCSymbol(){const v=typeof ritelScheduledSymbol==='function'?ritelScheduledSymbol():'XAUUSD';['asset','smcSymbol','ozfSymbolChoice'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const option=Array.from(el.options||[]).find(o=>String(o.value||o.textContent).toUpperCase().startsWith(v));if(option)el.value=option.value;});if(typeof ritelMarketSymbol!=='undefined')ritelMarketSymbol=v;return v;}
 window.uploadSMCLiveTimer=null;
 async function loadUploadSMCShadow(instrument,timeframe){
  if(window.uploadSMCLiveTimer)clearInterval(window.uploadSMCLiveTimer);
@@ -4667,7 +4667,7 @@ async function runSMCWorkbench(options={}){
  const {data:{session},error:se}=await supabaseClient.auth.getSession();
  if(se||!session){if(status)status.textContent=options.auto?'Login untuk mengaktifkan pembaruan SMC.':'Silakan login untuk menjalankan analisis multi-timeframe.';if(!options.auto&&typeof openModal==='function')openModal('accountModal');await refreshSMCAccess(true);return;}
  if(!(await refreshSMCAccess()))return;
- const symbol=document.getElementById('smcSymbol')?.value||'XAUUSD',timeframe=document.getElementById('smcTimeframe')?.value||'M15';
+ const symbol=syncSMCSymbol()||'XAUUSD',timeframe=document.getElementById('smcTimeframe')?.value||'M15';
  smcAutoBusy=true;
  if(window.resetOwnerSMCCountdown)window.resetOwnerSMCCountdown(60000);
  if(btn){btn.disabled=true;btn.textContent='Membaca 7 timeframe...';}
