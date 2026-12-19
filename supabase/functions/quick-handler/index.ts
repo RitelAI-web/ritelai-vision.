@@ -208,7 +208,7 @@ Semua angka harga harus bersumber dari screenshot. Untuk level yang tidak terbac
    let lastTransportError:unknown=null;
    for(let attempt=0;attempt<2;attempt++){
     try{
-     res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",{method:"POST",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify(geminiPayload),signal:AbortSignal.timeout(55000)});
+     res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify(geminiPayload),signal:AbortSignal.timeout(55000)});
      if(res.status>=500&&attempt===0){await res.body?.cancel();res=null;await new Promise(resolve=>setTimeout(resolve,800));continue;}
      break;
     }catch(fetchError){
