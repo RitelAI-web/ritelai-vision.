@@ -1044,7 +1044,7 @@ main .field,main input,main select,main textarea{background:#fff!important;color
   </div>
   <div class="rv-terminal-lower">
    <div class="rv-terminal-card rv-shortcuts"><span class="rv-stat-label">QUICK WORKSPACE</span><div class="rv-shortcut-grid">
-    <button onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Chart</span></button>
+    <button onclick="window.openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Chart</span></button>
     <button onclick="openWorkspaceTab('journal')"><i class="fa-solid fa-book-open"></i><span>Journal</span></button>
     <button onclick="openWorkspaceTab('news')"><i class="fa-regular fa-newspaper"></i><span>News</span></button>
     <button onclick="showTab('analyze',document.querySelector('[data-tab=analyze]'))"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Sinyal AI</span></button>
@@ -1514,7 +1514,7 @@ main .field,main input,main select,main textarea{background:#fff!important;color
     </article>
     <article class="rounded-xl border border-cyan-800/50 bg-slate-950/50 p-4">
      <h3 class="font-bold text-sm">04 · Smart News Alert</h3><p class="muted text-[11px] mt-1">Gunakan kalender ekonomi dan notifikasi perangkat yang sudah tersedia. Pengiriman membutuhkan izin browser.</p>
-     <div class="flex flex-wrap gap-2 mt-3"><button class="btn primary" onclick="showTab('news',document.querySelector('[data-tab=news]'))">Buka News & Kalender</button><button class="btn" onclick="enableRitelAIPush()">Aktifkan notifikasi</button></div><p id="nextNewsHint" class="muted text-[10px] mt-2">Notifikasi hanya berjalan setelah izin diberikan dan layanan push tersedia.</p>
+     <div class="flex flex-wrap gap-2 mt-3"><button class="btn primary" onclick="window.showTab('news',document.querySelector('[data-tab=news]'))">Buka News & Kalender</button><button class="btn" onclick="enableRitelAIPush()">Aktifkan notifikasi</button></div><p id="nextNewsHint" class="muted text-[10px] mt-2">Notifikasi hanya berjalan setelah izin diberikan dan layanan push tersedia.</p>
     </article>
     <article class="rounded-xl border border-cyan-800/50 bg-slate-950/50 p-4">
      <h3 class="font-bold text-sm">05 · AI Backtesting</h3><p class="muted text-[11px] mt-1">Uji strategi EMA20/EMA50 pada arsip candle harian yang tersedia di server. Backtest tidak memakai data intraday atau candle yang belum tersimpan.</p>
@@ -2378,6 +2378,11 @@ async function showTab(name,btn){
  if(name==='mt5')refreshMT5Access();
  if(name==='news'){loadEconomicCalendar(true);if(ritelNewsCountdownTimer)clearInterval(ritelNewsCountdownTimer);ritelNewsCountdownTimer=setInterval(renderNextNewsReminder,1000);}
 }
+// These handlers are called by inline onclick attributes in the fixed mobile nav.
+// Export them explicitly because the application is enclosed in an IIFE.
+window.showTab = showTab;
+window.openWorkspaceTab = openWorkspaceTab;
+window.openWorkspaceSection = openWorkspaceSection;
 function updateMT5ProfileOptions(){
  const profile=document.getElementById('mt5Profile');
  if(!profile)return;
