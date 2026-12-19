@@ -21,13 +21,17 @@
   document.addEventListener('click',e=>{
    const close=e.target.closest('#rvNavBackdrop,.rv-drawer-close');
    if(close){e.preventDefault();e.stopImmediatePropagation();setOpen(false);return;}
-   const account=e.target.closest('#mainNavMenu .rv-drawer-account>button');
-   if(account){setOpen(false);return;}
-   const item=e.target.closest('#mainNavMenu .navbtn');
-   if(item){setOpen(false);return;}
    const opener=e.target.closest('#navMenuToggle');
    if(opener){e.preventDefault();e.stopImmediatePropagation();setOpen(menu().classList.contains('hidden'));return;}
   },true);
+  document.addEventListener('click',e=>{
+   const account=e.target.closest('#mainNavMenu .rv-drawer-account>button');
+   const item=e.target.closest('#mainNavMenu .navbtn');
+   if(account||item){
+    // Let the target's own onclick complete before making the drawer inert.
+    Promise.resolve().then(()=>setOpen(false));
+   }
+  });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m&&!m.classList.contains('hidden')){e.preventDefault();setOpen(false);}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
