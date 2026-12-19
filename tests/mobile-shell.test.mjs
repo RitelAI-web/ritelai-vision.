@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.url),'utf8');
+const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
+
+test('shared mobile shell assets are linked from canonical website and Android source',()=>{
+ assert.match(html,/ritelai-shell-v2\.css\?v=/);
+ assert.match(html,/ritelai-shell-v2\.js\?v=/);
+});
+
+test('mobile drawer has a bounded width and a single vertical flow',()=>{
+ assert.match(css,/width:min\(86vw,326px\)!important/);
+ assert.match(css,/flex-flow:column nowrap!important/);
+ assert.match(css,/#mainNavMenu\.hidden\{display:none!important/);
+ assert.match(css,/#rvNavBackdrop:not\(\.hidden\)/);
+});
+
+test('drawer supports close button, backdrop, Escape, and closes after navigation',()=>{
+ assert.match(js,/window\.toggleMainNav=setOpen/);
+ assert.match(js,/\.rv-drawer-close/);
+ assert.match(js,/rvNavBackdrop/);
+ assert.match(js,/e\.key==='Escape'/);
+ assert.match(js,/\.navbtn/);
+ assert.match(js,/aria-hidden/);
+ assert.match(js,/toggleAttribute\('inert'/);
+});
