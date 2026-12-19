@@ -2677,8 +2677,14 @@ function ritelApplyScheduledSymbol(){
  const symbol=ritelScheduledSymbol();
  ritelMarketSymbol=symbol;
  ritelSetInstrumentEverywhere(symbol);
- const methodTitle=document.querySelector('#xauMethodLibrary [data-method-library-title]');
- if(methodTitle)methodTitle.textContent='Pustaka Metode Analisis '+(symbol==='BTCUSD'?'Bitcoin':'Gold');
+ // Jangan tampilkan pustaka XAUUSD ketika pasar Gold tutup pada akhir pekan.
+ // Belum ada pustaka BTC terpisah yang tervalidasi, jadi jangan mengganti judul Gold menjadi Bitcoin.
+ const goldLibrary=document.getElementById('xauMethodLibrary');
+ if(goldLibrary){
+  const goldMarketDay=symbol==='XAUUSD';
+  goldLibrary.classList.toggle('hidden',!goldMarketDay);
+  goldLibrary.setAttribute('aria-hidden',String(!goldMarketDay));
+ }
  document.querySelectorAll('[data-ritelai-instrument-label]').forEach(el=>el.textContent=symbol);
  const asset=document.getElementById('asset');
  if(asset){const option=Array.from(asset.options).find(o=>o.value.toUpperCase().startsWith(symbol));if(option)asset.value=option.value;}
