@@ -4823,5 +4823,76 @@ main .text-amber-100 *,main .text-yellow-100 *,main .text-slate-300 *,main .text
 })();
 </script>
 
+
+<!-- RitelAI mobile legibility and navigation hotfix v10 -->
+<style id="ritelai-mobile-clarity-v10">
+:root{color-scheme:light;--rv-ink:#24364b;--rv-muted:#687b90;--rv-border:#dce6ef}
+html,body{background:#edf5fb!important;color:#24364b!important}
+main{background:transparent!important}
+#workspaceLauncher,.rv-workspace-launcher,.rv-terminal-overview,.rv-terminal-card,
+#tab-analyze .glass,#tab-market .glass,#tab-zero-floating .glass,
+#tab-bias .glass,#tab-smc .glass,#tab-methods .glass,
+#ownerAutoBiasPanel,#ownerRlmFramework,#smcWorkbench,#xauMethodLibrary{
+ background:#fff!important;color:#26384d!important;border-color:#dce6ef!important;
+ box-shadow:0 8px 26px rgba(31,62,91,.07)!important
+}
+#tab-analyze .glass *,#tab-market .glass *,#tab-zero-floating .glass *,
+#tab-bias .glass *,#tab-smc .glass *,#tab-methods .glass *,
+#ownerAutoBiasPanel *,#ownerRlmFramework *,#smcWorkbench *,#xauMethodLibrary *{
+ text-shadow:none!important
+}
+#tab-analyze .text-slate-400,#tab-analyze .text-slate-500,#tab-analyze .text-gray-400,
+#tab-market .text-slate-400,#tab-market .text-slate-500,
+#tab-zero-floating .text-slate-400,#tab-zero-floating .text-slate-500,
+#tab-bias .text-slate-400,#tab-bias .text-slate-500,
+#tab-smc .text-slate-400,#tab-smc .text-slate-500,
+#tab-methods .text-slate-400,#tab-methods .text-slate-500{color:#687b90!important}
+#tab-analyze .bg-slate-950,#tab-analyze .bg-slate-900,#tab-analyze .bg-slate-800,
+#tab-market .bg-slate-950,#tab-market .bg-slate-900,#tab-market .bg-slate-800,
+#tab-zero-floating .bg-slate-950,#tab-zero-floating .bg-slate-900,#tab-zero-floating .bg-slate-800,
+#tab-bias .bg-slate-950,#tab-bias .bg-slate-900,#tab-bias .bg-slate-800,
+#tab-smc .bg-slate-950,#tab-smc .bg-slate-900,#tab-smc .bg-slate-800,
+#tab-methods .bg-slate-950,#tab-methods .bg-slate-900,#tab-methods .bg-slate-800{
+ background:#f3f7fb!important;border-color:#dce6ef!important;color:#26384d!important
+}
+#tab-analyze .bg-slate-950 *,#tab-analyze .bg-slate-900 *,#tab-analyze .bg-slate-800 *,
+#tab-market .bg-slate-950 *,#tab-market .bg-slate-900 *,#tab-market .bg-slate-800 *,
+#tab-zero-floating .bg-slate-950 *,#tab-zero-floating .bg-slate-900 *,#tab-zero-floating .bg-slate-800 *,
+#tab-bias .bg-slate-950 *,#tab-bias .bg-slate-900 *,#tab-bias .bg-slate-800 *,
+#tab-smc .bg-slate-950 *,#tab-smc .bg-slate-900 *,#tab-smc .bg-slate-800 *,
+#tab-methods .bg-slate-950 *,#tab-methods .bg-slate-900 *,#tab-methods .bg-slate-800 *{color:inherit}
+.rv-module-meta{display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px!important;min-width:0}
+.rv-module-meta b,.rv-module-meta small{display:block!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.5!important}
+.rv-module-meta b{font-size:12px!important;color:#20364d!important}
+.rv-module-meta small{font-size:10px!important;color:#6c7f93!important}
+.rv-module-card{align-items:center!important;gap:11px!important;min-height:92px!important;padding:13px!important}
+.rv-workspace-launcher{margin-top:16px!important}
+.panel.active{animation:rvPanelEnter .22s ease-out both}
+@keyframes rvPanelEnter{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.rv-native-bottom{background:rgba(255,255,255,.97)!important;border-top:1px solid #dce6ef!important;box-shadow:0 -8px 26px rgba(31,62,91,.10)!important}
+.rv-native-bottom button{color:#687b90!important}.rv-native-bottom button.is-active{color:#1677b8!important}
+.rv-native-bottom .rv-create{background:linear-gradient(135deg,#0c91cf,#1768d4)!important;color:#fff!important}
+@media(max-width:520px){.rv-launcher-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}.rv-module-card{min-height:100px!important;padding:10px!important}.rv-module-icon{flex-basis:36px!important;width:36px!important;height:36px!important}.rv-workspace-head{gap:8px!important}.rv-workspace-head h2{font-size:20px!important}}
+@media(max-width:360px){.rv-launcher-grid{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){.panel.active{animation:none!important}}
+</style>
+<script id="ritelai-navigation-guard-v10">
+(function(){
+ const init=()=>{
+  const nav=document.getElementById('mainNavMenu');
+  if(!nav)return;
+  // Keep each launcher card bound to its real workspace and use the shared tab router.
+  document.querySelectorAll('[data-rv-module]').forEach(card=>{
+   const key=card.getAttribute('data-rv-module');
+   if(!['bias','smc','methods'].includes(key))return;
+   card.onclick=()=>{const b=nav.querySelector('[data-tab="'+key+'"]');if(typeof window.showTab==='function')window.showTab(key,b)};
+  });
+  const z=document.getElementById('ownerZeroFloatingNavBtn');
+  if(z){z.addEventListener('click',()=>{if(typeof window.showTab==='function')window.showTab('zero-floating',z)},{passive:true})}
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
