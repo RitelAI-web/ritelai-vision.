@@ -5484,6 +5484,39 @@ main{background:transparent!important}
 
 <script type="module" src="./src/market/boot.mjs"></script>
 
+<!-- RitelAI visual polish v15: startup reveal and high-contrast data panels -->
+<style id="ritelai-visual-polish-v15">
+@keyframes rvBootReveal{0%{opacity:0;transform:translateY(14px) scale(.99);filter:blur(3px)}70%{filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+@keyframes rvBootGlow{0%{opacity:0;transform:scale(.96)}55%{opacity:.7}100%{opacity:0;transform:scale(1.04)}}
+body.rv-boot-reveal header,body.rv-boot-reveal main>.panel.active,body.rv-boot-reveal #workspaceLauncher,body.rv-boot-reveal .rv-terminal-overview{animation:rvBootReveal .72s cubic-bezier(.2,.75,.25,1) both}
+body.rv-boot-reveal main>.panel.active{animation-delay:.12s}
+body.rv-boot-reveal .rv-terminal-card{animation:rvBootReveal .62s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--rv-card-index,0)*.07s)}
+#tab-zero-floating,#tab-analyze,#tab-bias,#tab-smc,#tab-market,#tab-signals{
+ color:#1e293b!important
+}
+#tab-zero-floating .muted,#tab-zero-floating .text-slate-300,#tab-zero-floating .text-slate-400,#tab-zero-floating .text-slate-500,
+#tab-analyze .muted,#tab-analyze .text-slate-300,#tab-analyze .text-slate-400,#tab-analyze .text-slate-500,
+#tab-bias .muted,#tab-bias .text-slate-300,#tab-bias .text-slate-400,#tab-bias .text-slate-500,
+#tab-smc .muted,#tab-smc .text-slate-300,#tab-smc .text-slate-400,#tab-smc .text-slate-500{
+ color:#52657b!important
+}
+#tab-zero-floating [class*="bg-slate-950"],#tab-zero-floating [class*="bg-slate-900"],
+#tab-analyze [class*="bg-slate-950"],#tab-analyze [class*="bg-slate-900"],
+#tab-bias [class*="bg-slate-950"],#tab-smc [class*="bg-slate-950"]{
+ background:#f4f8fc!important;border-color:#d8e3ed!important;color:#20364d!important
+}
+#tab-zero-floating [class*="bg-slate-950"] *,#tab-zero-floating [class*="bg-slate-900"] *,
+#tab-analyze [class*="bg-slate-950"] *,#tab-analyze [class*="bg-slate-900"] *,
+#tab-bias [class*="bg-slate-950"] *,#tab-smc [class*="bg-slate-950"] *{color:inherit}
+#tab-zero-floating .text-emerald-200,#tab-zero-floating .text-emerald-300{color:#087a55!important}
+#tab-zero-floating .text-rose-200,#tab-zero-floating .text-rose-300{color:#b4233b!important}
+#tab-zero-floating .text-cyan-200,#tab-zero-floating .text-cyan-300{color:#087e9d!important}
+#tab-zero-floating .text-amber-200,#tab-zero-floating .text-amber-300{color:#946200!important}
+@media(prefers-reduced-motion:reduce){body.rv-boot-reveal header,body.rv-boot-reveal main>.panel.active,body.rv-boot-reveal #workspaceLauncher,body.rv-boot-reveal .rv-terminal-overview,body.rv-boot-reveal .rv-terminal-card{animation:none!important}}
+</style>
+<script id="ritelai-boot-reveal-v15">
+(()=>{const start=()=>{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.body.classList.add('rv-boot-reveal');window.setTimeout(()=>document.body.classList.remove('rv-boot-reveal'),1250)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()})();
+</script>
 <!-- RitelAI Tratio-inspired light workspace + persistent navigation v14 -->
 <style id="ritelai-light-workspace-v14">
 :root{color-scheme:light;--rv-bg:#f4f7fb;--rv-panel:#fff;--rv-panel-2:#f7f9fc;--rv-line:#e2e8f0;--rv-text:#172b43;--rv-muted:#64748b}
