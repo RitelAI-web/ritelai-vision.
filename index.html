@@ -6762,12 +6762,16 @@ html body main #rvMethodResults .rv-method-summary b{color:#18334d!important}
    const feedValid=!!data&&!!selected&&dataSymbol===selected&&ageMs>=-60000&&ageMs<=300000;
    const methods=feedValid?rows.filter(r=>r&&r.status==='ok'&&Array.isArray(r.confluence&&r.confluence.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe}))):[];
    const active=methods.filter(m=>m.active),bull=active.filter(m=>String(m.bias).toUpperCase()==='BULLISH'),bear=active.filter(m=>String(m.bias).toUpperCase()==='BEARISH');
-   const bw=bull.reduce((n,m)=>n+(Number(m.weight)||0),0),sw=bear.reduce((n,m)=>n+(Number(m.weight)||0),0),share=bw+sw?Math.round(bw/(bw+sw)*100):50;
-   const side=!feedValid||bw+sw===0?'WAIT':share>=60?'BUY':share<=40?'SELL':'NETRAL';
+   const weightOf=m=>{const w=Number(m.weight);return Number.isFinite(w)&&w>0?w:0;};
+   const bw=bull.reduce((n,m)=>n+weightOf(m),0),sw=bear.reduce((n,m)=>n+weightOf(m),0);
+   const totalWeight=active.reduce((n,m)=>n+weightOf(m),0);
+   const directionalStrength=totalWeight>0?(bw-sw)/totalWeight:0;
+   const share=totalWeight>0?Math.round(50+50*directionalStrength):null;
+   const side=!feedValid||totalWeight===0?'WAIT':directionalStrength>=0.2?'BUY':directionalStrength<=-0.2?'SELL':'NETRAL';
    const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};
    set('ownerLiveBiasLabel',side);set('ownerLiveBiasValue',side);set('ownerLiveMethodCount',active.length+'/'+methods.length);set('ownerLiveBullCount',bull.length);set('ownerLiveBearCount',bear.length);
    const needle=document.getElementById('ownerLiveNeedle');if(needle)needle.style.transform='rotate('+(-90+share*1.8)+'deg)';
-   set('ownerLiveBiasReason',!feedValid?'WAIT · Data '+(dataSymbol||'instrumen tidak diketahui')+' tidak cocok dengan '+(selected||'instrumen aktif')+' atau snapshot lebih dari 5 menit.':bw+sw?'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · skor arah, bukan win rate.':'WAIT · Belum ada bobot arah dari candle valid.');
+   set('ownerLiveBiasReason',!feedValid?'WAIT · Data '+(dataSymbol||'instrumen tidak diketahui')+' tidak cocok dengan '+(selected||'instrumen aktif')+' atau snapshot lebih dari 5 menit.':totalWeight>0?'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · netral '+Math.max(0,totalWeight-bw-sw).toFixed(1)+' · arah '+(directionalStrength*100).toFixed(1)+'% dari bobot aktif; bukan probabilitas profit.':'WAIT · Belum ada bobot metode aktif dari candle valid.');
    set('ownerLiveEngineStatus',feedValid?'LIVE · '+rows.length+' TF':'WAIT · FEED / SYMBOL');
    const host=document.getElementById('ownerLiveMethods');if(host){
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
