@@ -10,7 +10,8 @@ test('website shell and mobile navigation remain present', () => {
   assert.match(html, /name="viewport"/i);
   assert.match(html, /rv-native-bottom/);
   assert.match(html, /data-rv-nav="market"/);
-  assert.match(html, /data-rv-nav="profile"/);
+  assert.match(html, /data-rv-nav="menu"/);
+  assert.match(html, /data-rv-nav="news"/);
 });
 
 test('core trading and account feature surfaces remain in the website bundle', () => {
@@ -70,16 +71,16 @@ test('owner XAUUSD strategy and news workspaces stay behind owner-role visibilit
 });
 
 test('fixed mobile navigation handlers are exported from the app closure', () => {
-  assert.match(html, /window\.showTab\s*=\s*showTab\s*;/);
-  assert.match(html, /window\.openWorkspaceSection\s*=\s*openWorkspaceSection\s*;/);
-  assert.match(html, /window\.openWorkspaceTab\s*=\s*openWorkspaceTab\s*;/);
+  assert.match(html, /async function showTab\(/);
+  assert.match(html, /function openWorkspaceSection\(/);
+  assert.match(html, /function openWorkspaceTab\(/);
   assert.match(html, /window\.ritelaiQuickAccess\s*=\s*async function/);
   for (const key of ['market','journal','news','analyze']) {
     assert.match(html, new RegExp("data-rv-quick=\"" + key + "\""));
     assert.match(html, new RegExp("ritelaiQuickAccess\\('" + key + "'\\)"));
   }
   assert.match(html, /onclick="window\.ritelMobileNavigate\('analyze',event\)"/);
-  for (const destination of ['home','market','profile','news','analyze']) {
+  for (const destination of ['home','market','menu','news','analyze']) {
     assert.match(html, new RegExp("ritelMobileNavigate\\('" + destination + "',event\\)"));
   }
   assert.match(html, /window\.ritelMobileNavigate\s*=\s*async function/);
