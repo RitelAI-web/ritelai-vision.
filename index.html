@@ -4777,5 +4777,51 @@ main .btn.primary,main button.primary{color:#fff!important}
 })();
 </script>
 
+
+<!-- RITELAI READABILITY & WORKSPACE VISIBILITY HOTFIX V10 -->
+<style id="ritelai-readability-hotfix-v10">
+/* Hard contrast floor: no washed-out labels on pale or tinted cards. */
+main .text-white,main .text-slate-50,main .text-slate-100,main .text-slate-200,main .text-gray-50,main .text-gray-100,main .text-gray-200{color:#182b40!important;opacity:1!important}
+main .text-slate-300,main .text-slate-400,main .text-gray-300,main .text-gray-400,main .muted{color:#52657a!important;opacity:1!important}
+main .text-amber-100,main .text-amber-200,main .text-yellow-100,main .text-yellow-200{color:#754500!important;opacity:1!important}
+main .text-emerald-100,main .text-emerald-200,main .text-emerald-300{color:#075e46!important;opacity:1!important}
+main .text-cyan-100,main .text-cyan-200,main .text-cyan-300,main .text-blue-100,main .text-blue-200,main .text-blue-300{color:#075985!important;opacity:1!important}
+main .bg-slate-950,main .bg-slate-900,main .bg-slate-900\/80,main .bg-slate-900\/90,main .bg-slate-800,main .bg-gray-900,main .bg-gray-800,main .bg-gray-700{background:#f2f6fa!important;color:#203148!important}
+main .bg-amber-950\/20,main .bg-amber-950\/30,main .bg-amber-950\/40{background:#fff5df!important}
+main .bg-emerald-950\/20,main .bg-emerald-950\/30{background:#eaf8f1!important}
+main .bg-cyan-950\/20,main .bg-cyan-950\/30,main .bg-blue-950\/20,main .bg-blue-950\/30{background:#edf7ff!important}
+main .text-amber-100 *,main .text-yellow-100 *,main .text-slate-300 *,main .text-slate-400 *{opacity:1!important}
+.rv-confidence,.rv-flow,.rv-workspace-head,.rv-module-card{opacity:1!important;filter:none!important}
+.rv-confidence-title,.rv-flow-title,.rv-module-meta b{color:#172b40!important}
+.rv-confidence-sub,.rv-confidence-factor span,.rv-flow-foot,.rv-flow-step small,.rv-workspace-head p{color:#52677e!important}
+.rv-confidence-factor b,.rv-flow-step b{color:#1d3852!important}
+.rv-confidence-note{background:#fff2d8!important;color:#754500!important}
+.rv-workspace-launcher{background:#f7fbff!important}
+.rv-module-card{background:#fff!important}
+</style>
+<script id="ritelai-workspace-visibility-hotfix-v10">
+(function(){
+ const init=()=>{
+  const $=id=>document.getElementById(id);
+  const nav=$('mainNavMenu'),analyze=$('tab-analyze');
+  if(!nav||!analyze)return;
+  // Reveal owner-only bias internals only after the existing role guard confirms owner.
+  const owner=typeof window.isOwnerRole==='function'&&window.isOwnerRole(window.currentRole);
+  if(owner){['ownerAutoBiasPanel','ownerRlmFramework'].forEach(id=>{const el=$(id);if(el)el.classList.remove('hidden')})}
+  // Keep the feature workspaces reachable even when the compact menu starts collapsed.
+  ['bias','smc','methods'].forEach(key=>{
+   const b=nav.querySelector('[data-tab="'+key+'"]');
+   if(b){b.setAttribute('aria-label',b.textContent.trim());b.classList.add('rv-workspace-nav-item')}
+  });
+  const launcher=$('workspaceLauncher');
+  if(launcher){
+   const grid=launcher.querySelector('.rv-launcher-grid');
+   if(grid){grid.style.display='grid';grid.style.visibility='visible';grid.style.opacity='1'}
+  }
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
