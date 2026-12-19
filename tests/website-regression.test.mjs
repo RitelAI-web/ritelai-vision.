@@ -6,6 +6,9 @@ import { spawnSync } from 'node:child_process';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('website shell and mobile navigation remain present', () => {
+  assert.match(html, /\.rv-native-bottom\{display:grid!important/);
+  assert.match(html, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+
   assert.match(html, /<html lang="id">/i);
   assert.match(html, /name="viewport"/i);
   assert.match(html, /rv-native-bottom/);
