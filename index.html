@@ -967,7 +967,33 @@ main .btn.primary{background:linear-gradient(120deg,#168477,#3478b9)!important}
  main .navbtn{min-height:50px!important;padding:10px!important;font-size:10px!important}
 }
 @media(min-width:768px){main .nav-menu{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
-\n</style>\n</head>
+\n
+/* RitelAI mobile UI correction — consolidated final overrides */
+:root{color-scheme:light;--rv-line:#dce6e1}
+html,body{background:#f3f6f4!important;color:#26343b!important}
+body{background:linear-gradient(180deg,#f7f9f7,#edf3ef)!important}
+header.sticky{background:rgba(255,255,255,.97)!important;border-color:#dce6e1!important;box-shadow:0 5px 20px rgba(24,45,39,.08)!important;color:#26343b!important}
+header.sticky .brandtitle{background:none!important;color:#26343b!important;-webkit-text-fill-color:#26343b!important}
+header.sticky .muted{color:#667579!important}
+main{max-width:1120px!important;padding:14px 14px calc(108px + env(safe-area-inset-bottom))!important}
+main .glass,.panel>.glass,.panel .glass{background:#fff!important;color:#26343b!important;border:1px solid #dfe8e3!important;border-radius:18px!important;box-shadow:0 3px 12px rgba(30,55,45,.045)!important}
+main .muted,.muted{color:#6c7978!important}
+main .field,main input,main select,main textarea{background:#fff!important;color:#26343b!important;border:1px solid #d5e0da!important}
+.panel{color:#26343b!important}
+#tab-analyze .grid{gap:10px!important}
+#tab-analyze .grid>div{min-width:0;border-radius:16px!important;padding:13px!important}
+#tab-analyze #smcBrokerMeta{overflow-wrap:anywhere;line-height:1.45}
+#tab-analyze #smcLiveTradingView{height:clamp(270px,54vw,360px)!important;min-height:270px!important;border:1px solid #dce6e1!important;border-radius:14px!important}
+#tab-analyze .rounded-xl.bg-slate-950\/70,#tab-analyze .rounded-xl.bg-slate-950\/80{background:#f7faf8!important;border-color:#dce6e1!important;color:#26343b!important}
+#tab-analyze .text-amber-100,#tab-analyze .text-emerald-200{color:#167c70!important}
+#toast{position:fixed!important;left:12px!important;right:12px!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:150!important;width:auto!important;max-width:560px;margin:0 auto!important;padding:13px 16px!important;border-radius:14px!important;background:#17252b!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 12px 32px rgba(0,0,0,.22)!important;line-height:1.45!important;overflow-wrap:anywhere}
+.rv-native-bottom{z-index:100!important;background:rgba(255,255,255,.97)!important;border-top:1px solid #dce6e1!important;box-shadow:0 -5px 20px rgba(30,55,45,.08)!important}
+.rv-native-bottom button{color:#68777a!important}
+.rv-native-bottom button.is-active{color:#087f76!important}
+.rv-native-bottom .rv-create{color:#fff!important;background:linear-gradient(135deg,#0d9d91,#4169e1)!important;box-shadow:0 5px 18px rgba(15,157,145,.2)!important}
+@media(max-width:600px){main{padding-left:12px!important;padding-right:12px!important}#tab-analyze #smcLiveTradingView{height:290px!important;min-height:260px!important}}
+
+</style>\n</head>
 <body class="min-h-screen">
 <div id="rvScrollProgress" aria-hidden="true"></div>
 <div class="min-h-screen">
