@@ -2076,14 +2076,14 @@ button,a,input,select,textarea{touch-action:manipulation}
      <p class="text-[9px] muted mt-2">Aktivitas 30 hari terakhir</p>
     </div>
     <div id="entryAlertCard" class="rounded-xl border border-amber-800/50 bg-amber-950/20 p-3 mt-3 mb-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-xs"><i class="fa-solid fa-bell mr-1 text-amber-300"></i>Smart Entry Alert</b><p id="entryAlertStatus" class="muted text-[10px] mt-1">Belum ada setup yang dipantau. Alert memeriksa candle terakhir dari feed pasar, bukan harga tick broker.</p></div><button type="button" class="btn border border-amber-700/60 text-xs" onclick="enableEntryAlertNotifications()">Aktifkan notifikasi entry</button></div></div>
-<button class="btn primary w-full py-3" onclick="requestAnalysis()"><i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Siapkan analisis</button>
-    <p class="text-[10px] muted leading-relaxed mt-3"><i class="fa-solid fa-circle-info text-cyan-300 mr-1"></i>Analisis dikirim ke Edge Function yang aman. Hasil gambar bukan data harga live dan bukan jaminan profit.</p>
+<div id="autoAnalysisStatus" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 mt-3"><b class="text-sm text-emerald-800">AI Analysis · OTOMATIS</b><p class="text-xs text-emerald-700 mt-1">Membaca candle dan quote market otomatis setiap 60 detik. Tidak perlu upload screenshot atau menekan tombol analisis.</p><span id="autoAnalysisLastUpdate" class="text-[10px] text-emerald-700 block mt-2">Menunggu pemindaian pertama…</span></div>
+    <p class="text-[10px] muted leading-relaxed mt-3"><i class="fa-solid fa-circle-info text-cyan-300 mr-1"></i>Screenshot hanya untuk pembacaan visual tambahan; sinyal BUY/SELL berasal dari feed candle tervalidasi.</p>
    </div>
    <div class="lg:col-span-3 glass rounded-2xl p-4 md:p-5">
     <div class="flex justify-between items-center mb-4"><h2 class="font-bold text-sm">Hasil & rencana trading</h2><span class="pill">Menunggu data</span></div>
     <div id="analysisResult" class="signal rounded-xl p-5 md:p-7 text-center">
      <div class="w-12 h-12 mx-auto rounded-2xl bg-cyan-400/10 text-cyan-300 flex items-center justify-center text-xl mb-3"><i class="fa-solid fa-chart-simple"></i></div>
-     <h3 class="font-extrabold text-lg">Analisis chart manual</h3><p class="muted text-xs mt-2 max-w-md mx-auto">Upload screenshot hanya jika ingin meminta pembacaan visual tambahan. Bias dan SMC otomatis tersedia terpisah.</p>
+     <h3 class="font-extrabold text-lg">AI Analysis · Menunggu feed otomatis</h3><p class="muted text-xs mt-2 max-w-md mx-auto">Sistem sedang mengambil candle multi-timeframe dan quote live. BUY/SELL hanya diterbitkan setelah entry, SL, dan TP lolos validasi.</p>
     </div>
     <div class="grid sm:grid-cols-2 gap-3 mt-4">
      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4"><div class="text-[11px] muted mb-2">Ringkasan level rencana</div><div class="flex justify-between text-xs py-1"><span class="muted">Entry</span><b id="summaryEntry">Menunggu analisis</b></div><div class="flex justify-between text-xs py-1"><span class="muted">Stop Loss</span><b id="summaryStopLoss">Menunggu analisis</b></div><div class="flex justify-between text-xs py-1"><span class="muted">Take Profit</span><b id="summaryTakeProfit">Menunggu analisis</b></div></div>
@@ -4742,7 +4742,7 @@ async function runSMCWorkbench(options={}){
   document.getElementById('smcPrice').textContent=fmt(rows.find(x=>x.timeframe===timeframe)?.last_price);
   document.getElementById('smcReady').textContent=valid.length+' / '+rows.length;
   document.getElementById('smcTimeframeGrid').innerHTML=rows.map(x=>'<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2"><b class="block text-[10px]">'+safe(x.timeframe)+'</b><span class="text-[10px] '+(x.trend==='BULLISH'?'text-emerald-300':x.trend==='BEARISH'?'text-rose-300':'text-amber-200')+'">'+safe(x.trend||x.status)+'</span><small class="block muted text-[9px] mt-1">'+safe(x.structure||x.candle_count+' candles')+'</small></div>').join('');
-  window.lastSMCChartData=data;window.lastSMCFocus=rows.find(x=>x.timeframe===timeframe);renderSMCAnalysisChart(data,window.lastSMCFocus,Number(data.broker_quote?.mid)||null);if(window.__ritelaiRenderMethods)window.__ritelaiRenderMethods();if(window.__ritelaiRenderSignals)window.__ritelaiRenderSignals();
+  window.lastSMCChartData=data;window.lastSMCFocus=rows.find(x=>x.timeframe===timeframe);renderAutomaticAIAnalysis(data,window.lastSMCFocus,symbol);renderSMCAnalysisChart(data,window.lastSMCFocus,Number(data.broker_quote?.mid)||null);if(window.__ritelaiRenderMethods)window.__ritelaiRenderMethods();if(window.__ritelaiRenderSignals)window.__ritelaiRenderSignals();
   renderSMCAllTimeframeCharts(rows);
   renderSMCShadowChart(data);
   loadSMCLiveTradingView(symbol,timeframe);
@@ -4768,6 +4768,32 @@ async function runSMCWorkbench(options={}){
   smcAutoBusy=false;
   if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
  }
+}
+
+function renderAutomaticAIAnalysis(data,focus,symbol){
+ const box=document.getElementById('analysisResult');if(!box)return;
+ const quote=data?.broker_quote||{},decision=String(focus?.confluence?.decision||'WAIT').toUpperCase();
+ const mid=Number(quote.mid),age=Number(quote.quote_age_seconds),live=quote.status==='LIVE'&&Number.isFinite(mid)&&mid>0&&Number.isFinite(age)&&age<=300;
+ const swing=decision==='BUY'?Number(focus?.nearest_swing_low):decision==='SELL'?Number(focus?.nearest_swing_high):NaN;
+ const risk=decision==='BUY'?mid-swing:swing-mid;
+ const valid=live&&['BUY','SELL'].includes(decision)&&Number.isFinite(swing)&&swing>0&&risk>0&&risk/mid<0.05;
+ const tp=valid?(decision==='BUY'?mid+2*risk:mid-2*risk):NaN;
+ const fmt=v=>Number.isFinite(v)&&v>0?v.toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const methods=focus?.confluence?.methods||[],active=methods.filter(m=>m.active),bull=active.filter(m=>m.bias==='BULLISH').length,bear=active.filter(m=>m.bias==='BEARISH').length;
+ const side=valid?decision:'WAIT',tone=side==='BUY'?'text-emerald-700':side==='SELL'?'text-rose-700':'text-amber-700';
+ const reason=!focus||focus.status!=='ok'?'Candle timeframe utama belum valid.':!live?'Quote broker belum LIVE atau sudah stale; entry ditahan.':!['BUY','SELL'].includes(decision)?(focus.confluence?.reason||'Konfluensi metode belum memenuhi ambang BUY/SELL.'):'Sinyal otomatis tervalidasi dari '+active.length+' metode aktif. SL memakai swing invalidasi; TP memakai target teknikal 2R.';
+ box.innerHTML='<div class="flex items-center justify-between flex-wrap gap-2"><span class="rounded-full px-3 py-1 text-xs font-bold '+tone+'" style="background:'+(side==='BUY'?'#dcfce7':side==='SELL'?'#ffe4e6':'#fef3c7')+'">'+side+(valid?' · VALID':' · MENUNGGU KONFIRMASI')+'</span><span class="text-xs muted">'+esc(symbol)+' · '+esc(focus?.timeframe||'M15')+'</span></div>'+
+ '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">'+
+ '<div class="rounded-lg bg-slate-100 p-3"><small class="muted">ENTRY LIVE</small><b class="block mt-1">'+(valid?fmt(mid):'—')+'</b></div>'+
+ '<div class="rounded-lg bg-slate-100 p-3"><small class="muted">STOP LOSS</small><b class="block mt-1">'+(valid?fmt(swing):'—')+'</b></div>'+
+ '<div class="rounded-lg bg-slate-100 p-3"><small class="muted">TAKE PROFIT · 2R</small><b class="block mt-1">'+(valid?fmt(tp):'—')+'</b></div>'+
+ '<div class="rounded-lg bg-slate-100 p-3"><small class="muted">METODE AKTIF</small><b class="block mt-1">'+active.length+'/'+methods.length+'</b></div></div>'+
+ '<p class="text-xs muted mt-3">'+esc(reason)+'</p>'+
+ '<p class="text-[10px] muted mt-2">Metode bullish '+bull+' · bearish '+bear+' · Quote '+esc(quote.status||'NO DATA')+' · '+esc(quote.source||data?.source||'Feed belum tersedia')+'</p>';
+ const stamp=document.getElementById('autoAnalysisLastUpdate');if(stamp)stamp.textContent='Pembaruan otomatis: '+new Date(data?.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · siklus 60 detik';
+ const summary={summaryEntry:valid?fmt(mid):'Menunggu sinyal',summaryStopLoss:valid?fmt(swing):'Menunggu sinyal',summaryTakeProfit:valid?fmt(tp):'Menunggu sinyal'};
+ Object.entries(summary).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.textContent=value;});
 }
 window.runSMCWorkbench=runSMCWorkbench;
 async function syncOwnerSMCPushStatus({requestPermission=false}={}){
