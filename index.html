@@ -4721,7 +4721,7 @@ main .btn.primary,main button.primary{color:#fff!important}
    });
   }
   // Give each major workspace its own clear navigation entry while retaining existing handlers/IDs.
-  const zbtn=$('ownerZeroFloatingNavBtn');if(zbtn){zbtn.classList.remove('hidden');zbtn.classList.add('navbtn');}
+  const zbtn=$('ownerZeroFloatingNavBtn');if(zbtn){zbtn.classList.add('navbtn');}
   const zeroGroup=document.createElement('div');zeroGroup.className='nav-group-label';zeroGroup.textContent='AUTOMATION · OWNER';nav.appendChild(zeroGroup);
   if(zbtn)nav.appendChild(zbtn);
  };
