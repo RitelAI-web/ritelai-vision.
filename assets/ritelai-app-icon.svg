@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RitelAI Chart Vision">
 <defs>
- <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9f99d"/><stop offset=".48" stop-color="#5eead4"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
- <radialGradient id="bg" cx=".18" cy=".08" r="1"><stop stop-color="#173a3c"/><stop offset=".52" stop-color="#0b1a27"/><stop offset="1" stop-color="#050a12"/></radialGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="11" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="field" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#142d4b"/><stop offset="1" stop-color="#071321"/></linearGradient>
+<linearGradient id="signal" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#36d6c5"/><stop offset=".55" stop-color="#42a5ff"/><stop offset="1" stop-color="#b4f36b"/></linearGradient>
+<filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect width="512" height="512" rx="116" fill="url(#bg)"/>
-<rect x="13" y="13" width="486" height="486" rx="104" fill="none" stroke="#5eead4" stroke-opacity=".24" stroke-width="3"/>
-<circle cx="256" cy="256" r="166" fill="none" stroke="url(#orbit)" stroke-width="13" opacity=".92"/>
-<ellipse cx="256" cy="256" rx="213" ry="82" transform="rotate(-34 256 256)" fill="none" stroke="#a3e635" stroke-width="11" opacity=".92"/>
-<path d="M178 325 235 184h36l65 141M205 272h100" fill="none" stroke="#ecfccb" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
-<circle cx="407" cy="119" r="24" fill="#d9f99d" stroke="#07111f" stroke-width="9"/>
-<circle cx="256" cy="256" r="9" fill="#5eead4"/>
+<rect width="512" height="512" rx="116" fill="url(#field)"/>
+<path d="M64 386H448" stroke="#8ba8c5" stroke-opacity=".18" stroke-width="3"/>
+<path d="M92 322V190M142 354V240M192 286V142M242 326V205M292 248V112M342 286V166M392 214V92" stroke="#6f91b4" stroke-opacity=".2" stroke-width="7" stroke-linecap="round"/>
+<g fill="none" stroke="url(#signal)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" filter="url(#softGlow)"><path d="M105 314 183 252 239 276 322 174 405 117"/><path d="M326 117H405V196"/></g>
+<path d="M112 395V350M168 395V328M224 395V365M280 395V309M336 395V270M392 395V232" stroke="#b6d5ee" stroke-opacity=".38" stroke-width="7" stroke-linecap="round"/>
+<circle cx="405" cy="117" r="17" fill="#c8f77b" stroke="#10243a" stroke-width="8"/>
+<rect x="13" y="13" width="486" height="486" rx="104" fill="none" stroke="#8ecbfa" stroke-opacity=".22" stroke-width="3"/>
 </svg>
