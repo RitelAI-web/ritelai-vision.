@@ -17,6 +17,13 @@ test('website shell and mobile navigation remain present', () => {
   assert.match(html, /data-tab="news" onclick="showTab\('news',this\)"/);
 });
 
+test('dashboard labels measured timeframe confluence rather than entry win probability', () => {
+  assert.match(html, /BIAS CONFLUENCE/);
+  assert.doesNotMatch(html, /ENTRY CONFIDENCE/);
+  assert.match(html, /mirror\\('rvDashConfidence','ownerAutoBiasPercent'/);
+  assert.match(html, /KEKUATAN KONFLUENSI TF/);
+});
+
 test('core trading and account feature surfaces remain in the website bundle', () => {
   const required = [
     'multi-timeframe', 'XAUUSD', 'BTCUSD', 'TradingView',
