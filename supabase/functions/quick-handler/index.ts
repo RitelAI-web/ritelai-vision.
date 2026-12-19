@@ -1,4 +1,4 @@
-// RitelAI Vision chart analysis. Set OPENAI_API_KEY in Supabase Function Secrets.
+// RitelAI Vision chart analysis. Set GEMINI_API_KEY in Supabase Function Secrets.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
@@ -133,7 +133,7 @@ Deno.serve(async(req)=>{
  if(req.method!=="POST")return reply({error:"Method tidak didukung."},405);
  try{
   const auth=req.headers.get("Authorization")||""; if(!auth.startsWith("Bearer "))return reply({error:"Silakan login terlebih dahulu."},401);
-  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,key=Deno.env.get("OPENAI_API_KEY");
+  const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,key=Deno.env.get("GEMINI_API_KEY");
   if(!url||!anon||!service)return reply({error:"Konfigurasi Supabase belum lengkap."},503);
   const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false}});
   const {data:ud,error:ue}=await userClient.auth.getUser(); if(ue||!ud.user)return reply({error:"Sesi login tidak valid."},401);
@@ -200,13 +200,15 @@ FIELD JSON WAJIB:
 signal (BUY/SELL/WAIT), decision_type (DIRECTIONAL_BIAS/ENTRY_READY), directional_bias (BUY/SELL/NEUTRAL), buy_score_pct, sell_score_pct, wait_score_pct (jumlah tepat 100; skor skenario bukan probabilitas profit), entry_readiness (READY/WAIT_CONFIRMATION/NOT_READY), summary (2-4 kalimat, sebut struktur dan kondisi), trend (UPTREND/DOWNTREND/SIDEWAYS/UNCLEAR), market_structure, swing_points (array objek {type, price, evidence}; maksimal 8), support_resistance (objek {support_primary, support_secondary, resistance_nearest, resistance_secondary, method}), setup_type (BREAKOUT/RETEST/REJECTION/PULLBACK/REVERSAL/NONE), entry, entry_zone, entry_trigger, stop_loss, take_profit_1, take_profit_2, risk_reward, invalidation, confidence, supporting_evidence (array), opposing_evidence (array), confirmation (array), warnings (array), scenario_buy dan scenario_sell (masing-masing objek {trigger, confirmation, entry_condition, invalidation, rationale, entry_price, entry_zone_low, entry_zone_high, stop_loss, take_profit_1, take_profit_2, risk_reward}). Isi harga entry, SL dan TP hanya bila level dapat dibaca/dihitung wajar dari struktur chart; selain itu null. entry_price adalah level entry rencana berdasarkan snapshot chart, BUKAN harga market live. Skenario BUY memakai pemicu breakout/retest; SELL memakai rejection/breakdown. Harga entry SELL wajib ditampilkan sama seperti BUY bila terbaca; jangan menyalin harga BUY ke SELL., pending_orders (objek {buy_limit, sell_limit, no_trade_reason}), chart_annotations (objek sesuai skema CHART ANNOTATIONS WAJIB), chart_price_status, chart_timestamp, indicator_signals (array {name,status,signal,reading,reason}), indicator_consensus ({buy_count,sell_count,wait_count,available_count,overall,reason}), rsi, macd, volume, volatility, reasoning, disclaimer.
 Semua angka harga harus bersumber dari screenshot. Untuk level yang tidak terbaca gunakan null. chart_price_status harus snapshot_only. Jangan berikan janji profit.`;;
 
-   // Retry one time for transient OpenAI connection resets or upstream 5xx.
-   const openAIPayload={model:"gpt-4.1-mini",input:[{role:"user",content:[{type:"input_text",text:prompt},{type:"input_image",image_url:image,detail:"high"}]}],text:{format:{type:"json_object"}},max_output_tokens:10000};
+   // Gemini multimodal request: preserve screenshot input and strict JSON output.
+   const imageMatch=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/);
+   if(!imageMatch)throw new Error("Format gambar tidak didukung Gemini.");
+   const geminiPayload={contents:[{role:"user",parts:[{text:prompt},{inlineData:{mimeType:imageMatch[1],data:imageMatch[2]}}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:10000,temperature:0.2}};
    let res:Response|null=null;
    let lastTransportError:unknown=null;
    for(let attempt=0;attempt<2;attempt++){
     try{
-     res=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{Authorization:`Bearer ${key}`,"Content-Type":"application/json"},body:JSON.stringify(openAIPayload),signal:AbortSignal.timeout(55000)});
+     res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",{method:"POST",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify(geminiPayload),signal:AbortSignal.timeout(55000)});
      if(res.status>=500&&attempt===0){await res.body?.cancel();res=null;await new Promise(resolve=>setTimeout(resolve,800));continue;}
      break;
     }catch(fetchError){
@@ -216,12 +218,11 @@ Semua angka harga harus bersumber dari screenshot. Untuk level yang tidak terbac
     }
    }
    if(!res)throw new Error(lastTransportError instanceof Error?lastTransportError.message:"Layanan AI tidak mengembalikan respons.");
-   const raw=await res.json();if(!res.ok){const apiMessage=raw?.error?.message||`OpenAI HTTP ${res.status}`;throw new Error(`OpenAI HTTP ${res.status}: ${apiMessage}`);}
-  if(raw.status==="incomplete")throw new Error(`OpenAI incomplete response: ${raw.incomplete_details?.reason||"output limit"}`);
-  const txt=String(raw.output_text||(raw.output||[]).flatMap((o:any)=>o.content||[]).filter((c:any)=>c.type==="output_text").map((c:any)=>c.text).join("\n")).replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").trim();
-  if(!txt)throw new Error("OpenAI returned an empty analysis response.");
-  let result:any;try{result=JSON.parse(txt);}catch(_){throw new Error("OpenAI response was not valid JSON.");}
-  if(!result||typeof result!=="object")throw new Error("OpenAI returned an invalid analysis object.");
+   const raw=await res.json();if(!res.ok){const apiMessage=raw?.error?.message||\`Gemini HTTP \${res.status}\`;throw new Error(\`Gemini HTTP \${res.status}: \${apiMessage}\`);}
+  const txt=String(raw?.candidates?.[0]?.content?.parts?.filter((p:any)=>typeof p.text==="string").map((p:any)=>p.text).join("\n")||"").replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").trim();
+  if(!txt)throw new Error("Gemini mengembalikan respons kosong atau diblokir safety filter.");
+  let result:any;try{result=JSON.parse(txt);}catch(_){throw new Error("Respons Gemini bukan JSON valid.");}
+  if(!result||typeof result!=="object")throw new Error("Gemini mengembalikan objek analisis tidak valid.");
   result.market_data=marketContext?{status:"AVAILABLE",source:marketContext.source,symbol:marketContext.symbol,interval:marketContext.interval,closed_bars:marketContext.closedBars,last_closed_bar_at:marketContext.lastClosedBarAt,indicators:marketContext.indicators,multi_timeframe:marketContext.multiTimeframe,persisted_bars:marketContext.persistence?.stored??0}:{status:"UNAVAILABLE",reason:marketContextError||"OHLC tidak tersedia"};
   if(marketContext){const i=marketContext.indicators,m=i.macd,e=i.ema,computed=[{name:"EMA 9/20/50/200",status:"AVAILABLE",signal:i.trend==="UPTREND"?"BUY":i.trend==="DOWNTREND"?"SELL":"WAIT",reading:e,reason:"Dihitung dari candle OHLC tertutup; bias "+i.trend},{name:"RSI 14",status:"AVAILABLE",signal:i.rsi14===null?"WAIT":i.rsi14>=55?"BUY":i.rsi14<=45?"SELL":"WAIT",reading:i.rsi14,reason:"RSI Wilder dihitung server"},{name:"MACD 12/26/9",status:"AVAILABLE",signal:m.histogram>0?"BUY":m.histogram<0?"SELL":"WAIT",reading:m,reason:"MACD dihitung server dari close candle"},{name:"ATR 14",status:"AVAILABLE",signal:"WAIT",reading:i.atr14,reason:"Volatilitas, bukan indikator arah"},{name:"Bollinger Bands 20",status:"AVAILABLE",signal:"WAIT",reading:i.bollinger20,reason:"SMA20 dan deviasi standar 2σ"}];const old=Array.isArray(result.indicator_signals)?result.indicator_signals:[];const n=new Set(computed.map(x=>x.name));result.indicator_signals=[...computed,...old.filter((x:any)=>!n.has(String(x.name)))];result.indicator_consensus={...(result.indicator_consensus||{}),available_count:computed.length,overall:i.trend,reason:"Indikator numerik dihitung dari OHLC server."};computed.push({name:"ADX 14",status:i.adx14===null?"UNAVAILABLE":"AVAILABLE",signal:"WAIT",reading:i.adx14,reason:"Mengukur kekuatan tren, bukan arah"});computed.push({name:"Parabolic SAR",status:i.parabolicSar?"AVAILABLE":"UNAVAILABLE",signal:i.parabolicSar?.bias||"WAIT",reading:i.parabolicSar,reason:"Bias dihitung dari high/low candle OHLC"});result.indicator_signals=computed.concat(old.filter((x:any)=>!new Set(computed.map(y=>y.name)).has(String(x.name))));}
   if(marketContext){
@@ -257,10 +258,10 @@ Semua angka harga harus bersumber dari screenshot. Untuk level yang tidak terbac
  }catch(e){
   console.error("quick-handler",e);
   const raw=e instanceof Error?e.message:"Kesalahan internal saat analisis.";
-  const safe=raw.includes("OPENAI_API_KEY")?"Kunci AI belum dipasang di Supabase > Edge Functions > Secrets (OPENAI_API_KEY).":
-   /OpenAI HTTP 401|Incorrect API key|invalid_api_key/i.test(raw)?"Kunci OpenAI tidak valid atau tidak memiliki akses. Periksa OPENAI_API_KEY di Supabase Secrets.":
-   /OpenAI HTTP 429|quota|billing/i.test(raw)?"Kuota atau billing API OpenAI habis. Periksa penggunaan dan billing akun OpenAI.":
-   /OpenAI HTTP 5\d\d|fetch failed|connection/i.test(raw)?"Layanan AI sedang tidak dapat dihubungi. Coba lagi nanti.":
+  const safe=raw.includes("GEMINI_API_KEY")?"Kunci Gemini belum dipasang di Supabase Secrets (GEMINI_API_KEY).":
+   /Gemini HTTP 401|API key not valid|API_KEY_INVALID/i.test(raw)?"Kunci Gemini tidak valid. Periksa GEMINI_API_KEY di Supabase Secrets.":
+   /Gemini HTTP 429|quota|billing|RESOURCE_EXHAUSTED/i.test(raw)?"Kuota Gemini tercapai. Periksa Google AI Studio.":
+   /Gemini HTTP 5\d\d|fetch failed|connection/i.test(raw)?"Layanan Gemini sedang tidak dapat dihubungi. Coba lagi nanti.":
    /analysis_history|profiles|subscriptions|plans/i.test(raw)?"Database Supabase menolak proses analisis. Periksa tabel, kolom, dan izin service role.":
    raw.slice(0,500);
   return reply({error:safe,code:"ANALYSIS_FAILED"},500);
