@@ -3563,7 +3563,7 @@ async function refreshOwnerVirtualSnapshot(){
    const posState=String(p.status||'OPEN').toUpperCase(),feedState=String(p.feed_status||'UNKNOWN').toUpperCase(),isLive=feedState==='LIVE',stateLabel=posState==='TP1'?'✓ TP1 TERCAPAI':posState==='OPEN'&&isLive?'● TRACKING SINYAL · LIVE':posState==='OPEN'?'◷ POSISI AKTIF · PIPS TERAKHIR (FEED OFFLINE)':posState;
    const stateClass=posState==='TP1'?'text-emerald-300 border-emerald-700/50 bg-emerald-950/30':isLive?'text-emerald-300 border-emerald-700/50 bg-emerald-950/30':'text-amber-300 border-amber-700/50 bg-amber-950/20';
    const posReason=String(p.reason||''),targetMatch=posReason.match(/PROYEKSI_TARGET=([0-9.]+)/),targetPrice=targetMatch?Number(targetMatch[1]):NaN,projectionPipsMatch=posReason.match(/PROYEKSI_PIPS=([0-9.]+)/),targetPips=projectionPipsMatch?Number(projectionPipsMatch[1]):null,targetEtaMatch=posReason.match(/ESTIMASI_TARGET_MENIT=(\d+)/),targetEta=targetEtaMatch?Number(targetEtaMatch[1]):null,targetBasisMatch=posReason.match(/TARGET_BASIS=([^·]+)/),targetBasis=targetBasisMatch?targetBasisMatch[1].trim():'swing liquidity',openedAt=Date.parse(p.opened_at||p.created_at||'')||0,entryExpiry=openedAt?openedAt+10*60000:0;
-   return '<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-3"><div class="flex flex-wrap justify-between items-center gap-2"><b class="text-base">'+escapeHtml(p.symbol)+' · <span class="'+side+'">'+escapeHtml(p.side)+'</span></b><b class="text-lg font-extrabold '+color+'">'+(v>=0?'+':'')+v.toFixed(1)+' '+(p.symbol==='BTCUSD'?'pts':'pips')+'</b></div><div class="mt-2 mb-2"><span class="inline-flex items-center rounded-lg border border-cyan-700/60 bg-cyan-950/40 px-3 py-1.5 text-xs font-bold text-cyan-200">DASAR ARAH · PEMETAAN MULTI-TIMEFRAME</span></div><div class="mt-2"><span class="inline-flex items-center rounded-full border px-2 py-1 text-[10px] font-extrabold '+stateClass+'">'+escapeHtml(stateLabel)+'</span></div><div class="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 text-xs muted"><span>Entry: <b class="text-slate-100">'+Number(p.entry_price).toPrecision(7)+'</b></span><span>Harga live: <b class="text-slate-100">'+(p.current_price?Number(p.current_price).toPrecision(7):'—')+'</b></span><span>Stop Loss: <b class="text-slate-100">'+(p.stop_loss?Number(p.stop_loss).toPrecision(7):'—')+'</b></span><span>Take Profit 1: <b class="text-emerald-200">'+(p.take_profit_1?Number(p.take_profit_1).toPrecision(7):'—')+'</b></span><span>Take Profit 2: <b class="text-emerald-200">'+(p.take_profit_2?Number(p.take_profit_2).toPrecision(7):'—')+'</b></span><span>Take Profit 3: <b class="text-emerald-200">'+(p.take_profit_3?Number(p.take_profit_3).toPrecision(7):'—')+'</b></span><span>Feed: <b class="text-slate-100">'+escapeHtml(feedState)+'</b></span></div><div class="mt-2 rounded-lg border border-cyan-800/60 bg-cyan-950/20 p-2 text-xs"><b class="text-cyan-200">TARGET ARAH MARKET · '+(p.side==='BUY'?'NAIK':'TURUN')+'</b><div class="mt-1">Target teknikal: <b>'+(Number.isFinite(targetPrice)?targetPrice.toPrecision(7):'Belum tersedia')+'</b> · Jarak target: <b>'+(targetPips===null?'—':targetPips.toFixed(1)+' pips')+'</b> '+(p.side==='BUY'?'ke atas':'ke bawah')+'</div><div class="mt-1">Estimasi menuju target: <b>'+(targetEta===null?'Belum tersedia':targetEta+' menit')+'</b> · Dasar target: '+escapeHtml(targetBasis)+'</div><div class="mt-1">Validitas entry 10 menit sejak setup FRESH: <b data-position-entry-expiry="'+entryExpiry+'">'+(entryExpiry>Date.now()?'menghitung...':'KEDALUWARSA')+'</b></div></div><div class="muted text-xs mt-2">'+escapeHtml(p.reason||'')+'</div><div class="mt-2 text-sm font-semibold text-cyan-200">WAKTU SEJAK SETUP DITERBITKAN · <span data-position-elapsed="'+String(p.id||'').replace(/[^a-zA-Z0-9_-]/g,'')+'" data-opened-at="'+escapeHtml(p.opened_at||p.created_at||'')+'">00:00:00</span><div class="mt-1 text-xs font-semibold text-amber-200">EVALUASI BERIKUTNYA · <span data-position-review data-opened-at="'+escapeHtml(p.opened_at||p.created_at||'')+'" data-review-minutes="'+({M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440}[String(p.timeframe||'M15')]||15)+'">--:--</span></div></div></div>';
+   return '<div class="rounded-xl border border-slate-700 bg-slate-950/50 p-3"><div class="flex flex-wrap justify-between items-center gap-2"><b class="text-base">'+escapeHtml(p.symbol)+' · <span class="'+side+'">'+escapeHtml(p.side)+'</span></b><b class="text-lg font-extrabold '+color+' ozf-running-pips">'+(isLive?((v>=0?'+':'')+v.toFixed(1)+' '+(p.symbol==='BTCUSD'?'pts':'pips')):'PIPS OFFLINE · '+(v>=0?'+':'')+v.toFixed(1)) +'</b></div><div class="ozf-pips-label mt-2">RUNNING PIPS · '+(isLive?'LIVE DIPERBARUI OTOMATIS':'NILAI TERAKHIR · FEED TIDAK LIVE')+'</div><div class="mt-2 mb-2"><span class="inline-flex items-center rounded-lg border border-cyan-700/60 bg-cyan-950/40 px-3 py-1.5 text-xs font-bold text-cyan-200">DASAR ARAH · PEMETAAN MULTI-TIMEFRAME</span></div><div class="mt-2"><span class="inline-flex items-center rounded-full border px-2 py-1 text-[10px] font-extrabold '+stateClass+'">'+escapeHtml(stateLabel)+'</span></div><div class="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 text-xs muted"><span>Entry: <b class="text-slate-100">'+Number(p.entry_price).toPrecision(7)+'</b></span><span>Harga live: <b class="text-slate-100">'+(p.current_price?Number(p.current_price).toPrecision(7):'—')+'</b></span><span>Stop Loss: <b class="text-slate-100">'+(p.stop_loss?Number(p.stop_loss).toPrecision(7):'—')+'</b></span><span>Take Profit 1: <b class="text-emerald-200">'+(p.take_profit_1?Number(p.take_profit_1).toPrecision(7):'—')+'</b></span><span>Take Profit 2: <b class="text-emerald-200">'+(p.take_profit_2?Number(p.take_profit_2).toPrecision(7):'—')+'</b></span><span>Take Profit 3: <b class="text-emerald-200">'+(p.take_profit_3?Number(p.take_profit_3).toPrecision(7):'—')+'</b></span><span>Feed: <b class="text-slate-100">'+escapeHtml(feedState)+'</b></span></div><div class="mt-2 rounded-lg border border-cyan-800/60 bg-cyan-950/20 p-2 text-xs"><b class="text-cyan-200">TARGET ARAH MARKET · '+(p.side==='BUY'?'NAIK':'TURUN')+'</b><div class="mt-1">Target teknikal: <b>'+(Number.isFinite(targetPrice)?targetPrice.toPrecision(7):'Belum tersedia')+'</b> · Jarak target: <b>'+(targetPips===null?'—':targetPips.toFixed(1)+' pips')+'</b> '+(p.side==='BUY'?'ke atas':'ke bawah')+'</div><div class="mt-1">Estimasi menuju target: <b>'+(targetEta===null?'Belum tersedia':targetEta+' menit')+'</b> · Dasar target: '+escapeHtml(targetBasis)+'</div><div class="mt-1">Validitas entry 10 menit sejak setup FRESH: <b data-position-entry-expiry="'+entryExpiry+'">'+(entryExpiry>Date.now()?'menghitung...':'KEDALUWARSA')+'</b></div></div><div class="muted text-xs mt-2">'+escapeHtml(p.reason||'')+'</div><div class="mt-2 text-sm font-semibold text-cyan-200">WAKTU SEJAK SETUP DITERBITKAN · <span data-position-elapsed="'+String(p.id||'').replace(/[^a-zA-Z0-9_-]/g,'')+'" data-opened-at="'+escapeHtml(p.opened_at||p.created_at||'')+'">00:00:00</span><div class="mt-1 text-xs font-semibold text-amber-200">EVALUASI BERIKUTNYA · <span data-position-review data-opened-at="'+escapeHtml(p.opened_at||p.created_at||'')+'" data-review-minutes="'+({M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440}[String(p.timeframe||'M15')]||15)+'">--:--</span></div></div></div>';
   }).join(''):'<p class="muted text-xs">Belum ada setup tervalidasi. Sistem menunggu konfirmasi, tidak memaksakan entry.</p>';
   const closedHost=document.getElementById('ozfClosedPositionsList');
   const closedRows=Array.isArray(data.closed_positions)?data.closed_positions:[];
@@ -6064,6 +6064,67 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
  background:#f1f6fa!important;
  background-color:#f1f6fa!important;
 }
+</style>
+
+<style id="ritelai-zero-floating-light-pips-v4">
+/* Unified readable light theme for Zero Floating: remove dark panels and dark text. */
+#tab-zero-floating #ownerZeroFloatingPanel,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-slate-950\/60,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-slate-950\/50,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-slate-950\/20,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-cyan-950\/20,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-cyan-950\/15,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-emerald-950\/20,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-emerald-950\/30,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-amber-950\/20,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-rose-950\/30,
+#tab-zero-floating #ownerZeroFloatingPanel article,
+#tab-zero-floating #ownerZeroFloatingPanel #ozfSignalList>article,
+#tab-zero-floating #ownerZeroFloatingPanel #ozfPositionsList>div,
+#tab-zero-floating #ownerZeroFloatingPanel #ozfClosedPositionsList>article{
+ background:#f5f8fc!important;
+ background-color:#f5f8fc!important;
+ border-color:#d9e3ed!important;
+ color:#26384d!important;
+ box-shadow:0 3px 12px rgba(31,55,80,.06)!important;
+}
+#tab-zero-floating #ownerZeroFloatingPanel *,
+#tab-zero-floating #ownerZeroFloatingPanel .muted,
+#tab-zero-floating #ownerZeroFloatingPanel .text-slate-100,
+#tab-zero-floating #ownerZeroFloatingPanel .text-slate-200,
+#tab-zero-floating #ownerZeroFloatingPanel .text-slate-300,
+#tab-zero-floating #ownerZeroFloatingPanel .text-slate-400,
+#tab-zero-floating #ownerZeroFloatingPanel .text-slate-500,
+#tab-zero-floating #ownerZeroFloatingPanel .text-cyan-200,
+#tab-zero-floating #ownerZeroFloatingPanel .text-emerald-200,
+#tab-zero-floating #ownerZeroFloatingPanel .text-emerald-300,
+#tab-zero-floating #ownerZeroFloatingPanel .text-amber-200,
+#tab-zero-floating #ownerZeroFloatingPanel .text-amber-300,
+#tab-zero-floating #ownerZeroFloatingPanel .text-rose-200,
+#tab-zero-floating #ownerZeroFloatingPanel .text-rose-300{
+ color:#344b61!important;
+}
+#tab-zero-floating #ownerZeroFloatingPanel .text-emerald-300,
+#tab-zero-floating #ownerZeroFloatingPanel .text-emerald-200{color:#087a58!important}
+#tab-zero-floating #ownerZeroFloatingPanel .text-rose-300,
+#tab-zero-floating #ownerZeroFloatingPanel .text-rose-200{color:#b4234b!important}
+#tab-zero-floating #ownerZeroFloatingPanel .text-cyan-200{color:#087f9a!important}
+#tab-zero-floating #ownerZeroFloatingPanel .text-amber-300,
+#tab-zero-floating #ownerZeroFloatingPanel .text-amber-200{color:#946200!important}
+#tab-zero-floating #ownerZeroFloatingPanel .border-slate-700,
+#tab-zero-floating #ownerZeroFloatingPanel .border-slate-800,
+#tab-zero-floating #ownerZeroFloatingPanel .border-cyan-800\/60,
+#tab-zero-floating #ownerZeroFloatingPanel .border-emerald-700\/40{border-color:#d5e0eb!important}
+#tab-zero-floating #ownerZeroFloatingPanel select,
+#tab-zero-floating #ownerZeroFloatingPanel input{background:#fff!important;color:#26384d!important;border-color:#cbd8e5!important}
+#tab-zero-floating #ownerZeroFloatingPanel #ozfFloating,
+#tab-zero-floating #ownerZeroFloatingPanel #ozfPips{font-size:1.35rem!important;font-weight:900!important;color:#087a58!important}
+#tab-zero-floating #ownerZeroFloatingPanel .ozf-running-pips{display:block!important;background:#e8f5ef!important;color:#087a58!important;border:1px solid #b8dfcc!important;border-radius:10px!important;padding:8px 10px!important;font-size:1rem!important;font-weight:900!important}
+#tab-zero-floating #ownerZeroFloatingPanel .ozf-pips-label{color:#50677e!important;font-size:10px!important;font-weight:800!important;letter-spacing:.04em!important}
+#tab-zero-floating #ownerZeroFloatingPanel #ozfFeedNotice{background:#eef6fb!important;color:#344b61!important}
+#tab-zero-floating #ownerZeroFloatingPanel #ozfSignalList article,
+#tab-zero-floating #ownerZeroFloatingPanel #ozfPositionsList>div,
+#tab-zero-floating #ownerZeroFloatingPanel #ozfClosedPositionsList article{border-radius:14px!important}
 </style>
 </body>
 </html>
