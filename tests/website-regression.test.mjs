@@ -132,3 +132,5 @@ test('all workspace panels receive readable light surfaces without altering char
   assert.match(html, /input,select,textarea\)\{background:#fff!important;color:#172b43!important/);
   assert.match(html, /prefers-reduced-motion:reduce/);
 });
+
+test('owner entry plan enforces the configured 50-pip stop distance instead of only a percentage cap',()=>{assert.match(html,/const maxStopDistance=\(symbol\)=>\{const p=pipSizeForSymbol\(symbol\);return p\?50\*p:null;\}/);assert.match(html,/if\(!maxRisk\|\|risk>maxRisk\|\|risk\/Math\.max\(entryMid,Number\.EPSILON\)>\.02\)/);assert.match(html,/jarak SL '\+\(risk\/pip\)\.toFixed\(1\)\+' pip melebihi batas 50 pip/);});
