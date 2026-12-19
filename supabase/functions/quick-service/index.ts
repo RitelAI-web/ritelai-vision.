@@ -659,8 +659,8 @@ EVENTS=${JSON.stringify(selected)}`;
   });
   const raw = await response.text();
   let data: AnyRecord;
-  try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(\`Respons Gemini tidak valid (HTTP \${response.status})\`); }
-  if (!response.ok) throw new Error(data?.error?.message || \`Gemini HTTP \${response.status}\`);
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`Respons Gemini tidak valid (HTTP ${response.status})`); }
+  if (!response.ok) throw new Error(data?.error?.message || `Gemini HTTP ${response.status}`);
   const responseText = (data?.candidates?.[0]?.content?.parts ?? [])
     .filter((part: AnyRecord) => typeof part?.text === "string")
     .map((part: AnyRecord) => part.text).join("\n");
