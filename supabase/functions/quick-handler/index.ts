@@ -218,7 +218,7 @@ Semua angka harga harus bersumber dari screenshot. Untuk level yang tidak terbac
     }
    }
    if(!res)throw new Error(lastTransportError instanceof Error?lastTransportError.message:"Layanan AI tidak mengembalikan respons.");
-   const raw=await res.json();if(!res.ok){const apiMessage=raw?.error?.message||\`Gemini HTTP \${res.status}\`;throw new Error(\`Gemini HTTP \${res.status}: \${apiMessage}\`);}
+   const raw=await res.json();if(!res.ok){const apiMessage=raw?.error?.message||`Gemini HTTP ${res.status}`;throw new Error(`Gemini HTTP ${res.status}: ${apiMessage}`);}
   const txt=String(raw?.candidates?.[0]?.content?.parts?.filter((p:any)=>typeof p.text==="string").map((p:any)=>p.text).join("\n")||"").replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").trim();
   if(!txt)throw new Error("Gemini mengembalikan respons kosong atau diblokir safety filter.");
   let result:any;try{result=JSON.parse(txt);}catch(_){throw new Error("Respons Gemini bukan JSON valid.");}
