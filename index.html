@@ -2865,6 +2865,7 @@ async function showTab(name,btn){
  }
  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
  target.classList.add('active');
+ if(name==='tools'&&typeof window.loadTratioParityStats==='function')await window.loadTratioParityStats();
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
  if(btn)btn.classList.add('active');
  toggleMainNav(false);
@@ -5038,11 +5039,11 @@ main{background:transparent!important}
  calculateLot();calculateRR();calculatePip();
  window.loadTratioParityStats=async function(){
   const status=$('tratioStatsStatus'),note=$('rtStatsNote');
-  if(!window.supabaseClient){status.textContent='Koneksi belum siap';note.textContent='Supabase belum terhubung.';return;}
+  if(typeof supabaseClient==='undefined'||!supabaseClient){status.textContent='Koneksi belum siap';note.textContent='Supabase belum terhubung.';return;}
   try{
-   const {data:{session}}=await window.supabaseClient.auth.getSession();
+   const {data:{session}}=await supabaseClient.auth.getSession();
    if(!session){status.textContent='Login diperlukan';note.textContent='Masuk ke akun RitelAI untuk melihat statistik jurnal pribadi.';return;}
-   const {data,error}=await window.supabaseClient.from('trade_journal').select('status,pnl_amount,opened_at,closed_at').order('closed_at',{ascending:false}).limit(2000);
+   const {data,error}=await supabaseClient.from('trade_journal').select('status,pnl_amount,opened_at,closed_at').order('closed_at',{ascending:false}).limit(2000);
    if(error)throw error;
    const rows=data||[],closed=rows.filter(x=>String(x.status||'').toUpperCase()==='CLOSED'&&x.pnl_amount!==null&&x.pnl_amount!==undefined&&Number.isFinite(Number(x.pnl_amount)));
    const range=$('rtStatsRange')?.value||'all',now=Date.now(),today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
