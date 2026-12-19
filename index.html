@@ -2678,6 +2678,12 @@ function ritelSetInstrumentEverywhere(symbol){
  ritelMarketSymbol=symbol;
  const set=(id)=>{const el=document.getElementById(id);if(el){const option=Array.from(el.options||[]).find(o=>String(o.value||o.textContent).toUpperCase().startsWith(symbol));if(option)el.value=option.value;}};
  set('asset');set('smcSymbol');set('ozfSymbolChoice');
+ // Manual instrument changes must switch the complete strategy library too.
+ const goldLibrary=document.getElementById('xauMethodLibrary');
+ const btcLibrary=document.getElementById('btcMethodLibrary');
+ const showGold=symbol==='XAUUSD';
+ if(goldLibrary){goldLibrary.classList.toggle('hidden',!showGold);goldLibrary.style.display=showGold?'':'none';goldLibrary.setAttribute('aria-hidden',String(!showGold));}
+ if(btcLibrary){btcLibrary.classList.toggle('hidden',showGold);btcLibrary.style.display=showGold?'none':'';btcLibrary.setAttribute('aria-hidden',String(showGold));}
  document.querySelectorAll('#marketChartSymbols [data-symbol]').forEach(b=>b.classList.toggle('active',b.dataset.symbol===symbol));
  const notice=document.getElementById('ozfFeedNotice');
  if(notice)notice.textContent='Instrumen aktif: '+symbol+'. '+(symbol==='BTCUSD'?'Prioritas BTCUSD akhir pekan.':'Prioritas XAUUSD hari kerja.')+' Bias harga, SMC, FVG, BOS/CHoCH, supply/demand dan Zero Floating mengikuti pilihan ini; setup hanya tampil setelah data live tervalidasi.';
@@ -2693,8 +2699,7 @@ function ritelApplyScheduledSymbol(){
  const symbol=ritelScheduledSymbol();
  ritelMarketSymbol=symbol;
  ritelSetInstrumentEverywhere(symbol);
- // Jangan tampilkan pustaka XAUUSD ketika pasar Gold tutup pada akhir pekan.
- // Belum ada pustaka BTC terpisah yang tervalidasi, jadi jangan mengganti judul Gold menjadi Bitcoin.
+ // Jadwal otomatis mengganti pustaka metode sesuai instrumen prioritas WIB.
  const goldLibrary=document.getElementById('xauMethodLibrary');
  const btcLibrary=document.getElementById('btcMethodLibrary');
  const goldMarketDay=symbol==='XAUUSD';
