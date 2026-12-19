@@ -2633,6 +2633,22 @@ function toggleMainNav(force){const menu=document.getElementById("mainNavMenu"),
 /* Market terminal: authenticated candle-context polling + lazy TradingView embed. */
 let ritelMarketTimer=null,ritelMarketBusy=false,ritelMarketContext=null,ritelMarketSymbol='XAUUSD',ritelMarketInterval='5',ritelMarketChartReady=false,ritelMarketChartLoading=false;
 const RITEL_TV_SYMBOLS={XAUUSD:'OANDA:XAUUSD',BTCUSD:'BINANCE:BTCUSDT',EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY',US30:'FOREXCOM:DJI'};
+function ritelScheduledSymbol(){
+ const day=Number(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',weekday:'short'}).formatToParts(new Date()).find(p=>p.type==='weekday')?.value==='Sat'?6:0);
+ const weekday=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',weekday:'short'}).format(new Date());
+ return weekday==='Sat'||weekday==='Sun'?'BTCUSD':'XAUUSD';
+}
+function ritelApplyScheduledSymbol(){
+ const symbol=ritelScheduledSymbol();
+ ritelMarketSymbol=symbol;
+ const asset=document.getElementById('asset');
+ if(asset){const option=Array.from(asset.options).find(o=>o.value.toUpperCase().startsWith(symbol));if(option)asset.value=option.value;}
+ const smc=document.getElementById('smcSymbol');if(smc)smc.value=symbol;
+ document.querySelectorAll('#marketChartSymbols [data-symbol]').forEach(b=>b.classList.toggle('active',b.dataset.symbol===symbol));
+ const notice=document.getElementById('ozfFeedNotice');
+ if(notice)notice.textContent='Jadwal instrumen WIB: '+(symbol==='BTCUSD'?'Sabtu–Minggu BTCUSD sebagai prioritas utama.':'Senin–Jumat XAUUSD sebagai prioritas utama.')+' Instrumen otomatis mengikuti hari WIB; setup hanya ditampilkan setelah data live dan validasi tersedia.';
+ return symbol;
+}
 function ritelMarketValue(v){return v==null||v===''?'—':Number.isFinite(Number(v))?Number(v).toLocaleString('en-US',{maximumFractionDigits:5}):String(v)}
 function ritelMarketStatus(message,good=false){const el=document.getElementById('marketConnectionStatus');if(el){el.textContent=message;el.className='pill '+(good?'text-emerald-200':'text-amber-200')}}
 function ritelUpdateMarketWatch(c){
@@ -3150,11 +3166,12 @@ async function showTab(name,btn){
  if(btn)btn.classList.add('active');
  toggleMainNav(false);
  if(name==='analyze'){
+  ritelApplyScheduledSymbol();
   loadMarketTradingViewChart();
   startMarketWatch();
   refreshSMCAccess(true);
   scheduleSMCAutoRefresh(true);
-  if(!marketHasLoaded)loadMarketIntelligence({silent:true});
+  if(!ritelMarketContext&&!ritelMarketBusy)loadMarketIntelligence({silent:true});
  }
  if(name==='history'){loadAnalysisHistory();loadNewsHistory();}
  if(name==='journal')loadTradeJournal();
