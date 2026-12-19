@@ -20,7 +20,7 @@ test('website shell and mobile navigation remain present', () => {
 test('dashboard labels measured timeframe confluence rather than entry win probability', () => {
   assert.match(html, /BIAS CONFLUENCE/);
   assert.doesNotMatch(html, /ENTRY CONFIDENCE/);
-  assert.match(html, /mirror\\('rvDashConfidence','ownerAutoBiasPercent'/);
+  assert.ok(html.includes("mirror('rvDashConfidence','ownerAutoBiasPercent'"));
   assert.match(html, /KEKUATAN KONFLUENSI TF/);
 });
 
