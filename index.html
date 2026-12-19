@@ -4633,5 +4633,101 @@ main .btn.primary,main button.primary{color:#fff!important}
 .rv-native-bottom .rv-create{background:linear-gradient(145deg,#078fc2,#2563eb)!important;color:#fff!important;box-shadow:0 8px 20px rgba(37,99,235,.25)!important}
 @media(max-width:640px){main{padding:12px 12px 100px!important}main .glass{border-radius:18px!important}main .panel>.glass{padding:16px!important}main h1{font-size:22px!important}main h2{font-size:18px!important}main h3{font-size:15px!important}main p{line-height:1.6}main .bg-slate-950,main .bg-slate-900,main .bg-slate-900\/80,main .bg-slate-900\/90,main .bg-slate-800,main .bg-gray-900,main .bg-gray-800,main .bg-gray-700{border-radius:14px!important}}
 </style>
+
+<!-- RITELAI MODULAR WORKSPACE V8 -->
+<style id="ritelai-modular-workspace-v8">
+/* Modular information architecture: distinct workspaces, consistent light surfaces. */
+.rv-workspace-launcher{margin:18px 0 22px;padding:20px;border:1px solid #dce7f1;border-radius:24px;background:linear-gradient(135deg,#fff 0%,#f7fbff 100%);box-shadow:0 12px 32px rgba(30,64,100,.07)}
+.rv-launcher-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px}
+.rv-kicker{font-size:10px;font-weight:900;letter-spacing:.18em;color:#1477b6}
+.rv-launcher-heading h2{font-size:clamp(20px,3vw,27px);font-weight:900;color:#17263a;margin-top:5px}
+.rv-launcher-heading p{font-size:12px;color:#687a90;margin-top:5px}
+.rv-module-count{white-space:nowrap;border:1px solid #d8e7f4;background:#eef7ff;color:#24618e;border-radius:999px;padding:7px 10px;font-size:10px;font-weight:900}
+.rv-launcher-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.rv-module-card{display:flex;align-items:center;gap:12px;min-width:0;text-align:left;padding:15px;border:1px solid #dce7f1;border-radius:17px;background:#fff;color:#203148;box-shadow:0 4px 14px rgba(35,65,95,.04);transition:transform .18s,border-color .18s,box-shadow .18s}
+.rv-module-card:hover{transform:translateY(-2px);border-color:#9cc8e8;box-shadow:0 10px 22px rgba(35,95,145,.1)}
+.rv-module-primary{background:linear-gradient(135deg,#f0f9ff,#fff);border-color:#b9d9ef}
+.rv-module-icon{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:14px;background:#e8f5ff;color:#087db8;font-size:17px}
+.rv-module-meta{display:grid;gap:4px;min-width:0}
+.rv-module-meta b{font-size:12px;font-weight:900;color:#1b2d43}
+.rv-module-meta small{font-size:10px;line-height:1.45;color:#718197}
+.rv-module-arrow{margin-left:auto;color:#8ba3ba;font-size:11px}
+.rv-workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;padding:2px 1px 15px;border-bottom:1px solid #e5edf4}
+.rv-workspace-head h2{font-size:clamp(21px,3vw,28px);font-weight:900;letter-spacing:-.04em;color:#17263a;margin-top:5px}
+.rv-workspace-head p{font-size:12px;color:#687a90;line-height:1.65;margin-top:6px;max-width:720px}
+.rv-workspace-head .rv-workspace-icon{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border-radius:15px;background:#eaf6ff;color:#087db8;font-size:18px}
+#tab-bias,#tab-smc,#tab-methods{min-width:0}
+#tab-bias>.glass,#tab-smc>#smcWorkbench,#tab-methods>#xauMethodLibrary{margin-top:0!important}
+#tab-smc #smcWorkbench{padding:18px!important}
+#tab-smc #smcDetails>summary{padding:5px}
+#tab-smc #smcDetailsContent{padding-top:18px}
+#tab-methods #xauMethodLibrary{display:block!important}
+#tab-analyze>.grid.lg\:grid-cols-5{margin-top:18px}
+#mainNavMenu .navbtn[data-tab="bias"],#mainNavMenu .navbtn[data-tab="smc"],#mainNavMenu .navbtn[data-tab="methods"]{background:#f7fbff;border:1px solid #e0eaf3;color:#486078}
+#mainNavMenu .navbtn.active[data-tab="bias"],#mainNavMenu .navbtn.active[data-tab="smc"],#mainNavMenu .navbtn.active[data-tab="methods"]{background:#e9f5ff;border-color:#b8d8ef;color:#126ca5}
+@media(max-width:700px){.rv-workspace-launcher{padding:15px;border-radius:19px}.rv-launcher-grid{grid-template-columns:1fr 1fr;gap:8px}.rv-module-card{padding:11px;gap:9px}.rv-module-icon{width:36px;height:36px;flex-basis:36px;border-radius:12px;font-size:14px}.rv-module-meta b{font-size:11px}.rv-module-meta small{font-size:9px}.rv-module-arrow{display:none}.rv-launcher-heading{align-items:flex-start}.rv-module-count{font-size:9px}#tab-smc #smcWorkbench{padding:13px!important}}
+@media(max-width:390px){.rv-launcher-grid{grid-template-columns:1fr}.rv-module-card{padding:12px}}
+</style>
+<script id="ritelai-modular-workspace-v8-script">
+(function(){
+ const init=()=>{
+  if(window.__ritelaiModularV8)return;window.__ritelaiModularV8=true;
+  const $=id=>document.getElementById(id);
+  const nav=$('mainNavMenu'),launcher=$('workspaceLauncher'),analyze=$('tab-analyze');
+  if(!nav||!analyze)return;
+  const makePanel=(id,kicker,title,desc,icon)=>{
+   let p=$(id);if(!p){p=document.createElement('section');p.id=id;p.className='panel';}
+   p.innerHTML='<div class="rv-workspace-head"><div><span class="rv-kicker">'+kicker+'</span><h2>'+title+'</h2><p>'+desc+'</p></div><span class="rv-workspace-icon"><i class="fa-solid '+icon+'"></i></span></div>';
+   return p;
+  };
+  const bias=makePanel('tab-bias','MARKET CONTEXT · MULTI TIMEFRAME','Bias & Market Context','Ruang khusus membaca arah pasar, kekuatan konfluensi, konteks makro-teknikal, dan rencana bersyarat. Bias bukan perintah entry otomatis.','fa-compass');
+  const smc=makePanel('tab-smc','STRUCTURE INTELLIGENCE','Smart Money & Price Structure','Analisis struktur pasar dipisahkan dari upload chart: BOS, CHoCH, liquidity, order block, FVG, multi-timeframe, serta skenario harga.','fa-diagram-project');
+  const methods=makePanel('tab-methods','STRATEGY LAB','Metode Analisis & Strategy Library','Pustaka metode dikelompokkan sebagai referensi. Status implementasi dan validasi tetap dibedakan dari metode yang baru berupa katalog.','fa-layer-group');
+  const zero=$('tab-zero-floating');
+  if(zero&&zero.parentElement!==analyze.parentElement)analyze.parentElement.insertBefore(bias,zero);
+  else analyze.parentElement.insertBefore(bias,analyze);
+  analyze.parentElement.insertBefore(smc,analyze);
+  analyze.parentElement.insertBefore(methods,analyze);
+  const biasPanel=$('ownerAutoBiasPanel'),rlm=$('ownerRlmFramework'),smcBox=$('smcWorkbench'),library=$('xauMethodLibrary');
+  if(biasPanel)bias.appendChild(biasPanel);
+  if(rlm)bias.appendChild(rlm);
+  if(smcBox)smc.appendChild(smcBox);
+  if(library){library.classList.remove('hidden');methods.appendChild(library);}
+  const group=document.createElement('div');group.className='nav-group-label';group.textContent='AI INTELLIGENCE WORKSPACES';
+  nav.appendChild(group);
+  const items=[
+   ['bias','Bias Market','fa-compass'],
+   ['smc','SMC & Struktur','fa-diagram-project'],
+   ['methods','Metode Analisis','fa-layer-group']
+  ];
+  items.forEach(([key,label,ico])=>{
+   if(nav.querySelector('[data-tab="'+key+'"]'))return;
+   const b=document.createElement('button');b.type='button';b.className='navbtn';b.dataset.tab=key;
+   b.innerHTML='<i class="fa-solid '+ico+'"></i><span>'+label+'</span>';
+   b.addEventListener('click',()=>showTab(key,b));nav.appendChild(b);
+  });
+  if(launcher){
+   const grid=launcher.querySelector('.rv-launcher-grid');
+   const cards=[
+    ['bias','Bias & Market Context','Arah, kekuatan konfluensi, dan konteks pasar','fa-compass'],
+    ['smc','SMC & Structure Lab','BOS, CHoCH, OB, FVG, liquidity dan multi-TF','fa-diagram-project'],
+    ['methods','Strategy & Methods Lab','Pustaka metode dan framework analisis','fa-layer-group']
+   ];
+   cards.forEach(([key,title,desc,ico])=>{
+    if(grid.querySelector('[data-rv-module="'+key+'"]'))return;
+    const b=document.createElement('button');b.type='button';b.className='rv-module-card';b.dataset.rvModule=key;
+    b.innerHTML='<span class="rv-module-icon"><i class="fa-solid '+ico+'"></i></span><span class="rv-module-meta"><b>'+title+'</b><small>'+desc+'</small></span><i class="fa-solid fa-arrow-up-right-from-square rv-module-arrow"></i>';
+    b.addEventListener('click',()=>showTab(key,nav.querySelector('[data-tab="'+key+'"]')));grid.appendChild(b);
+   });
+  }
+  // Give each major workspace its own clear navigation entry while retaining existing handlers/IDs.
+  const zbtn=$('ownerZeroFloatingNavBtn');if(zbtn){zbtn.classList.remove('hidden');zbtn.classList.add('navbtn');}
+  const zeroGroup=document.createElement('div');zeroGroup.className='nav-group-label';zeroGroup.textContent='AUTOMATION · OWNER';nav.appendChild(zeroGroup);
+  if(zbtn)nav.appendChild(zbtn);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
