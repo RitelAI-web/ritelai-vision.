@@ -97,6 +97,11 @@ test('mobile navigation routes to existing panels and guards missing targets', (
   assert.match(html, /button\.removeAttribute\('aria-busy'\)/);
 });
 
+test('manual market chart selection cannot bypass the WIB instrument priority', () => {
+  assert.match(html, /function ritelScheduledSymbol\(\)[\s\S]*?return \(weekday==='Sat'\|\|weekday==='Sun'\)\?'BTCUSD':'XAUUSD'/);
+  assert.match(html, /function setMarketChartSymbol\(symbol\)\{[\s\S]*?const scheduled=ritelScheduledSymbol\(\);[\s\S]*?if\(symbol!==scheduled\)[\s\S]*?ritelSetInstrumentEverywhere\(symbol\);/);
+});
+
 test('interactive controls do not declare empty inline click handlers', () => {
   const emptyHandlers = [...html.matchAll(/onclick\s*=\s*["']\s*["']/gi)];
   assert.equal(emptyHandlers.length, 0, 'Found empty onclick handler(s)');
