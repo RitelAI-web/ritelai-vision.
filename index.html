@@ -4586,5 +4586,52 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script>
 (()=>{const $=id=>document.getElementById(id);const mirror=(target,source,format)=>{const a=$(target),b=$(source);if(!a||!b)return;const update=()=>{const v=(b.textContent||'').trim();a.textContent=v&&v!=='—'?format(v):'WAIT'};update();new MutationObserver(update).observe(b,{childList:true,subtree:true,characterData:true})};mirror('rvDashBias','ownerAutoBiasPercent',v=>v);mirror('rvDashSide','ownerEntrySide',v=>v.toUpperCase());mirror('rvDashEntry','ownerEntryPrice',v=>'Entry: '+v);const reason=$('ownerAutoBiasReason');if(reason){const out=$('rvDashBiasReason');const update=()=>out.textContent=(reason.textContent||'').trim()||'Menunggu data multi-timeframe valid.';update();new MutationObserver(update).observe(reason,{childList:true,subtree:true,characterData:true})}const confidence=$('ownerAutoBiasPercent');if(confidence){const update=()=>{const n=parseFloat((confidence.textContent||'').replace(',','.'));$('rvDashBiasFill').style.width=Number.isFinite(n)?Math.max(0,Math.min(100,n))+'%':'0%'};update();new MutationObserver(update).observe(confidence,{childList:true,subtree:true,characterData:true})}const src=$('ownerEntryAllTf'),grid=$('rvDashTfGrid');if(src&&grid){const update=()=>{const cards=[...src.children].filter(x=>x.nodeType===1);if(!cards.length)return;const labels=['M1','M5','M15','M30','H1','H4'];grid.innerHTML=labels.map((tf,i)=>{const card=cards[i];const txt=card?(card.innerText||'').replace(/\s+/g,' ').trim():'WAIT';const status=/BUY|SELL/.test(txt)?(txt.match(/BUY|SELL/)||['WAIT'])[0]:'WAIT';return '<span>'+tf+' <b>'+status+'</b></span>'}).join('')};update();new MutationObserver(update).observe(src,{childList:true,subtree:true,characterData:true})}})();
 </script>
+<style id="ritelai-mobile-redesign-v7">
+:root{color-scheme:light!important;--rv-bg:#f3f7fc;--rv-ink:#17263a;--rv-muted:#607086;--rv-border:#dce6f0}
+html,body{background:#f2f6fb!important;color:#17263a!important}
+body{background:radial-gradient(ellipse at 8% 0%,#e5f4ff 0,transparent 34rem),linear-gradient(180deg,#f7faff 0%,#edf4fb 100%)!important}
+body:before{display:none!important}
+header.sticky{background:rgba(255,255,255,.96)!important;border-color:#e2eaf2!important;box-shadow:0 5px 24px rgba(30,64,100,.08)!important}
+header .brandtitle,header h1,header h2{color:#14253a!important}
+main{color:#203148!important}
+main .muted,main .text-slate-400,main .text-gray-400{color:#64758a!important}
+main .glass{background:#fff!important;border:1px solid #e0e8f1!important;box-shadow:0 8px 26px rgba(34,63,94,.07)!important;color:#1d2d42!important;backdrop-filter:none!important}
+main .glass:hover{border-color:#c8d9e9!important}
+main .panel>.glass,main .panel>.grid>.glass,main #tab-analyze>.grid>.glass{border-radius:20px!important}
+main .bg-slate-950,main .bg-slate-900,main .bg-slate-900\/80,main .bg-slate-900\/90,main .bg-slate-800,main .bg-gray-900,main .bg-gray-800,main .bg-gray-700{background:#f4f8fc!important;color:#26384d!important;border-color:#dce6ef!important}
+main .text-slate-100,main .text-slate-200,main .text-slate-300,main .text-gray-100,main .text-gray-200,main .text-gray-300{color:#26384d!important}
+main .text-slate-400,main .text-gray-400{color:#65768b!important}
+main .text-amber-100,main .text-yellow-100{color:#805515!important}
+main .text-amber-200,main .text-yellow-200{color:#895b12!important}
+main .border-slate-700,main .border-slate-800,main .border-gray-700,main .border-gray-800{border-color:#dce6ef!important}
+main .field{background:#fff!important;color:#17263a!important;border-color:#d4e0eb!important}
+main .field::placeholder{color:#8b9aad!important}
+main .pill{background:#edf6ff!important;border-color:#d8e8f6!important;color:#23618e!important}
+main .signal{background:linear-gradient(135deg,#eefaff,#f2f5ff)!important;border-color:#cfe5f5!important}
+main .btn.primary{background:linear-gradient(110deg,#087fb8,#2563eb)!important;color:#fff!important;box-shadow:0 7px 18px rgba(37,99,235,.18)!important}
+main .calendar-month-btn{background:#fff!important;color:#52647a!important;border-color:#d9e3ed!important}
+main .calendar-month-btn.active{background:#e8f5ff!important;color:#1769a6!important;border-color:#9bc9eb!important}
+main #analysisResult{background:#f8fbff!important;border-color:#dce8f2!important;color:#1c3048!important}
+main #analysisResult *{color:inherit}
+main #marketWatchAssistant{background:#fff!important;color:#203148!important;border-color:#dce6ef!important}
+main #marketWatchAssistant .bg-slate-950,main #marketWatchAssistant .bg-slate-900,main #marketWatchAssistant .bg-slate-900\/80{background:#f1f6fb!important;color:#25374c!important}
+main #marketWatchAssistant .text-slate-400,main #marketWatchAssistant .text-slate-300{color:#61748a!important}
+main #marketWatchAssistant .text-slate-100,main #marketWatchAssistant .text-slate-200{color:#24364b!important}
+main #marketWatchAssistant .text-amber-100,main #marketWatchAssistant .text-yellow-100{color:#805515!important}
+main .bg-amber-950\/20,main .bg-amber-950\/30{background:#fff7e8!important}
+main .border-amber-800\/50,main .border-amber-700\/50{border-color:#f0d8a8!important}
+main .text-emerald-300,main .text-emerald-200{color:#087a55!important}
+main .text-rose-300,main .text-rose-200{color:#b4233b!important}
+main .text-cyan-200,main .text-cyan-300{color:#087e9d!important}
+main .text-blue-200,main .text-blue-300{color:#1d5da8!important}
+main .text-white{color:#17263a!important}
+main .btn.primary,main button.primary{color:#fff!important}
+#smcAnalysisChart,#smcAnalysisChartScroll,#smcChart,#smcChartScroll,#smcLiveTradingView,#marketTradingViewFullscreen,#marketTradingViewChart{color-scheme:dark!important;background:#07111f!important}
+.rv-native-bottom{background:rgba(255,255,255,.97)!important;border-top:1px solid #e0e8f1!important;box-shadow:0 -8px 24px rgba(28,55,82,.08)!important;backdrop-filter:blur(16px)}
+.rv-native-bottom button{color:#718096!important}
+.rv-native-bottom button.is-active{color:#176fae!important}
+.rv-native-bottom .rv-create{background:linear-gradient(145deg,#078fc2,#2563eb)!important;color:#fff!important;box-shadow:0 8px 20px rgba(37,99,235,.25)!important}
+@media(max-width:640px){main{padding:12px 12px 100px!important}main .glass{border-radius:18px!important}main .panel>.glass{padding:16px!important}main h1{font-size:22px!important}main h2{font-size:18px!important}main h3{font-size:15px!important}main p{line-height:1.6}main .bg-slate-950,main .bg-slate-900,main .bg-slate-900\/80,main .bg-slate-900\/90,main .bg-slate-800,main .bg-gray-900,main .bg-gray-800,main .bg-gray-700{border-radius:14px!important}}
+</style>
 </body>
 </html>
