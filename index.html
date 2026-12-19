@@ -2321,13 +2321,11 @@ window.ritelOpenAnalysisFromPlus = async function(event){
   const panel=document.getElementById('tab-analyze');
   if(!panel)throw new Error('Panel tab-analyze tidak ditemukan');
   const navButton=document.querySelector('#mainNavMenu [data-tab="analyze"]')||document.querySelector('.navbtn[data-tab="analyze"]');
-  if(typeof window.showTab==='function')await window.showTab('analyze',navButton);
-  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x===panel));
-  panel.classList.add('active');
-  document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab==='analyze'));
-  if(typeof window.toggleMainNav==='function')window.toggleMainNav(false);
+  // Call the lexical workspace function in this same script scope.
+  // It owns access checks, active-panel state, chart startup and market refresh.
+  await showTab('analyze',navButton);
+  if(!panel.classList.contains('active'))throw new Error('Tab Analisis AI gagal diaktifkan');
   panel.scrollIntoView({behavior:'smooth',block:'start'});
-  if(typeof window.loadMarketTradingViewChart==='function')window.loadMarketTradingViewChart();
  }catch(error){
   console.error('Gagal membuka Analisis AI dari tombol +:',error);
   if(typeof window.toast==='function')window.toast('Analisis AI belum dapat dibuka. Muat ulang halaman lalu coba lagi.');
