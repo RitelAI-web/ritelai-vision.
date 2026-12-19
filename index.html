@@ -5956,10 +5956,10 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
    const bullShare=directionalW?Math.round(bullW/directionalW*100):50,bearShare=directionalW?100-bullShare:50;
    const stance=directionalW===0?'NETRAL':bullShare>=60?'BIAS BULLISH':bullShare<=40?'BIAS BEARISH':'BERIMBANG';
    const stanceText=directionalW===0?'Belum ada bobot arah yang cukup untuk menyimpulkan bias.':stance==='BERIMBANG'?'Bobot bullish dan bearish masih berdekatan; tunggu konfirmasi struktur.':(stance==='BIAS BULLISH'?'Bobot bullish lebih dominan. Tunggu trigger entry dan validasi risiko.':'Bobot bearish lebih dominan. Tunggu trigger entry dan validasi risiko.');
-   const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+all.length+'</b><small>Metode aktif · semua TF</small></div><div><b>'+count('BULLISH')+'</b><small>Bullish</small></div><div><b>'+count('BEARISH')+'</b><small>Bearish</small></div><div><b>'+count('NEUTRAL')+'</b><small>Netral</small></div></div><section class="rv-confluence-meter"><div class="rv-confluence-meter-head"><div><b>Confluence · arah gabungan</b><small>Bobot metode aktif dari semua timeframe</small></div><strong>'+stance+'</strong></div><div class="rv-meter-track"><span style="width:'+bullShare+'%"></span></div><div class="rv-meter-values"><span>BULLISH '+bullShare+'%</span><span>BEARISH '+bearShare+'%</span></div><div class="rv-meter-needle-wrap"><div class="rv-meter-arc"><i style="transform:rotate('+(-90+bullShare*1.8)+'deg)"></i></div><b class="rv-meter-number">'+bullShare+' / 100</b><small>porsi bobot bullish pada bobot directional</small></div><p>'+stanceText+'</p><small class="rv-meter-disclaimer">Ini ukuran keselarasan bobot metode, bukan probabilitas profit atau win rate. Netral: '+neutralW+' bobot.</small></section>';
+   const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+all.length+'</b><small>Metode terhitung · semua TF</small></div><div><b>'+count('BULLISH')+'</b><small>Metode bullish</small></div><div><b>'+count('BEARISH')+'</b><small>Metode bearish</small></div><div><b>'+count('NEUTRAL')+'</b><small>Netral</small></div></div><section class="rv-confluence-meter rv-live-gauge"><div class="rv-confluence-meter-head"><div><b>Trend Bias · Multi-Method</b><small>Ringkasan bobot metode aktif lintas timeframe</small></div><strong>'+stance+'</strong></div><div class="rv-gauge-face"><div class="rv-gauge-arc"><i class="rv-gauge-needle" style="--needle-angle:'+(-90+bullShare*1.8)+'deg"></i><b class="rv-gauge-center">'+bullShare+'%</b></div><div class="rv-gauge-scale"><span>BEARISH 0%</span><span>NETRAL 50%</span><span>BULLISH 100%</span></div></div><div class="rv-meter-values"><span>BUY BIAS '+bullShare+'%</span><span>SELL BIAS '+bearShare+'%</span></div><p class="rv-gauge-conclusion"><b>Kesimpulan:</b> '+stanceText+'</p><small class="rv-meter-disclaimer">Persentase menunjukkan porsi bobot arah dari metode aktif, bukan peluang profit atau win rate. Metode netral: '+neutralW+'.</small></section>';
    const sections=ready.map(row=>{
     const ms=row.confluence.methods,a=ms.filter(m=>m.active),decision=String(row.confluence.decision||'WAIT').toUpperCase(),dc=decision==='BUY'?'bull':decision==='SELL'?'bear':'neutral';
-    const cards=ms.map(m=>{const b=String(m.bias||'NEUTRAL').toUpperCase(),c=b==='BULLISH'?'bull':b==='BEARISH'?'bear':'neutral';return '<article class="rv-method-card"><div class="flex items-center justify-between gap-2"><b>'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+c+'">'+safe(b)+'</span></div><p>'+safe(m.detail||'Tidak ada rincian')+'</p><small>'+(m.active?'DATA AKTIF':'DATA BELUM CUKUP')+' · bobot '+safe(m.weight??'—')+'</small></article>';}).join('');
+    const cards=ms.map(m=>{const b=String(m.bias||'NEUTRAL').toUpperCase(),c=b==='BULLISH'?'bull':b==='BEARISH'?'bear':'neutral',w=Number(m.weight)||0;return '<article class="rv-method-card rv-method-live '+c+'"><div class="flex items-center justify-between gap-2"><b>'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+c+'">'+safe(b)+'</span></div><div class="rv-method-weight"><span>Bobot kontribusi</span><b>'+w.toFixed(1)+'</b></div><div class="rv-method-weight-track"><i style="width:'+Math.max(0,Math.min(100,w))+'%"></i></div><p><b>Alasan:</b> '+safe(m.detail||'Data belum cukup untuk memberi alasan teknikal.')+'</p><small>'+(m.active?'DIHITUNG DARI CANDLE':'MENUNGGU DATA VALID')+' · '+safe(row.timeframe)+'</small></article>';}).join('');
     return '<section class="rv-method-tf"><header><b>'+safe(row.timeframe)+'</b><small> · '+a.length+'/'+ms.length+' aktif</small><strong class="rv-method-bias '+dc+'">'+safe(decision)+'</strong></header><div class="rv-method-tf-grid">'+cards+'</div></section>';
    }).join('');
    host.innerHTML=summary+sections;
@@ -6553,4 +6553,33 @@ body main .panel :where([class*="bg-slate-950"],[class*="bg-slate-900"],[class*=
 #rvMethodWorkbench .rv-meter-needle-wrap small{position:absolute;top:96px;left:0;right:0;color:#64788c;font-size:10px}
 #rvMethodWorkbench .rv-confluence-meter>p{font-size:12px;color:#334b60;margin-top:8px}
 #rvMethodWorkbench .rv-meter-disclaimer{display:block;color:#718398;font-size:10px;margin-top:6px}
+</style>
+<style id="ritelai-live-confluence-dashboard-v2">
+#rvMethodResults{display:block!important}
+#rvMethodResults .rv-method-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#rvMethodResults .rv-method-summary>div{background:#f5f9fc;border:1px solid #dce6ef;border-radius:12px;padding:10px}
+#rvMethodResults .rv-method-summary b{display:block;font-size:19px;color:#19364f}
+#rvMethodResults .rv-method-summary small{font-size:10px;color:#63778b}
+#rvMethodResults .rv-live-gauge{background:linear-gradient(180deg,#fff,#f5faff);border:1px solid #d5e2ec;border-radius:18px;padding:16px;margin:12px 0;overflow:hidden}
+#rvMethodResults .rv-gauge-face{max-width:440px;margin:14px auto 6px}
+#rvMethodResults .rv-gauge-arc{height:150px;position:relative;overflow:hidden}
+#rvMethodResults .rv-gauge-arc:before{content:"";position:absolute;width:270px;height:270px;border-radius:50%;left:50%;top:8px;transform:translateX(-50%);background:conic-gradient(from 270deg,#df5261,#e8b64b,#16a879);mask:radial-gradient(circle,transparent 0 61%,#000 62% 70%,transparent 71%);-webkit-mask:radial-gradient(circle,transparent 0 61%,#000 62% 70%,transparent 71%)}
+#rvMethodResults .rv-gauge-needle{position:absolute;left:50%;bottom:10px;width:4px;height:112px;background:#19364f;border-radius:6px;transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--needle-angle));transition:transform 1.2s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 8px #9fb3c7}
+#rvMethodResults .rv-gauge-needle:after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#19364f;left:50%;bottom:-7px;transform:translateX(-50%);border:3px solid white}
+#rvMethodResults .rv-gauge-center{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:25px;color:#19364f}
+#rvMethodResults .rv-gauge-scale{display:flex;justify-content:space-between;font-size:9px;font-weight:800;color:#5d7186}
+#rvMethodResults .rv-gauge-conclusion{background:#edf5fa;border-radius:10px;padding:10px;color:#29445c;font-size:12px;margin:12px 0}
+#rvMethodResults .rv-method-tf{background:#f7fafc;border:1px solid #dce6ef;border-radius:14px;padding:12px;margin:10px 0}
+#rvMethodResults .rv-method-tf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#rvMethodResults .rv-method-live{padding:11px!important;border-left:4px solid #9aa9b8!important}
+#rvMethodResults .rv-method-live.bull{border-left-color:#0b9b6b!important}
+#rvMethodResults .rv-method-live.bear{border-left-color:#d94a5b!important}
+#rvMethodResults .rv-method-live.neutral{border-left-color:#d5a53c!important}
+#rvMethodResults .rv-method-weight{display:flex;justify-content:space-between;font-size:10px;color:#61758a;margin-top:9px}
+#rvMethodResults .rv-method-weight-track{height:5px;background:#e4ebf1;border-radius:10px;overflow:hidden;margin-top:4px}
+#rvMethodResults .rv-method-weight-track i{display:block;height:100%;background:#2a91b7;border-radius:10px}
+#rvMethodResults .rv-method-live p{font-size:11px;line-height:1.5;margin-top:8px;color:#52677c}
+#rvMethodResults .rv-method-live small{display:block;margin-top:8px;color:#718397;font-size:9px;font-weight:800}
+@media(max-width:640px){#rvMethodResults .rv-method-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#rvMethodResults .rv-method-tf-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#rvMethodResults .rv-gauge-needle{transition:none}}
 </style>
