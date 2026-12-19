@@ -59,6 +59,7 @@ Deno.serve(async(req)=>{
    const nowIso=new Date().toISOString();
    await db.from("owner_virtual_signals").delete().eq("user_id",userId).in("status",["EXPIRED","INVALID"]);
    const freshCreated:any[]=[];
+   const freshAlertEvents:any[]=[];
    const results=await Promise.all(scanSymbols.map(async(symbol:string)=>{
     try{
      // Jangan hentikan pemindaian sinyal hanya karena ada posisi virtual aktif.
@@ -217,6 +218,7 @@ Deno.serve(async(req)=>{
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
        if(updatedSignal)freshCreated.push(updatedSignal);
+       if(updatedSignal&&becameFresh)freshAlertEvents.push(updatedSignal);
        continue;
       }
       // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
@@ -226,7 +228,7 @@ Deno.serve(async(req)=>{
       const exp=new Date(Date.now()+setupLifetimeMs(stageTf)).toISOString();
       const finalReason=reasonText+(stageTf==="FRESH"?" · Validitas entry FRESH maksimal 10 menit; estimasi target dihitung terpisah.":" · Kandidat READY wajib tervalidasi ulang dalam 10 menit; belum boleh entry.");
       const {data:sig,error:se}=await db.from("owner_virtual_signals").insert({user_id:userId,symbol,timeframe:tf,side:sideTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTf,take_profit_1:tp1Target,take_profit_2:tp2Target,take_profit_3:tp3Target,confluence_score:scoreTf,reason:finalReason,status:stageTf,expires_at:exp,fresh_at:stageTf==="FRESH"?nowIso:null,validated_at:nowIso}).select("*").single();
-      if(se)throw new Error("owner_virtual_signals insert failed for "+symbol+" "+tf+" "+sideTf+": "+(se.message||se.code||"unknown database error"));if(sig)freshCreated.push(sig);
+      if(se)throw new Error("owner_virtual_signals insert failed for "+symbol+" "+tf+" "+sideTf+": "+(se.message||se.code||"unknown database error"));if(sig)freshCreated.push(sig);if(sig&&String(sig.status||"").toUpperCase()==="FRESH")freshAlertEvents.push(sig);
      }
      // Every published FRESH Zero Floating setup becomes a tracked virtual position immediately.
      // Entry is the setup's published entry_price (not a later scan price), so pips include
@@ -297,8 +299,37 @@ Deno.serve(async(req)=>{
     }catch(e){return {symbol,created:false,error:String(e?.message||e).slice(0,300),stage:"scan_symbol"};}
    }));
    const created=results.filter((x:any)=>x.created);
-   // Setup alerts are delivered in the ChatGPT conversation only; no browser-push or Telegram dispatch.
-   const pushResult:any={status:"chat_conversation_only",sent:0,failed:0};
+   // Notify only the owner's registered devices, and only when a setup first becomes FRESH.
+   // Repeated scans of an unchanged FRESH setup do not send duplicate notifications.
+   const uniqueFresh=[...new Map(freshAlertEvents.map((x:any)=>[String(x.id),x])).values()]
+    .sort((a:any,b:any)=>Number(b.confluence_score||0)-Number(a.confluence_score||0));
+   const pushResult:any={status:uniqueFresh.length?"pending":"no_new_fresh_setup",sent:0,failed:0};
+   if(uniqueFresh.length){
+    try{
+     const {data:subs,error:subError}=await db.from("push_subscriptions").select("id,subscription").eq("user_id",userId);
+     if(subError)throw subError;
+     if(!(subs||[]).length){pushResult.status="no_owner_device_registered";}
+     else{
+      const {data:privateKey,error:keyError}=await db.rpc("get_news_push_vapid_private_key");
+      if(keyError||!privateKey)throw new Error("VAPID private key unavailable");
+      const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
+      webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev",publicKey,String(privateKey));
+      const best=uniqueFresh[0],side=String(best.side||"").toUpperCase();
+      const title="RitelAI · ZERO FLOATING · "+uniqueFresh.length+" SETUP FRESH";
+      const body=[side,best.symbol,best.timeframe,"Entry "+Number(best.entry_price).toPrecision(7),"SL "+Number(best.stop_loss).toPrecision(7),"TP1 "+Number(best.take_profit_1).toPrecision(7),uniqueFresh.length>1?("+"+(uniqueFresh.length-1)+" setup FRESH lain"):""].filter(Boolean).join(" · ");
+      for(const sub of subs||[]){
+       try{
+        await webpush.sendNotification(sub.subscription,JSON.stringify({title,body,url:"./",tag:"ritelai-ozf-fresh-"+best.symbol+"-"+best.timeframe+"-"+best.id,renotify:false}));
+        pushResult.sent++;
+       }catch(err:any){
+        pushResult.failed++;
+        if(err?.statusCode===404||err?.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id);
+       }
+      }
+      pushResult.status=pushResult.failed?"partial":"sent";
+     }
+    }catch(e){pushResult.status="error";pushResult.error=String(e).slice(0,180);}
+   }
    const telegramDispatch:any={status:"disabled_by_user",sent:0,failed:0};
    return reply({status:"ok",active_symbol:scanSymbols[0],scheduled_symbols:scanSymbols,scanned:scanSymbols.length,scan_scope:"WIB_PRIORITY",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
