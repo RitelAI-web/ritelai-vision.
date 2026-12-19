@@ -1982,6 +1982,22 @@ button,a,input,select,textarea{touch-action:manipulation}
   <div class="rounded-lg border border-amber-500/25 bg-amber-950/15 p-2 mt-3"><b class="text-[10px] text-amber-200">HARD FILTER</b><p class="muted text-[10px] mt-1">Tandai rilis makro berdampak tinggi; skor zona tidak boleh mengesampingkan risiko news. Catat sweep gagal yang berubah menjadi breakout untuk evaluasi backtest.</p></div>
   <p class="muted text-[10px] mt-2">RLM di sini adalah kerangka eksperimental berdasarkan materi yang diberikan, bukan metode baku universal. Tidak menampilkan sinyal atau probabilitas buatan.</p>
  </section>
+ <section id="btcMethodLibrary" class="hidden glass rounded-2xl p-4 md:p-5 mt-4" aria-hidden="true">
+ <div class="flex flex-wrap items-center justify-between gap-2"><div><span class="pill">BTCUSD · WEEKEND STRATEGY</span><h2 class="font-extrabold text-lg mt-2">Pustaka Metode Analisis Bitcoin</h2><p class="muted text-xs mt-1">Alur pemetaan Bitcoin: likuiditas 24/7, volatilitas, struktur multi-timeframe, dan manajemen risiko.</p></div><span class="pill">BTC PRIORITY</span></div>
+ <div class="rounded-xl border border-emerald-700/20 bg-emerald-50/70 p-3 mt-3"><b class="text-xs">Konteks instrumen</b><p class="muted text-[11px] mt-1">BTCUSD diprioritaskan Sabtu–Minggu. Validasi tetap menunggu candle dan harga live; diagram ini menjelaskan urutan pemeriksaan, bukan menyatakan sinyal aktif.</p></div>
+ <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-3"><b class="text-xs text-sky-900">ALUR KONFLUENSI · BTCUSD</b><div class="grid grid-cols-1 sm:grid-cols-5 gap-2 mt-2 text-center text-[10px]">
+ <div class="rounded-lg bg-white border border-sky-200 p-2"><b>01 · MARKET CONTEXT</b><p class="mt-1 text-slate-600">D1/H4 bias<br/>BTC dominance</p></div>
+ <div class="rounded-lg bg-white border border-sky-200 p-2"><b>02 · LIQUIDITY</b><p class="mt-1 text-slate-600">Swing high/low<br/>EQH/EQL · pools</p></div>
+ <div class="rounded-lg bg-white border border-sky-200 p-2"><b>03 · STRUCTURE</b><p class="mt-1 text-slate-600">BOS · CHoCH<br/>OB · FVG</p></div>
+ <div class="rounded-lg bg-white border border-sky-200 p-2"><b>04 · VOLATILITY</b><p class="mt-1 text-slate-600">ATR · range<br/>volume · funding*</p></div>
+ <div class="rounded-lg bg-white border border-sky-200 p-2"><b>05 · EXECUTION</b><p class="mt-1 text-slate-600">Entry · invalidation<br/>SL · TP · RR</p></div></div>
+ <p class="text-[10px] text-sky-900 mt-2">*Funding/open interest hanya dipakai bila feed derivatif tersedia dan tervalidasi; tidak diasumsikan tersedia dari feed spot.</p></div>
+ <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">
+ <article class="rounded-xl border border-slate-200 bg-white p-3"><b class="text-sm">1 · Smart Money & ICT</b><p class="muted text-[10px] mt-1">BOS, CHoCH/MSS, Order Block, FVG/IFVG, liquidity sweep, EQH/EQL, premium/discount, breaker dan mitigation.</p></article>
+ <article class="rounded-xl border border-slate-200 bg-white p-3"><b class="text-sm">2 · Price Action</b><p class="muted text-[10px] mt-1">Support/resistance, breakout-retest, false breakout, rejection, engulfing, pin bar, range expansion.</p></article>
+ <article class="rounded-xl border border-slate-200 bg-white p-3"><b class="text-sm">3 · Trend & Momentum</b><p class="muted text-[10px] mt-1">EMA20/50, RSI, MACD, ATR, momentum dan konfirmasi multi-timeframe sesuai data feed.</p></article>
+ </div>
+ </section>
  <section id="xauMethodLibrary" class="hidden glass rounded-2xl p-4 md:p-5 mt-4">
  <div class="flex flex-wrap items-center justify-between gap-2"><div><span class="pill">XAUUSD · STRATEGY LIBRARY</span><h2 class="font-extrabold text-lg mt-2">Pustaka Metode Analisis Gold</h2><p class="muted text-xs mt-1">Kumpulan pendekatan teknikal, price action, likuiditas, momentum, dan makro dalam satu tempat.</p></div><span class="pill">MULTI-METHOD</span></div>
  <div class="rounded-xl border border-emerald-700/20 bg-emerald-50/70 p-3 mt-3"><b class="text-xs">Cara penggunaan</b><p class="muted text-[11px] mt-1">Metode dibaca sebagai konfirmasi berlapis, bukan semua indikator harus memberi sinyal yang sama. Pilih konteks timeframe, tunggu candle close/trigger, lalu tetapkan invalidasi dan risiko.</p></div>
