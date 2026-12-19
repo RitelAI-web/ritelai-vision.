@@ -5847,4 +5847,30 @@ html body main .panel :where(.text-violet-100,.text-violet-200,.text-fuchsia-100
     color:#64748b!important;
   }
 }
+
+/* Explicit mobile contrast fixes for the exact analysis/risk cards visible in production. */
+@media(max-width:760px){
+ #riskBudgetCard,#riskBudgetCard *,
+ #autoRiskAmount,#autoRiskDistance,
+ #analysisResult,#analysisResult *,
+ #analysisResult~*{
+   color:#26384d!important;
+ }
+ #riskBudgetCard,
+ #tab-analyze #analysisResult,
+ #tab-analyze #analysisResult~div{
+   background:#f3f7fb!important;
+   border-color:#d5e0ea!important;
+ }
+ #riskBudgetCard .muted,#riskBudgetCard p,
+ #tab-analyze #analysisResult .muted{
+   color:#60748a!important;
+ }
+ #riskBudgetCard #riskBudgetAmount,
+ #riskBudgetCard #riskBudgetStatus,
+ #autoRiskAmount{color:#087f8c!important}
+ #tab-analyze #analysisResult{
+   color:#26384d!important;
+ }
+}
 </style>
