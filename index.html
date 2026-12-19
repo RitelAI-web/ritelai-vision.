@@ -5950,19 +5950,20 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
   }
   function renderMethods(){
    const host=document.getElementById('rvMethodResults'),status=document.getElementById('rvMethodStatus');if(!host)return;
-   const data=window.lastSMCChartData,focus=window.lastSMCFocus||(data&&Array.isArray(data.timeframes)?data.timeframes.find(function(x){return x.timeframe===data.selected_timeframe;}):null);
-   const methods=focus&&focus.confluence&&Array.isArray(focus.confluence.methods)?focus.confluence.methods:[];
-   if(!methods.length){host.innerHTML='<div class="rv-method-empty"><b>Menunggu candle tervalidasi</b><p>Metode tidak akan menampilkan skor palsu. Sistem mencoba memperbarui feed otomatis setiap 60 detik.</p></div>';if(status)status.textContent='AUTO · belum ada feed candle yang memenuhi syarat.';return;}
-   const active=methods.filter(function(m){return m.active;});
-   const buy=active.filter(function(m){return String(m.bias).toUpperCase()==='BULLISH';}).length;
-   const sell=active.filter(function(m){return String(m.bias).toUpperCase()==='BEARISH';}).length;
-   const neutral=active.filter(function(m){return String(m.bias).toUpperCase()==='NEUTRAL';}).length;
-   const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+methods.length+'</b><small>Metode aktif</small></div><div><b>'+buy+'</b><small>Bullish</small></div><div><b>'+sell+'</b><small>Bearish</small></div><div><b>'+neutral+'</b><small>Netral</small></div></div>';
-   host.innerHTML=summary+methods.map(function(m){
-    const bias=String(m.bias||'NEUTRAL').toUpperCase(),cls=bias==='BULLISH'?'bull':bias==='BEARISH'?'bear':'neutral';
-    return '<article class="rv-method-card"><div class="flex items-center justify-between gap-2"><b class="text-xs">'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+cls+'">'+safe(bias)+'</span></div><p>'+safe(m.detail||'Tidak ada rincian.')+'</p><small class="text-[10px] muted">'+(m.active?'DATA AKTIF':'DATA BELUM CUKUP')+' · bobot '+safe(m.weight??'—')+'</small></article>';
+   const data=window.lastSMCChartData,rows=Array.isArray(data?.timeframes)?data.timeframes:[];
+   const order=['M1','M5','M15','M30','H1','H2','H4','H8','H12','D1','W1'];
+   const ready=order.map(tf=>rows.find(x=>String(x.timeframe).toUpperCase()===tf)).filter(x=>x&&x.status==='ok'&&Array.isArray(x.confluence?.methods));
+   if(!ready.length){host.innerHTML='<div class="rv-method-empty"><b>Menunggu candle tervalidasi di seluruh timeframe</b><p>Belum ada data metode yang lolos validasi. Sistem tidak akan mengarang sinyal.</p></div>';if(status)status.textContent='AUTO · belum ada timeframe dengan candle dan konfluensi valid.';return;}
+   const all=ready.flatMap(row=>row.confluence.methods.map(m=>({...m,timeframe:row.timeframe}))),active=all.filter(m=>m.active);
+   const count=b=>active.filter(m=>String(m.bias).toUpperCase()===b).length;
+   const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+all.length+'</b><small>Metode aktif · semua TF</small></div><div><b>'+count('BULLISH')+'</b><small>Bullish</small></div><div><b>'+count('BEARISH')+'</b><small>Bearish</small></div><div><b>'+count('NEUTRAL')+'</b><small>Netral</small></div></div>';
+   const sections=ready.map(row=>{
+    const ms=row.confluence.methods,a=ms.filter(m=>m.active),decision=String(row.confluence.decision||'WAIT').toUpperCase(),dc=decision==='BUY'?'bull':decision==='SELL'?'bear':'neutral';
+    const cards=ms.map(m=>{const b=String(m.bias||'NEUTRAL').toUpperCase(),c=b==='BULLISH'?'bull':b==='BEARISH'?'bear':'neutral';return '<article class="rv-method-card"><div class="flex items-center justify-between gap-2"><b>'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+c+'">'+safe(b)+'</span></div><p>'+safe(m.detail||'Tidak ada rincian')+'</p><small>'+(m.active?'DATA AKTIF':'DATA BELUM CUKUP')+' · bobot '+safe(m.weight??'—')+'</small></article>';}).join('');
+    return '<section class="rv-method-tf"><header><b>'+safe(row.timeframe)+'</b><small> · '+a.length+'/'+ms.length+' aktif</small><strong class="rv-method-bias '+dc+'">'+safe(decision)+'</strong></header><div class="rv-method-tf-grid">'+cards+'</div></section>';
    }).join('');
-   if(status)status.textContent='Status: '+methods.filter(function(m){return m.active;}).length+'/'+methods.length+' metode dihitung · '+safe(focus.timeframe||'TF')+' · '+safe(data&&data.symbol||'—')+' · '+safe(data&&data.generated_at||'');
+   host.innerHTML=summary+sections;
+   if(status)status.textContent='AUTO · '+ready.length+'/'+rows.length+' TF tervalidasi · '+active.length+' metode aktif · '+safe(data?.symbol||'—')+' · '+safe(data?.generated_at||'');
   }
   window.__ritelaiRenderSignals=render;window.__ritelaiRenderMethods=renderMethods;
   render();renderMethods();setInterval(function(){if(document.getElementById('tab-signals')?.classList.contains('active'))render();if(document.getElementById('tab-methods')?.classList.contains('active'))renderMethods();},2500);
@@ -6248,6 +6249,18 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
  #tab-analyze #analysisResult,
  #tab-analyze #rvMethodWorkbench{border-radius:16px!important}
 }
+</style>
+<style id="ritelai-methods-all-timeframes-v2">
+#rvMethodResults{display:block!important}#rvMethodResults .rv-method-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#rvMethodResults .rv-method-summary>div{background:#edf5fb;border:1px solid #d7e5f0;border-radius:12px;padding:10px;text-align:center}
+#rvMethodResults .rv-method-summary b{display:block;color:#173653;font-size:18px}#rvMethodResults .rv-method-summary small{display:block;color:#526a80;font-size:10px}
+#rvMethodResults .rv-method-tf{background:#fff;border:1px solid #d8e5ef;border-radius:14px;padding:12px;margin:10px 0}
+#rvMethodResults .rv-method-tf>header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#173653;padding-bottom:10px;border-bottom:1px solid #e4edf4}
+#rvMethodResults .rv-method-tf>header small{color:#526a80;font-size:10px}#rvMethodResults .rv-method-tf>header strong{margin-left:auto}
+#rvMethodResults .rv-method-tf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#rvMethodResults .rv-method-card{background:#f7fafc;border:1px solid #dce6ef;border-radius:11px;padding:10px;min-width:0}
+#rvMethodResults .rv-method-card b{color:#18334d}#rvMethodResults .rv-method-card p,#rvMethodResults .rv-method-card small{color:#526a80;font-size:11px;line-height:1.5;margin-top:5px}
+@media(max-width:640px){#rvMethodResults .rv-method-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#rvMethodResults .rv-method-tf-grid{grid-template-columns:1fr}}
 </style>
 </body>
 </html>
