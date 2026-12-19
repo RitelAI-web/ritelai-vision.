@@ -1,0 +1,34 @@
+/* RitelAI mobile navigation shell — isolated stylesheet, loaded after legacy styles */
+:root{--rv-shell-ease:cubic-bezier(.2,.75,.25,1)}
+@media(max-width:767px){
+ body.rv-drawer-open{overflow:hidden!important;touch-action:none}
+ #rvNavBackdrop:not(.hidden){display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;background:rgba(13,24,21,.42)!important;backdrop-filter:blur(2px)!important;z-index:2147483000!important;opacity:1!important;pointer-events:auto!important}
+ #mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+ body #mainNavMenu:not(.hidden){
+  display:flex!important;visibility:visible!important;pointer-events:auto!important;
+  flex-flow:column nowrap!important;align-items:stretch!important;justify-content:flex-start!important;
+  position:fixed!important;inset:0 auto 0 0!important;
+  width:min(86vw,326px)!important;min-width:0!important;max-width:326px!important;
+  height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  box-sizing:border-box!important;margin:0!important;padding:calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))!important;
+  border:0!important;border-right:1px solid #e4ebe7!important;border-radius:0 22px 22px 0!important;
+  background:#fff!important;box-shadow:18px 0 50px rgba(16,34,27,.2)!important;
+  z-index:2147483001!important;transform:translateX(0)!important;
+  animation:rvDrawerIn .24s var(--rv-shell-ease) both!important;
+ }
+ #mainNavMenu:not(.hidden)>*{position:relative!important;inset:auto!important;float:none!important;clear:both!important;flex:0 0 auto!important;display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;box-sizing:border-box!important;margin-left:0!important;margin-right:0!important}
+ #mainNavMenu .rv-drawer-head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:0 0 12px!important;padding:0 0 14px!important;border-bottom:1px solid #e8eeea!important}
+ #mainNavMenu .rv-drawer-head>.flex{display:flex!important;flex:1 1 auto!important;width:auto!important;min-width:0!important}
+ #mainNavMenu .rv-drawer-close{display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important;margin-left:auto!important;border:1px solid #e4ebe7!important;border-radius:13px!important;background:#fff!important;color:#34483f!important;pointer-events:auto!important;z-index:3!important}
+ #mainNavMenu .rv-drawer-account{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;width:100%!important;margin:0 0 10px!important;padding:12px!important;border:1px solid #e5ece8!important;border-radius:14px!important;background:#f7faf8!important}
+ #mainNavMenu .rv-drawer-account>div:nth-child(2){display:block!important;flex:1 1 auto!important;min-width:0!important}
+ #mainNavMenu .rv-drawer-account>button{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;margin-left:auto!important}
+ #mainNavMenu .nav-group-label{display:block!important;flex:0 0 auto!important;width:100%!important;margin:8px 0 3px!important;padding:12px 5px 6px!important;border-top:1px solid #edf1ee!important}
+ #mainNavMenu .navbtn{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;flex:0 0 auto!important;width:100%!important;min-height:46px!important;margin:2px 0!important;padding:11px 12px!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;text-align:left!important;white-space:normal!important}
+ #mainNavMenu .navbtn i{display:inline-block!important;flex:0 0 19px!important;width:19px!important;text-align:center!important}
+ #mainNavMenu .navbtn span{display:inline!important;flex:1 1 auto!important;min-width:0!important}
+ #mainNavMenu .rv-drawer-foot{display:flex!important;flex-direction:column!important;align-items:flex-start!important;flex:0 0 auto!important;width:100%!important;margin:14px 0 0!important;padding:14px 5px!important;border-top:1px solid #e8eeea!important}
+}
+@keyframes rvDrawerIn{from{opacity:.7;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){#mainNavMenu:not(.hidden){animation:none!important;transition:none!important}}
