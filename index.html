@@ -5488,36 +5488,68 @@ header .brandtitle span{background:none!important;color:#0f766e!important;-webki
 <!-- Removed legacy override: drawer must stay closed until the user opens it. -->
 
 
-<!-- RitelAI mobile drawer layout correction v15 -->
-<style id="ritelai-mobile-drawer-fix-v15">
+<!-- RitelAI Tratio-style mobile sidebar layout correction v16 -->
+<style id="ritelai-tratio-sidebar-v16">
 @media(max-width:767px){
+  #mainNavMenu.hidden{display:none!important}
   #mainNavMenu:not(.hidden){
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    justify-content:flex-start!important;
-    gap:0!important;
-    left:0!important;right:auto!important;top:0!important;bottom:0!important;
-    width:min(86vw,340px)!important;max-width:340px!important;
-    height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;
-    min-height:0!important;box-sizing:border-box!important;
+    display:block!important;
+    position:fixed!important;inset:0 auto 0 0!important;
+    width:min(82vw,340px)!important;max-width:340px!important;
+    height:100vh!important;height:100dvh!important;
+    max-height:100vh!important;max-height:100dvh!important;
+    box-sizing:border-box!important;
     padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))!important;
     overflow-x:hidden!important;overflow-y:auto!important;
-    overscroll-behavior:contain!important;
+    background:#fff!important;border:0!important;border-right:1px solid #e5ece8!important;
+    border-radius:0 20px 20px 0!important;
+    box-shadow:18px 0 48px rgba(18,35,29,.18)!important;
+    z-index:130!important;white-space:normal!important;
+    flex:none!important;grid-template-columns:none!important;
   }
   #mainNavMenu:not(.hidden)>*{
-    position:relative!important;
-    flex:0 0 auto!important;
-    width:100%!important;
-    min-width:0!important;
+    display:flex!important;float:none!important;clear:both!important;
+    position:relative!important;inset:auto!important;
+    width:100%!important;max-width:none!important;min-width:0!important;
     box-sizing:border-box!important;
   }
-  #mainNavMenu .rv-drawer-head{margin:0!important;justify-content:space-between!important;align-items:center!important}
-  #mainNavMenu .rv-drawer-account{margin:14px 0 8px!important;align-items:center!important}
-  #mainNavMenu .nav-group-label{margin:0!important}
-  #mainNavMenu .navbtn{flex:0 0 auto!important}
-  #mainNavMenu .rv-drawer-foot{margin-top:18px!important}
-  body.rv-drawer-open{overflow:hidden!important;touch-action:none!important}
+  #mainNavMenu .rv-drawer-head{
+    align-items:center!important;justify-content:space-between!important;
+    gap:10px!important;margin:0!important;padding:0 0 16px!important;
+    border-bottom:1px solid #e8eeea!important;
+  }
+  #mainNavMenu .rv-drawer-head>.flex{width:auto!important;flex:1 1 auto!important}
+  #mainNavMenu .rv-drawer-close{width:38px!important;height:38px!important;flex:0 0 38px!important}
+  #mainNavMenu .rv-drawer-account{
+    display:flex!important;align-items:center!important;gap:10px!important;
+    margin:14px 0 12px!important;padding:12px!important;
+    border:1px solid #e5ece8!important;border-radius:13px!important;background:#f7faf8!important;
+  }
+  #mainNavMenu .rv-drawer-account>div:nth-child(2){flex:1 1 auto!important;min-width:0!important}
+  #mainNavMenu .rv-drawer-account>button{margin-left:auto!important;flex:0 0 auto!important}
+  #mainNavMenu .nav-group-label{
+    display:block!important;width:100%!important;
+    margin:10px 0 4px!important;padding:12px 5px 6px!important;
+    border-top:1px solid #edf1ee!important;
+    color:#87918c!important;font-size:9px!important;font-weight:800!important;
+    letter-spacing:.12em!important;
+  }
+  #mainNavMenu .navbtn{
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;
+    flex-direction:row!important;gap:12px!important;width:100%!important;
+    min-height:44px!important;margin:2px 0!important;padding:10px 12px!important;
+    border:1px solid transparent!important;border-radius:11px!important;
+    background:transparent!important;color:#46564e!important;
+    font-size:12px!important;text-align:left!important;white-space:normal!important;
+  }
+  #mainNavMenu .navbtn i{width:18px!important;flex:0 0 18px!important;text-align:center!important}
+  #mainNavMenu .navbtn span{flex:1 1 auto!important;min-width:0!important}
+  #mainNavMenu .navbtn.active{background:#edf5f2!important;border-color:#d7e9e2!important;color:#0c756b!important}
+  #mainNavMenu .rv-drawer-foot{
+    display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+    gap:4px!important;margin:16px 0 0!important;padding:14px 5px!important;
+    border-top:1px solid #e8eeea!important;color:#8a9690!important;font-size:9px!important;
+  }
 }
 </style>
 
