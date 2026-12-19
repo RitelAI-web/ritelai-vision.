@@ -300,7 +300,7 @@ Deno.serve(async(req)=>{
    // Setup alerts are delivered in the ChatGPT conversation only; no browser-push or Telegram dispatch.
    const pushResult:any={status:"chat_conversation_only",sent:0,failed:0};
    const telegramDispatch:any={status:"disabled_by_user",sent:0,failed:0};
-   return reply({status:"ok",scanned:scanSymbols.length,scan_scope:body.scan_scope==="priority"?"priority":"all",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
+   return reply({status:"ok",active_symbol:scanSymbols[0],scheduled_symbols:scanSymbols,scanned:scanSymbols.length,scan_scope:"WIB_PRIORITY",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
   if(action==="snapshot"){
    const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["OPEN","TP1","TP2"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%").order("opened_at",{ascending:false}).limit(40);
@@ -430,7 +430,8 @@ Deno.serve(async(req)=>{
      freshWithQuotes.push({...signal,display_status:displayStatus,validation_reason:validationReason,fresh_is_valid:displayStatus==="FRESH",fresh_live_price:quoteLive?live:null,fresh_current_pips:currentPips,fresh_feed_status:quoteLive?quote.status:"STALE"});
     }catch{freshWithQuotes.push({...signal,fresh_live_price:null,fresh_current_pips:null,fresh_feed_status:"UNAVAILABLE"});}
    }
-   return reply({status:"ok",positions:updated,target_notifications:targetPush,target_events:targetAlerts.map((x:any)=>({symbol:x.position.symbol,timeframe:x.position.timeframe,target:x.target,price:x.price})),fresh_signals:freshWithQuotes,scanned_at:new Date().toISOString(),source:"BiQuote website tick feed",settings:settings||null,disclaimer:"Pips dihitung dari posisi virtual website. Spread, komisi, slippage, ukuran lot dan P/L broker tidak dihitung."});
+   const weekdayNow=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());const activeSymbol=["Sat","Sun"].includes(weekdayNow)?"BTCUSD":"XAUUSD";
+   return reply({status:"ok",active_symbol:activeSymbol,positions:updated,target_notifications:targetPush,target_events:targetAlerts.map((x:any)=>({symbol:x.position.symbol,timeframe:x.position.timeframe,target:x.target,price:x.price})),fresh_signals:freshWithQuotes,scanned_at:new Date().toISOString(),source:"BiQuote website tick feed",settings:settings||null,disclaimer:"Pips dihitung dari posisi virtual website. Spread, komisi, slippage, ukuran lot dan P/L broker tidak dihitung."});
   }
   return reply({error:"Unknown action"},400);
  }catch(e){return reply({error:e instanceof Error?e.message:String(e)},500);}
