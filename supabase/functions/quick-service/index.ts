@@ -628,8 +628,8 @@ async function getHistoricalMacroContext(event: AnyRecord): Promise<AnyRecord[]>
   return results.filter((r) => r.status === 'fulfilled').map((r: any) => r.value);
 }
 async function analyzeEventBatch(events: AnyRecord[]) {
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) return { events, error: "OPENAI_API_KEY belum dikonfigurasi di Supabase Edge Function Secrets." };
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) return { events, error: "GEMINI_API_KEY belum dikonfigurasi di Supabase Edge Function Secrets." };
   if (!events.length) return { events, error: null };
 
   const now = Date.now();
@@ -648,27 +648,23 @@ Untuk SETIAP instrumen berikan bias BUY, SELL, atau WAIT; buyPct, sellPct, waitP
 Berikan summaryBias, reason makro, dan dataStatus PRE_RELEASE, RELEASED, atau INSUFFICIENT_DATA. KHUSUS EVENT FOMC MINUTES: ini adalah notulen rapat terdahulu, BUKAN keputusan suku bunga baru dan bukan pidato langsung. Sebelum waktu rilis, tulis skenario bersyarat saja dan jangan mengaku mengetahui isi notulen. Setelah notulen tersedia, nilai nada HAWKISH/DOVISH dari pembahasan risiko inflasi, ketahanan pasar tenaga kerja/pertumbuhan, dukungan atau keberatan terhadap perubahan suku bunga, perbedaan pandangan anggota, dan petunjuk keputusan rapat berikutnya. Bandingkan nada notulen dengan ekspektasi pasar yang benar-benar tersedia; jangan mengarang konsensus. Jelaskan kemungkinan USD dan GOLD secara terpisah. Reaksi harga tetap perlu dikonfirmasi melalui yield/DXY dan struktur teknikal XAUUSD; jika data reaksi belum tersedia, tandai belum terkonfirmasi. Tambahkan fundamentalBias khusus USD dan GOLD: stance HAWKISH, DOVISH, NEUTRAL, atau PENDING; usd dan gold masing-masing BULLISH, BEARISH, NEUTRAL, atau PENDING; reason menjelaskan transmisi fundamental; confidence 0-100; dataStatus. Jangan menebak stance dari skor BUY/SELL teknikal. Jika hanya jadwal tanpa data/konteks cukup, gunakan PENDING dan confidence 0.
 Balas JSON murni: {"items":[{"id":"id-event","summaryBias":"BULLISH|BEARISH|NEUTRAL","reason":"alasan makro dan skenario bersyarat","dataStatus":"PRE_RELEASE|RELEASED|INSUFFICIENT_DATA","fundamentalBias":{"stance":"HAWKISH|DOVISH|NEUTRAL|PENDING","usd":"BULLISH|BEARISH|NEUTRAL|PENDING","gold":"BULLISH|BEARISH|NEUTRAL|PENDING","reason":"alasan fundamental USD dan GOLD","confidence":60,"dataStatus":"PRE_RELEASE|RELEASED|INSUFFICIENT_DATA"},"eventCategory":"NFP/CPI/PPI/FOMC/OIL/OTHER","historicalComparison":"perbandingan historis","rateOutlook":"dampak potensial ke ekspektasi suku bunga","oilContext":"konteks minyak","historicalReleases":[{"date":"YYYY-MM-DD","actual":"nilai","forecast":"nilai","previous":"nilai","unit":"unit","source":"sumber"}],"impacts":[{"symbol":"XAUUSD","bias":"BUY|SELL|WAIT","buyPct":40,"sellPct":35,"waitPct":25,"confidence":65,"reason":"alasan spesifik aset"}]}]}. Setiap event wajib memuat keenam instrumen tepat satu kali.
 EVENTS=${JSON.stringify(selected)}`;
-  const response = await fetch("https://api.openai.com/v1/responses", {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "gpt-4.1-mini",
-      input: prompt,
-      max_output_tokens: 12000,
-      text: { format: { type: "json_object" } },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json", maxOutputTokens: 12000, temperature: 0.2 },
     }),
     signal: AbortSignal.timeout(45000),
   });
   const raw = await response.text();
   let data: AnyRecord;
-  try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(`Respons OpenAI tidak valid (HTTP ${response.status})`); }
-  if (!response.ok) throw new Error(data?.error?.message || `OpenAI HTTP ${response.status}`);
-  if (data?.status === "incomplete" || data?.incomplete_details) {
-    throw new Error("Analisis AI terpotong sebelum JSON selesai. Coba refresh kembali.");
-  }
-
-  const responseText = extractResponseText(data);
-  if (!responseText.trim()) throw new Error("OpenAI tidak mengembalikan teks analisis. Periksa status respons dan batas token.");
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw new Error(\`Respons Gemini tidak valid (HTTP \${response.status})\`); }
+  if (!response.ok) throw new Error(data?.error?.message || \`Gemini HTTP \${response.status}\`);
+  const responseText = (data?.candidates?.[0]?.content?.parts ?? [])
+    .filter((part: AnyRecord) => typeof part?.text === "string")
+    .map((part: AnyRecord) => part.text).join("\n");
+  if (!responseText.trim()) throw new Error("Gemini tidak mengembalikan teks analisis; respons mungkin diblokir safety filter.");
   const parsed = parseJsonText(responseText);
   const byId = new Map((Array.isArray(parsed.items) ? parsed.items : []).map((item: AnyRecord) => [String(item.id), item]));
   const enriched = events.map((event) => {
@@ -735,8 +731,8 @@ function analysisFingerprint(event: AnyRecord): string {
 }
 
 async function analyzeEvents(events: AnyRecord[]) {
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) return { events: events.map((event) => ({ ...event, ai: { available: false, bias: "NEUTRAL", reason: "OPENAI_API_KEY belum dikonfigurasi. Tidak ada persentase yang dibuat-buat.", impacts: SYMBOLS.map((symbol) => ({ symbol, bias: "PENDING", buyPct: null, sellPct: null, waitPct: null, confidence: 0, reason: "Analisis AI belum tersedia; belum ada bias pasar yang dinilai." })) } })), error: "OPENAI_API_KEY belum dikonfigurasi di Supabase Edge Function Secrets." };
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) return { events: events.map((event) => ({ ...event, ai: { available: false, bias: "NEUTRAL", reason: "GEMINI_API_KEY belum dikonfigurasi. Tidak ada persentase yang dibuat-buat.", impacts: SYMBOLS.map((symbol) => ({ symbol, bias: "PENDING", buyPct: null, sellPct: null, waitPct: null, confidence: 0, reason: "Analisis AI belum tersedia; belum ada bias pasar yang dinilai." })) } })), error: "GEMINI_API_KEY belum dikonfigurasi di Supabase Edge Function Secrets." };
   if (!events.length) return { events, error: null };
 
   const now = Date.now();
@@ -966,8 +962,8 @@ Deno.serve(async (request: Request) => { /* RITELAI_CORS_WRAPPER_V1 */
           ai: { available: false, bias: "NEUTRAL", reason: "Analisis AI gagal; periksa konfigurasi server. Jangan gunakan sebagai sinyal transaksi.", impacts: [] },
         }));
       }
-    } else if (!pushOnly && !Deno.env.get("OPENAI_API_KEY")) {
-      aiError = "OPENAI_API_KEY belum dikonfigurasi di Supabase Secrets.";
+    } else if (!pushOnly && !Deno.env.get("GEMINI_API_KEY")) {
+      aiError = "GEMINI_API_KEY belum dikonfigurasi di Supabase Secrets.";
     }
   
     const calendarPayload = {
@@ -990,7 +986,7 @@ Deno.serve(async (request: Request) => { /* RITELAI_CORS_WRAPPER_V1 */
         calendarRange: "2026-01-01-through-2027-12-31-Asia/Jakarta",
         maximumUpcomingEvents: null,
         futureOnly: true,
-        openAIConfigured: Boolean(Deno.env.get("OPENAI_API_KEY")),
+        geminiConfigured: Boolean(Deno.env.get("GEMINI_API_KEY")),
       },
       disclaimer: "Harga berasal dari penyedia pihak ketiga dan tidak dijamin sama dengan harga broker. Data dapat tertunda atau tidak tersedia. Bias AI bersifat kualitatif, bukan probabilitas profit atau win rate.",
     };
