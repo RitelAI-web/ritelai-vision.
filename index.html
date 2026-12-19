@@ -6660,3 +6660,99 @@ html body main #rvMethodResults .rv-method-summary b{color:#18334d!important}
 #tab-signals .rv-signal-gauge-scale{display:flex;justify-content:space-between;font-size:9px;font-weight:900;color:#5c7186}
 #tab-signals .rv-signal-gauge>small{display:block;text-align:center;color:#64788c;font-size:9px;margin-top:8px}
 </style>
+
+
+<style id="owner-signals-contrast-final">
+/* Owner-requested readable light surfaces on the actual analysis cards. */
+#tab-analyze #riskBudgetCard,
+#tab-analyze #riskBudgetCard~.rounded-xl,
+#tab-analyze #analysisQuotaCard,
+#tab-analyze #entryAlertCard,
+#tab-analyze #analysisResult,
+#tab-analyze #analysisResult~div,
+#tab-analyze #analysisResult~section,
+#tab-analyze #ownerAutoBiasPanel,
+#tab-analyze #ownerZeroPushQuick,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-slate-950\/60,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-slate-950\/70,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-slate-950\/60 *,
+#tab-zero-floating #ownerZeroFloatingPanel .bg-slate-950\/70 * {
+ background:#fff!important;background-color:#fff!important;color:#20364d!important;
+ border-color:#d7e2ec!important;box-shadow:0 3px 12px rgba(20,48,75,.06)!important
+}
+#tab-analyze #riskBudgetCard *,
+#tab-analyze #riskBudgetCard~.rounded-xl *,
+#tab-analyze #analysisQuotaCard *,
+#tab-analyze #entryAlertCard *,
+#tab-analyze #analysisResult *,
+#tab-analyze #analysisResult~div *,
+#tab-analyze #analysisResult~section *,
+#tab-analyze #ownerAutoBiasPanel *,
+#tab-analyze #ownerZeroPushQuick * {color:#263b50!important;text-shadow:none!important}
+#tab-analyze #riskBudgetCard p,#tab-analyze #riskBudgetCard~.rounded-xl p,
+#tab-analyze #analysisQuotaCard p,#tab-analyze #entryAlertCard p,
+#tab-analyze #analysisResult p,#tab-analyze #analysisResult~div p,
+#tab-analyze #ownerAutoBiasPanel p {color:#5d7185!important}
+#tab-analyze #analysisQuotaCard [class*="bg-slate-950"],
+#tab-analyze #riskBudgetCard~.rounded-xl [class*="bg-slate-950"],
+#tab-analyze #ownerAutoBiasPanel [class*="bg-slate-950"] {background:#f0f5f9!important;color:#263b50!important}
+</style>
+<div id="ownerLiveWorkbench" class="glass rounded-2xl p-4 mt-4 border border-cyan-700/30" style="display:none">
+ <div class="flex items-center justify-between gap-2 flex-wrap"><div><span class="text-[10px] tracking-widest font-bold" style="color:#087e9d">OWNER EXCLUSIVE · LIVE ENGINE</span><h3 class="font-extrabold text-lg" style="color:#17324b">Market Bias · Methods · Running Pips</h3><p class="text-xs mt-1" style="color:#60758b">Pemantauan otomatis dari candle tervalidasi dan quote live.</p></div><span id="ownerLiveEngineStatus" class="pill">MENUNGGU DATA</span></div>
+ <div class="rounded-xl p-3 mt-3" style="background:#f5f9fc;border:1px solid #d8e4ed">
+  <div class="flex justify-between text-xs font-bold"><span style="color:#20364d">LIVE MARKET SPEEDOMETER</span><span id="ownerLiveBiasLabel" style="color:#087e9d">WAIT</span></div>
+  <div class="relative mx-auto mt-3" style="height:132px;max-width:260px;overflow:hidden">
+   <div style="position:absolute;left:50%;top:4px;transform:translateX(-50%);width:220px;height:220px;border-radius:50%;background:conic-gradient(from 270deg,#dc5261 0deg,#e6b34b 90deg,#149d78 180deg);mask:radial-gradient(circle,transparent 0 66%,#000 67% 76%,transparent 77%);-webkit-mask:radial-gradient(circle,transparent 0 66%,#000 67% 76%,transparent 77%)"></div>
+   <i id="ownerLiveNeedle" style="position:absolute;left:calc(50% - 2px);bottom:5px;width:4px;height:100px;border-radius:4px;background:#20364d;transform-origin:50% 100%;transform:rotate(0deg);transition:transform .8s ease"></i>
+   <b id="ownerLiveBiasValue" style="position:absolute;bottom:0;left:0;right:0;text-align:center;color:#20364d;font-size:18px">WAIT</b>
+  </div>
+  <div class="flex justify-between text-[10px] font-bold" style="color:#60758b"><span>SELL</span><span>NETRAL</span><span>BUY</span></div>
+  <p id="ownerLiveBiasReason" class="text-xs mt-2 text-center" style="color:#60758b">Menunggu candle valid.</p>
+ </div>
+ <div class="grid grid-cols-3 gap-2 mt-3">
+  <div class="rounded-xl p-3" style="background:#f0f5f9"><b id="ownerLiveMethodCount" class="text-xl" style="color:#087e9d">0/10</b><small class="block text-[10px]" style="color:#60758b">Metode siap / terhitung</small></div>
+  <div class="rounded-xl p-3" style="background:#f0f5f9"><b id="ownerLiveBullCount" class="text-xl" style="color:#08764e">0</b><small class="block text-[10px]" style="color:#60758b">Bullish</small></div>
+  <div class="rounded-xl p-3" style="background:#f0f5f9"><b id="ownerLiveBearCount" class="text-xl" style="color:#b4233b">0</b><small class="block text-[10px]" style="color:#60758b">Bearish</small></div>
+ </div>
+ <div id="ownerLiveMethods" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3"><p class="text-xs" style="color:#60758b">Menunggu hasil scan metode.</p></div>
+ <div class="rounded-xl p-3 mt-3" style="background:#f5f9fc;border:1px solid #d8e4ed">
+  <b class="text-sm" style="color:#17324b">RUNNING PIPS · POSISI VIRTUAL OWNER</b>
+  <div class="grid grid-cols-3 gap-2 mt-2">
+   <div><b id="ownerLiveOpenCount" class="text-lg" style="color:#17324b">0</b><small class="block text-[10px]" style="color:#60758b">Posisi aktif</small></div>
+   <div><b id="ownerLiveFloatPips" class="text-lg" style="color:#087e9d">0.0</b><small class="block text-[10px]" style="color:#60758b">Total floating pips</small></div>
+   <div><b id="ownerLiveBestPips" class="text-lg" style="color:#08764e">0.0</b><small class="block text-[10px]" style="color:#60758b">Pips terbaik</small></div>
+  </div>
+  <p id="ownerLivePipsStatus" class="text-[10px] mt-2" style="color:#60758b">Menunggu feed live dan posisi virtual.</p>
+ </div>
+</div>
+<script id="owner-live-workbench-script">
+(function(){
+ function start(){
+  const root=document.getElementById('ownerLiveWorkbench'),analyze=document.getElementById('tab-analyze');if(!root||!analyze)return;
+  function tick(){
+   const role=String(window.currentRole||(typeof currentRole!=='undefined'?currentRole:'')).toLowerCase();
+   const owner=['owner','super_admin'].includes(role);
+   root.style.display=owner?'block':'none';if(!owner)return;
+   const data=window.lastSMCChartData,rows=Array.isArray(data&&data.timeframes)?data.timeframes:[];
+   const methods=rows.filter(r=>r&&r.status==='ok'&&Array.isArray(r.confluence&&r.confluence.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe})));
+   const unique=[...new Map(methods.map(m=>[String(m.method),m])).values()];
+   const bull=unique.filter(m=>String(m.bias).toUpperCase()==='BULLISH'),bear=unique.filter(m=>String(m.bias).toUpperCase()==='BEARISH');
+   const bw=bull.reduce((n,m)=>n+(Number(m.weight)||0),0),sw=bear.reduce((n,m)=>n+(Number(m.weight)||0),0),share=bw+sw?Math.round(bw/(bw+sw)*100):50;
+   const side=bw+sw===0?'WAIT':share>=60?'BUY':share<=40?'SELL':'NETRAL';
+   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v)};
+   set('ownerLiveBiasLabel',side);set('ownerLiveBiasValue',side);set('ownerLiveMethodCount',unique.length+'/10');set('ownerLiveBullCount',bull.length);set('ownerLiveBearCount',bear.length);
+   const needle=document.getElementById('ownerLiveNeedle');if(needle)needle.style.transform='rotate('+(-90+share*1.8)+'deg)';
+   set('ownerLiveBiasReason',bw+sw?'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · skor arah, bukan win rate.':'Belum ada bobot arah dari candle valid.');
+   set('ownerLiveEngineStatus',data?'AUTO · '+rows.length+' TF':'MENUNGGU DATA');
+   const host=document.getElementById('ownerLiveMethods');if(host){
+    host.innerHTML=unique.length?unique.map(m=>'<div class="rounded-xl p-3" style="background:#f0f5f9;border:1px solid #d8e4ed"><div class="flex justify-between gap-2"><b style="color:#20364d">'+String(m.method||'Metode').replace(/[<>&"]/g,'')+'</b><b style="color:'+(m.bias==='BULLISH'?'#08764e':m.bias==='BEARISH'?'#b4233b':'#946200')+'">'+String(m.bias||'NEUTRAL')+'</b></div><p class="text-[11px] mt-1" style="color:#60758b">'+String(m.detail||'Data belum cukup').replace(/[<>&"]/g,'')+'</p><small style="color:#60758b">Bobot '+(Number(m.weight)||0).toFixed(1)+' · '+String(m.tf||'')+'</small></div>').join(''):'<p class="text-xs" style="color:#60758b">Belum ada candle valid. Metode menunggu data, bukan dinyatakan berhasil.</p>';
+   }
+   const textOf=id=>document.getElementById(id)?.textContent?.trim()||'0';
+   set('ownerLiveOpenCount',textOf('ozfOpenPositions'));set('ownerLiveFloatPips',textOf('ozfFloating'));set('ownerLiveBestPips',textOf('ozfPips'));
+   const feed=textOf('ozfFeed');set('ownerLivePipsStatus',feed&&feed!=='Menunggu...'?('Feed '+feed+' · nilai mengikuti posisi virtual yang sedang berjalan.'):'Pips belum bergerak: menunggu feed live/posisi virtual.');
+  }
+  tick();setInterval(tick,2000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
