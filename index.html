@@ -2667,8 +2667,8 @@ function ritelSetInstrumentEverywhere(symbol){
  if(notice)notice.textContent='Instrumen aktif: '+symbol+'. '+(symbol==='BTCUSD'?'Prioritas BTCUSD akhir pekan.':'Prioritas XAUUSD hari kerja.')+' Bias harga, SMC, FVG, BOS/CHoCH, supply/demand dan Zero Floating mengikuti pilihan ini; setup hanya tampil setelah data live tervalidasi.';
  document.querySelectorAll('[data-ritelai-instrument-label]').forEach(el=>el.textContent=symbol);
  const rlm=document.getElementById('ownerRlmStatus'),rtl=document.getElementById('ownerRtlStatus');
- if(rlm)rlm.textContent='MONITOR '+symbol+' · MENUNGGU VALIDASI CANDLE';
- if(rtl)rtl.textContent='MONITOR '+symbol+' · MENUNGGU VALIDASI CANDLE';
+ if(rlm)rlm.textContent='RLM · KERANGKA UJI · SKOR OTOMATIS BELUM AKTIF';
+ if(rtl)rtl.textContent='RTL · KERANGKA · FILTER BELUM DIJALANKAN';
  if(typeof loadMarketTradingViewChart==='function')loadMarketTradingViewChart();
  if(typeof loadMarketIntelligence==='function')loadMarketIntelligence({silent:true});
  if(typeof scheduleSMCAutoRefresh==='function')scheduleSMCAutoRefresh(true);
@@ -4147,7 +4147,7 @@ async function requestAnalysis(){
   if(uploadId)await supabaseClient.from('chart_uploads').update({status:'failed',completed_at:new Date().toISOString(),error_message:message.slice(0,500)}).eq('id',uploadId);
   window.currentChartUploadId=null;
   say('Analisis belum berhasil',message);
-  toast('Upload/analisis gagal. Periksa pesan pada panel hasil.');
+  toast('Analisis gagal: '+message.slice(0,180));
   await Promise.allSettled([refreshAnalysisQuota(),refreshUploadStats()]);
  }finally{
   if(button){button.disabled=false;button.innerHTML=button.dataset.originalText||'<i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Siapkan analisis';}
@@ -4720,9 +4720,9 @@ async function runSMCWorkbench(options={}){
   document.getElementById('smcDisclaimer').textContent=data.disclaimer||'Analisis estimasi berbasis candle tertutup.';
   status.textContent='Diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
   const rlmStatus=document.getElementById('ownerRlmStatus'),rtlStatus=document.getElementById('ownerRtlStatus');
-  const methodState=valid.length?('DATA SMC '+symbol+' · '+valid.length+'/'+rows.length+' TF VALID'):'DATA '+symbol+' BELUM CUKUP';
-  if(rlmStatus)rlmStatus.textContent='RLM · '+methodState;
-  if(rtlStatus)rtlStatus.textContent='RTL · '+methodState;
+  // SMC feed health is not an RLM/RTL execution result. Keep experimental frameworks explicitly separate.
+  if(rlmStatus)rlmStatus.textContent='RLM · KERANGKA UJI · SKOR OTOMATIS BELUM AKTIF';
+  if(rtlStatus)rtlStatus.textContent='RTL · KERANGKA · FILTER BELUM DIJALANKAN';
  }catch(e){
   if(status)status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');
   console.error('runSMCWorkbench:',e);
