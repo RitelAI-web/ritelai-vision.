@@ -13,7 +13,7 @@ test('website shell and mobile navigation remain present', () => {
   assert.match(html, /name="viewport"/i);
   assert.match(html, /rv-native-bottom/);
   assert.match(html, /data-rv-nav="market"/);
-  assert.match(html, /data-rv-nav="menu"/);
+  assert.doesNotMatch(html, /data-rv-nav="menu"/); // Menu is intentionally in the header drawer, not the bottom bar.
   assert.match(html, /data-tab="news" onclick="showTab\('news',this\)"/);
 });
 
