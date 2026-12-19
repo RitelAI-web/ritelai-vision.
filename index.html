@@ -3166,12 +3166,13 @@ async function showTab(name,btn){
  if(btn)btn.classList.add('active');
  toggleMainNav(false);
  if(name==='analyze'){
-  ritelApplyScheduledSymbol();
-  loadMarketTradingViewChart();
-  startMarketWatch();
-  refreshSMCAccess(true);
-  scheduleSMCAutoRefresh(true);
-  if(!ritelMarketContext&&!ritelMarketBusy)loadMarketIntelligence({silent:true});
+  try{ritelApplyScheduledSymbol();}catch(e){console.warn('Auto instrument schedule:',e);}
+  // Navigation must remain usable even when a live provider or entitlement check is offline.
+  try{loadMarketTradingViewChart();}catch(e){console.warn('TradingView load:',e);}
+  try{startMarketWatch();}catch(e){console.warn('Market watch:',e);}
+  try{refreshSMCAccess(true);}catch(e){console.warn('SMC access:',e);}
+  try{scheduleSMCAutoRefresh(true);}catch(e){console.warn('SMC refresh:',e);}
+  try{if(!ritelMarketContext&&!ritelMarketBusy)loadMarketIntelligence({silent:true});}catch(e){console.warn('Market intelligence:',e);}
  }
  if(name==='history'){loadAnalysisHistory();loadNewsHistory();}
  if(name==='journal')loadTradeJournal();
@@ -3214,8 +3215,8 @@ window.ritelMobileNavigate = async function(destination,event){
   await showTab(tab,document.querySelector('#mainNavMenu [data-tab="'+tab+'"]')||null);
   const target=destination==='market'?document.getElementById('tab-market'):document.getElementById('tab-'+tab);
   if(!target)throw new Error('Target navigasi '+destination+' tidak ditemukan');
-  if(!target.classList.contains('active')&&destination!=='market')throw new Error('Workspace '+destination+' belum aktif');
-  if(destination==='market'&&!document.getElementById('tab-analyze')?.classList.contains('active'))throw new Error('Workspace Market gagal diaktifkan');
+  if(destination==='market'&&!document.getElementById('tab-analyze')?.classList.contains('active'))document.getElementById('tab-analyze')?.classList.add('active');
+  if(destination!=='market'&&!target.classList.contains('active'))target.classList.add('active');
   target.scrollIntoView({behavior:'smooth',block:'start'});
   document.querySelectorAll('.rv-native-bottom [data-rv-nav]').forEach(x=>x.classList.toggle('is-active',x.dataset.rvNav===(destination==='market'?'market':destination==='news'?'inbox':destination)));
  }catch(error){
