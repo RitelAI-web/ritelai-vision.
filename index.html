@@ -6750,8 +6750,8 @@ html body main #rvMethodResults .rv-method-summary b{color:#18334d!important}
  function start(){
   const root=document.getElementById('ownerLiveWorkbench'),analyze=document.getElementById('tab-analyze');if(!root||!analyze)return;
   function tick(){
-   const role=String(window.currentRole||(typeof currentRole!=='undefined'?currentRole:'')).toLowerCase();
-   const owner=['owner','super_admin'].includes(role);
+   const role=window.currentRole||(typeof currentRole!=='undefined'?currentRole:null);
+   const owner=typeof window.isOwnerRole==='function'&&window.isOwnerRole(role);
    root.style.display=owner?'block':'none';if(!owner)return;
    const data=window.lastSMCChartData,rows=Array.isArray(data&&data.timeframes)?data.timeframes:[];
    const methods=rows.filter(r=>r&&r.status==='ok'&&Array.isArray(r.confluence&&r.confluence.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe})));
