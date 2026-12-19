@@ -5043,7 +5043,7 @@ main{background:transparent!important}
   try{
    const {data:{session}}=await supabaseClient.auth.getSession();
    if(!session){status.textContent='Login diperlukan';note.textContent='Masuk ke akun RitelAI untuk melihat statistik jurnal pribadi.';return;}
-   const {data,error}=await supabaseClient.from('trade_journal').select('status,pnl_amount,opened_at,closed_at').order('closed_at',{ascending:false}).limit(2000);
+   const {data,error}=await supabaseClient.from('trade_journal').select('status,pnl_amount,opened_at,closed_at').eq('user_id',session.user.id).order('closed_at',{ascending:false}).limit(2000);
    if(error)throw error;
    const rows=data||[],closed=rows.filter(x=>String(x.status||'').toUpperCase()==='CLOSED'&&x.pnl_amount!==null&&x.pnl_amount!==undefined&&Number.isFinite(Number(x.pnl_amount)));
    const range=$('rtStatsRange')?.value||'all',now=Date.now(),today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
@@ -5053,8 +5053,8 @@ main{background:transparent!important}
     if(range!=='all')return now-Date.parse(date)<=Number(range)*86400000;
     return true;
    });
-   const wins=filtered.filter(x=>Number(x.pnl_amount)>0),losses=filtered.filter(x=>Number(x.pnl_amount)<0),net=filtered.reduce((s,x)=>s+Number(x.pnl_amount),0),grossWin=wins.reduce((s,x)=>s+Number(x.pnl_amount),0),grossLoss=Math.abs(losses.reduce((s,x)=>s+Number(x.pnl_amount),0));
-   const fmt=v=>money(v),winRate=filtered.length?(wins.length/filtered.length*100):null,avgWin=wins.length?grossWin/wins.length:null,avgLoss=losses.length?grossLoss/losses.length:null;
+   const decided=filtered.filter(x=>Number(x.pnl_amount)!==0),wins=decided.filter(x=>Number(x.pnl_amount)>0),losses=decided.filter(x=>Number(x.pnl_amount)<0),net=filtered.reduce((s,x)=>s+Number(x.pnl_amount),0),grossWin=wins.reduce((s,x)=>s+Number(x.pnl_amount),0),grossLoss=Math.abs(losses.reduce((s,x)=>s+Number(x.pnl_amount),0));
+   const fmt=v=>money(v),winRate=decided.length?(wins.length/decided.length*100):null,avgWin=wins.length?grossWin/wins.length:null,avgLoss=losses.length?grossLoss/losses.length:null;
    $('rtStatsWinRate').textContent=winRate===null?'—':winRate.toFixed(1)+'%';
    $('rtStatsNet').textContent=fmt(net);
    $('rtStatsPF').textContent=grossLoss? (grossWin/grossLoss).toFixed(2):grossWin>0?'∞':'—';
@@ -5062,8 +5062,8 @@ main{background:transparent!important}
    $('rtStatsWinsLosses').textContent=wins.length+' / '+losses.length;
    $('rtStatsAverage').textContent=(avgWin===null?'—':fmt(avgWin))+' / '+(avgLoss===null?'—':fmt(avgLoss));
    $('rtStatsOpen').textContent=String(rows.filter(x=>String(x.status||'').toUpperCase()==='OPEN').length);
-   status.textContent='Tersinkron · '+filtered.length+' transaksi terverifikasi';
-   note.textContent=filtered.length?'Hanya transaksi CLOSED dengan P/L yang tercatat dihitung. Flat trade tidak masuk wins/losses; timezone filter tanggal: Asia/Jakarta.':'Belum ada transaksi selesai pada rentang ini. Tidak ada angka contoh yang ditampilkan.';
+   status.textContent='Tersinkron · '+filtered.length+' CLOSED · '+decided.length+' trade berarah';
+   note.textContent=filtered.length?'Hanya transaksi CLOSED milik akun login dengan P/L tercatat yang dihitung. Flat tidak masuk denominator win rate, win/loss, atau profit factor; OPEN dan CANCELLED dikecualikan. RLS tetap wajib aktif; timezone filter: Asia/Jakarta.':'Belum ada transaksi selesai pada rentang ini. Tidak ada angka contoh yang ditampilkan.';
   }catch(e){status.textContent='Gagal memuat';note.textContent=e?.message||'Statistik tidak dapat dimuat.';}
  };
  $('rtStatsRefresh')?.addEventListener('click',()=>window.loadTratioParityStats());
