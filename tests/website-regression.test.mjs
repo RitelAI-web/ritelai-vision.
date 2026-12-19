@@ -65,3 +65,12 @@ test('owner XAUUSD strategy and news workspaces stay behind owner-role visibilit
   assert.match(html, /ALUR KONFLUENSI · XAUUSD/);
   assert.match(html, /PRE-RELEASE → ACTUAL → REVIEW/);
 });
+
+test('fixed mobile navigation handlers are exported from the app closure', () => {
+  assert.match(html, /window\.showTab\s*=\s*showTab\s*;/);
+  assert.match(html, /window\.openWorkspaceSection\s*=\s*openWorkspaceSection\s*;/);
+  assert.match(html, /window\.openWorkspaceTab\s*=\s*openWorkspaceTab\s*;/);
+  assert.match(html, /onclick="window\.openWorkspaceSection\('tab-market'\)"/);
+  assert.match(html, /onclick="window\.showTab\('news'/);
+  assert.match(html, /onclick="window\.ritelOpenAnalysisFromPlus\(event\)"/);
+});
