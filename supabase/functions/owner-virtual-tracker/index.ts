@@ -331,7 +331,9 @@ Deno.serve(async(req)=>{
      }catch{}
      if(structureInvalid){
       const closedAt=new Date().toISOString();
-      const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_INVALID",closed_at:closedAt,close_reason:structureReason,last_tick_at:closedAt};
+      const riskDistance=Math.abs(Number(p.entry_price)-Number(p.stop_loss));
+       const realizedR=riskDistance>0?((p.side==="BUY"?now-Number(p.entry_price):Number(p.entry_price)-now)/riskDistance):null;
+       const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_INVALID",closed_at:closedAt,close_price:now,close_pips:+raw.toFixed(2),realized_r:realizedR===null?null:+realizedR.toFixed(3),close_reason:structureReason,last_tick_at:closedAt};
       const {error:closeError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1","TP2"]);
       if(closeError)throw closeError;
       updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
@@ -362,7 +364,10 @@ Deno.serve(async(req)=>{
      if(status==="TP2"&&String(p.status)!=="TP2")targetAlerts.push({position:p,target:"TP2",price:now});
      if(status==="TP3"&&String(p.status)!=="TP3")targetAlerts.push({position:p,target:"TP3",price:now});
      const closeReason=ambiguousCross?"AMBIGUOUS · Satu sampel harga melewati SL dan TP; urutan intrabar tidak dapat diverifikasi.":status==="SL"?"SL tersentuh berdasarkan quote live.":status==="TP3"?"TP3 tercapai berdasarkan quote live.":null;
-     const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),stop_loss:protectedStop,status,last_tick_at:new Date().toISOString(),closed_at:closed?new Date().toISOString():null,close_reason:closed?closeReason:null};
+     const closedAt=closed?new Date().toISOString():null;
+      const riskDistance=Math.abs(Number(p.entry_price)-Number(p.stop_loss));
+      const realizedR=riskDistance>0?((p.side==="BUY"?now-Number(p.entry_price):Number(p.entry_price)-now)/riskDistance):null;
+      const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),stop_loss:protectedStop,status,last_tick_at:closedAt||new Date().toISOString(),closed_at:closedAt,close_price:closed?now:null,close_pips:closed?+raw.toFixed(2):null,realized_r:closed&&realizedR!==null?+realizedR.toFixed(3):null,close_reason:closed?closeReason:null};
      const {error:up}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId);if(up)throw up;
      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
     }catch(e){
