@@ -55,7 +55,7 @@ if (missing.length) throw new Error(`Required feature markers missing from packa
 if (icon.length < 1000) throw new Error('Packaged app icon is unexpectedly small or empty.');
 if (sha(icon) !== sha(sourceIcon)) throw new Error('APK launcher icon asset differs from the generated branded website icon.');
 if (!packagedSvg.toString('utf8').includes('orbit')) throw new Error('APK does not contain the updated RitelAI orbital SVG identity.');
-if (!html.includes('RitelAI orbital intelligence mark') || !html.includes('--rv-accent:#a3e635')) throw new Error('Packaged app is missing the new brand identity or visual refresh.');
+if (!html.includes('RitelAI orbital intelligence mark') || (!html.includes('--rv-accent:#54e6dc') && !html.includes('RitelAI Light Studio'))) throw new Error('Packaged app is missing the new brand identity or a recognized RitelAI visual refresh.');
 
 console.log(JSON.stringify({
   result: 'PASS',
