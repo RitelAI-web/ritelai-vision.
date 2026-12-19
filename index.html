@@ -937,7 +937,37 @@ main button.btn,main .btn{border-radius:12px!important}
 @media(max-width:767px){main{padding:14px 12px 110px!important}header.sticky>div{padding:10px 12px!important}.brandtitle{font-size:14px!important}#rv-terminal-overview{border-radius:18px!important;padding:15px!important}#rv-terminal-overview .rv-terminal-head{align-items:flex-start}#rv-terminal-overview .rv-terminal-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#rv-terminal-overview .rv-terminal-card{padding:11px!important}#rv-terminal-overview .rv-terminal-card strong{font-size:19px!important}#rv-terminal-overview .rv-terminal-lower{grid-template-columns:1fr!important;gap:9px!important}#workspaceLauncher .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#workspaceLauncher button{min-height:100px!important;padding:12px!important}#mainNavMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#mainNavMenu .nav-group-label{grid-column:1/-1;margin-top:7px}.panel>.glass{padding:14px!important}.rv-native-bottom{padding-bottom:env(safe-area-inset-bottom)!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
-</head>
+<style id="ritelai-navigation-refinement-v5">\n
+/* RitelAI refinement pass: soften the light surfaces and give feature navigation a clear hierarchy. */
+:root{color-scheme:light;--rv-bg:#e9eeeb;--rv-surface:#f4f6f4;--rv-surface-2:#edf1ee;--rv-line:#d7e0da;--rv-ink:#24332e;--rv-muted:#687870;--rv-teal:#167b70}
+html,body{background:#e9eeeb!important;color:#24332e}
+body{background:linear-gradient(180deg,#e8eeeb 0%,#edf1ee 48%,#e7ece9 100%)!important}
+body:before{opacity:.06;background-image:linear-gradient(rgba(38,67,55,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(38,67,55,.05) 1px,transparent 1px)}
+main{color:#263831}
+main .glass,main .panel>.glass,main .panel>.grid>.glass{background:#f4f6f4!important;border:1px solid #d8e1dc!important;box-shadow:0 8px 24px rgba(31,55,45,.055)!important;color:#273831!important}
+main .glass:hover{border-color:#c5d5cd!important}
+main .muted{color:#687870!important}
+main .pill{background:#e5eeea!important;border-color:#d1ded7!important;color:#315d51!important}
+main .nav-menu{background:#e3eae6!important;border:1px solid #d1dcd5!important;box-shadow:0 12px 30px rgba(31,55,45,.09)!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px!important;padding:14px!important}
+main .nav-group-label{color:#557066!important;font-size:10px!important;letter-spacing:.13em!important;padding:12px 5px 5px!important;border-bottom:1px solid #d1dcd5!important}
+main .nav-group-label:not(:first-child){margin-top:8px!important;border-top:0!important}
+main .navbtn{justify-content:flex-start!important;white-space:normal!important;text-align:left;min-height:52px!important;padding:11px 12px!important;border:1px solid #d9e2dc!important;background:#f6f8f6!important;color:#465950!important;border-radius:13px!important;line-height:1.25}
+main .navbtn i{width:18px;flex:0 0 18px;text-align:center;color:#438477}
+main .navbtn:hover{background:#edf3ef!important;border-color:#b9cec3!important;color:#203d33!important;transform:translateY(-1px)}
+main .navbtn.active{background:#dcece5!important;border-color:#a9cdbd!important;color:#145f50!important;box-shadow:inset 3px 0 #168071!important}
+main .navbtn.active i{color:#167b70;filter:none}
+main .field{background:#f8faf8!important;color:#263831!important;border-color:#d1dcd5!important}
+main .btn.primary{background:linear-gradient(120deg,#168477,#3478b9)!important}
+#xauMethodLibrary{background:#f2f5f2!important}
+#xauMethodLibrary article,#xauMethodLibrary .rounded-xl{background:#edf2ee!important;border-color:#d5dfd8!important}
+#xauMethodLibrary .text-slate-600{color:#65756d!important}
+@media(max-width:767px){
+ main .nav-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:10px!important}
+ main .nav-group-label{grid-column:1/-1!important}
+ main .navbtn{min-height:50px!important;padding:10px!important;font-size:10px!important}
+}
+@media(min-width:768px){main .nav-menu{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+\n</style>\n</head>
 <body class="min-h-screen">
 <div id="rvScrollProgress" aria-hidden="true"></div>
 <div class="min-h-screen">
