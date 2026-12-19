@@ -1524,6 +1524,7 @@ main .panel [class*="shadow-"]{box-shadow:0 4px 16px rgba(30,57,88,.045)!importa
   <button class="navbtn active" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-chart-line"></i><span>Analisis AI</span></button>
   <button class="navbtn" data-tab="simulator" onclick="showTab('simulator',this)"><i class="fa-solid fa-calculator"></i><span>Simulator Broker</span></button>
   <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-candlestick"></i><span>Market Live</span></button>
+  <button class="navbtn" data-tab="tools" onclick="showTab('tools',this)"><i class="fa-solid fa-calculator"></i><span>Trading Tools & Stats</span></button>
   
   <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender</span></button>
   <div class="nav-group-label">CATATAN & PEMBELAJARAN</div>
@@ -1850,6 +1851,53 @@ main .panel [class*="shadow-"]{box-shadow:0 4px 16px rgba(30,57,88,.045)!importa
     <div id="economicCalendar" class="space-y-3 mt-4"><p class="muted text-xs">Mengambil jadwal ekonomi...</p></div>
    </div>
    <p id="marketDisclaimer" class="muted text-[10px] leading-5 mt-4">Harga indikatif dari penyedia pihak ketiga, bukan kuotasi broker. Persentase BUY/SELL/WAIT adalah skor skenario model, bukan probabilitas profit atau win rate. Keyakinan model ditampilkan terpisah. Pembaruan dipercepat menjelang dan sesudah rilis.</p>
+  </div>
+ </section>
+ <section id="tab-tools" class="panel">
+  <div class="glass rounded-2xl p-4 md:p-5 mb-4">
+   <div class="flex flex-wrap items-center justify-between gap-3"><div><span class="text-[10px] tracking-widest text-cyan-300 font-bold">TRATIO-INSPIRED WORKSPACE</span><h2 class="font-extrabold text-xl mt-1">Trading Tools & Performance</h2><p class="muted text-xs mt-1">Kalkulator risiko berbasis spesifikasi broker dan statistik dari transaksi jurnal yang benar-benar tercatat.</p></div><span id="tratioStatsStatus" class="pill">Belum dimuat</span></div>
+   <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+    <article class="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+     <div class="text-[10px] tracking-widest muted font-bold">LOT SIZE CALCULATOR</div>
+     <label class="block text-xs muted mt-3">Saldo akun (USD)<input id="rtLotBalance" class="field mt-1" type="number" min="0" step="any" value="1000"></label>
+     <label class="block text-xs muted mt-2">Risiko (%)<input id="rtLotRisk" class="field mt-1" type="number" min="0.01" max="100" step="0.01" value="1"></label>
+     <label class="block text-xs muted mt-2">Jarak stop loss (pip)<input id="rtLotStop" class="field mt-1" type="number" min="0.01" step="any" value="30"></label>
+     <label class="block text-xs muted mt-2">Nilai 1 pip per 1 lot (USD)<input id="rtLotPipValue" class="field mt-1" type="number" min="0.000001" step="any" value="10"></label>
+     <div class="rounded-lg bg-cyan-950/30 border border-cyan-900/50 p-3 mt-3"><span class="muted text-[10px]">UKURAN LOT BERDASARKAN RISIKO</span><b id="rtLotResult" class="block text-2xl mt-1">—</b><span id="rtLotRiskMoney" class="muted text-[10px]">Masukkan spesifikasi broker yang sesuai.</span></div>
+    </article>
+    <article class="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+     <div class="text-[10px] tracking-widest muted font-bold">RISK : REWARD PLANNER</div>
+     <label class="block text-xs muted mt-3">Arah posisi<select id="rtRrSide" class="field mt-1"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
+     <label class="block text-xs muted mt-2">Harga entry<input id="rtRrEntry" class="field mt-1" type="number" min="0" step="any" value="3000"></label>
+     <label class="block text-xs muted mt-2">Stop loss<input id="rtRrStop" class="field mt-1" type="number" min="0" step="any" value="2990"></label>
+     <label class="block text-xs muted mt-2">Take profit 1<input id="rtRrTp1" class="field mt-1" type="number" min="0" step="any" value="3020"></label>
+     <label class="block text-xs muted mt-2">Take profit 2<input id="rtRrTp2" class="field mt-1" type="number" min="0" step="any" value="3030"></label>
+     <div class="rounded-lg bg-cyan-950/30 border border-cyan-900/50 p-3 mt-3"><span class="muted text-[10px]">RISK / REWARD TP1 · TP2</span><b id="rtRrResult" class="block text-lg mt-1">—</b><span id="rtRrBreakeven" class="muted text-[10px]">Pastikan level sesuai harga dan contract broker.</span></div>
+    </article>
+    <article class="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+     <div class="text-[10px] tracking-widest muted font-bold">PIP VALUE CALCULATOR</div>
+     <label class="block text-xs muted mt-3">Ukuran lot<input id="rtPipLots" class="field mt-1" type="number" min="0" step="any" value="0.10"></label>
+     <label class="block text-xs muted mt-2">Nilai 1 pip per 1 lot (USD)<input id="rtPipUnit" class="field mt-1" type="number" min="0" step="any" value="10"></label>
+     <label class="block text-xs muted mt-2">Pergerakan (pip)<input id="rtPipMove" class="field mt-1" type="number" step="any" value="50"></label>
+     <div class="rounded-lg bg-cyan-950/30 border border-cyan-900/50 p-3 mt-3"><span class="muted text-[10px]">NILAI PER PIP · HASIL PERGERAKAN</span><b id="rtPipResult" class="block text-lg mt-1">—</b><span id="rtPipDetail" class="muted text-[10px]">Gunakan nilai pip sesuai spesifikasi simbol di broker.</span></div>
+    </article>
+   </div>
+   <p class="muted text-[10px] leading-5 mt-3">Catatan: kalkulator tidak menebak contract size atau pip value broker. Nilai default hanya contoh input yang harus dikonfirmasi di spesifikasi simbol akun Anda. Hasil tidak mengeksekusi order.</p>
+  </div>
+  <div class="glass rounded-2xl p-4 md:p-5">
+   <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-bold text-lg">Verified Trading Statistics</h3><p class="muted text-xs mt-1">Diambil dari trade_journal milik akun yang sedang login. Hanya transaksi CLOSED dengan P/L tercatat yang dihitung.</p></div><div class="flex gap-2"><select id="rtStatsRange" class="field text-xs"><option value="all">Semua data</option><option value="today">Hari ini</option><option value="30">30 hari</option><option value="7">7 hari</option></select><button class="btn primary" type="button" id="rtStatsRefresh">Perbarui</button></div></div>
+   <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
+    <div class="rounded-xl bg-slate-950/70 p-3"><span class="muted text-[10px]">WIN RATE</span><b id="rtStatsWinRate" class="block text-xl mt-1">—</b></div>
+    <div class="rounded-xl bg-slate-950/70 p-3"><span class="muted text-[10px]">NET P/L (USD)</span><b id="rtStatsNet" class="block text-xl mt-1">—</b></div>
+    <div class="rounded-xl bg-slate-950/70 p-3"><span class="muted text-[10px]">PROFIT FACTOR</span><b id="rtStatsPF" class="block text-xl mt-1">—</b></div>
+    <div class="rounded-xl bg-slate-950/70 p-3"><span class="muted text-[10px]">CLOSED TRADES</span><b id="rtStatsCount" class="block text-xl mt-1">—</b></div>
+   </div>
+   <div class="grid grid-cols-2 md:grid-cols-3 gap-2 mt-3">
+    <div class="rounded-xl border border-slate-800 p-3"><span class="muted text-[10px]">WINS / LOSSES</span><b id="rtStatsWinsLosses" class="block mt-1">—</b></div>
+    <div class="rounded-xl border border-slate-800 p-3"><span class="muted text-[10px]">AVG WIN / LOSS</span><b id="rtStatsAverage" class="block mt-1">—</b></div>
+    <div class="rounded-xl border border-slate-800 p-3"><span class="muted text-[10px]">OPEN POSITIONS</span><b id="rtStatsOpen" class="block mt-1">—</b></div>
+   </div>
+   <p id="rtStatsNote" class="muted text-[10px] mt-3">Login diperlukan untuk memuat statistik privat.</p>
   </div>
  </section>
  <section id="tab-history" class="panel">
@@ -4959,5 +5007,67 @@ main{background:transparent!important}
 })();
 </script>
 
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const num=id=>{const v=Number($(id)?.value);return Number.isFinite(v)?v:NaN;};
+ const money=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(v);
+ function calculateLot(){
+  const balance=num('rtLotBalance'),risk=num('rtLotRisk'),stop=num('rtLotStop'),pip=num('rtLotPipValue');
+  const valid=balance>0&&risk>0&&risk<=100&&stop>0&&pip>0;
+  $('rtLotResult').textContent=valid?(balance*risk/100/(stop*pip)).toFixed(3)+' lot':'Periksa input';
+  $('rtLotRiskMoney').textContent=valid?'Risiko maksimum '+money(balance*risk/100)+' · '+money(stop*pip)+' risiko per 1 lot':'Saldo, risiko, stop dan pip value harus valid.';
+ }
+ function calculateRR(){
+  const side=$('rtRrSide')?.value||'BUY',entry=num('rtRrEntry'),sl=num('rtRrStop'),tp1=num('rtRrTp1'),tp2=num('rtRrTp2');
+  const risk=side==='BUY'?entry-sl:sl-entry,r1=side==='BUY'?tp1-entry:entry-tp1,r2=side==='BUY'?tp2-entry:entry-tp2;
+  if(!(entry>0&&risk>0&&r1>0&&r2>0)){$('rtRrResult').textContent='Level tidak valid';$('rtRrBreakeven').textContent='BUY: SL di bawah entry dan TP di atas. SELL: kebalikannya.';return;}
+  $('rtRrResult').textContent='1 : '+(r1/risk).toFixed(2)+' · 1 : '+(r2/risk).toFixed(2);
+  $('rtRrBreakeven').textContent='Risk '+risk+' · TP1 '+r1+' · TP2 '+r2+' · Break-even TP1 '+(100/(1+r1/risk)).toFixed(1)+'%';
+ }
+ function calculatePip(){
+  const lots=num('rtPipLots'),unit=num('rtPipUnit'),move=num('rtPipMove');
+  if(!(lots>=0&&unit>0&&Number.isFinite(move))){$('rtPipResult').textContent='Periksa input';return;}
+  $('rtPipResult').textContent=money(lots*unit)+' / pip';
+  $('rtPipDetail').textContent='Hasil untuk '+move+' pip: '+money(lots*unit*move);
+ }
+ function bind(ids,fn){ids.forEach(id=>$(id)?.addEventListener('input',fn));}
+ bind(['rtLotBalance','rtLotRisk','rtLotStop','rtLotPipValue'],calculateLot);
+ bind(['rtRrSide','rtRrEntry','rtRrStop','rtRrTp1','rtRrTp2'],calculateRR);
+ bind(['rtPipLots','rtPipUnit','rtPipMove'],calculatePip);
+ calculateLot();calculateRR();calculatePip();
+ window.loadTratioParityStats=async function(){
+  const status=$('tratioStatsStatus'),note=$('rtStatsNote');
+  if(!window.supabaseClient){status.textContent='Koneksi belum siap';note.textContent='Supabase belum terhubung.';return;}
+  try{
+   const {data:{session}}=await window.supabaseClient.auth.getSession();
+   if(!session){status.textContent='Login diperlukan';note.textContent='Masuk ke akun RitelAI untuk melihat statistik jurnal pribadi.';return;}
+   const {data,error}=await window.supabaseClient.from('trade_journal').select('status,pnl_amount,opened_at,closed_at').order('closed_at',{ascending:false}).limit(2000);
+   if(error)throw error;
+   const rows=data||[],closed=rows.filter(x=>String(x.status||'').toUpperCase()==='CLOSED'&&x.pnl_amount!==null&&x.pnl_amount!==undefined&&Number.isFinite(Number(x.pnl_amount)));
+   const range=$('rtStatsRange')?.value||'all',now=Date.now(),today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
+   const filtered=closed.filter(x=>{
+    const date=x.closed_at||x.opened_at;if(!date)return false;
+    if(range==='today')return new Date(date).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})===today;
+    if(range!=='all')return now-Date.parse(date)<=Number(range)*86400000;
+    return true;
+   });
+   const wins=filtered.filter(x=>Number(x.pnl_amount)>0),losses=filtered.filter(x=>Number(x.pnl_amount)<0),net=filtered.reduce((s,x)=>s+Number(x.pnl_amount),0),grossWin=wins.reduce((s,x)=>s+Number(x.pnl_amount),0),grossLoss=Math.abs(losses.reduce((s,x)=>s+Number(x.pnl_amount),0));
+   const fmt=v=>money(v),winRate=filtered.length?(wins.length/filtered.length*100):null,avgWin=wins.length?grossWin/wins.length:null,avgLoss=losses.length?grossLoss/losses.length:null;
+   $('rtStatsWinRate').textContent=winRate===null?'—':winRate.toFixed(1)+'%';
+   $('rtStatsNet').textContent=fmt(net);
+   $('rtStatsPF').textContent=grossLoss? (grossWin/grossLoss).toFixed(2):grossWin>0?'∞':'—';
+   $('rtStatsCount').textContent=String(filtered.length);
+   $('rtStatsWinsLosses').textContent=wins.length+' / '+losses.length;
+   $('rtStatsAverage').textContent=(avgWin===null?'—':fmt(avgWin))+' / '+(avgLoss===null?'—':fmt(avgLoss));
+   $('rtStatsOpen').textContent=String(rows.filter(x=>String(x.status||'').toUpperCase()==='OPEN').length);
+   status.textContent='Tersinkron · '+filtered.length+' transaksi terverifikasi';
+   note.textContent=filtered.length?'Hanya transaksi CLOSED dengan P/L yang tercatat dihitung. Flat trade tidak masuk wins/losses; timezone filter tanggal: Asia/Jakarta.':'Belum ada transaksi selesai pada rentang ini. Tidak ada angka contoh yang ditampilkan.';
+  }catch(e){status.textContent='Gagal memuat';note.textContent=e?.message||'Statistik tidak dapat dimuat.';}
+ };
+ $('rtStatsRefresh')?.addEventListener('click',()=>window.loadTratioParityStats());
+ $('rtStatsRange')?.addEventListener('change',()=>window.loadTratioParityStats());
+})();
+</script>
 </body>
 </html>
