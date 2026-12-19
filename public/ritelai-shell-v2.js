@@ -15,6 +15,12 @@
  }
  window.toggleMainNav=setOpen;
  function boot(){
+  if(!document.getElementById('ritelai-startup-splash')){
+   const splash=document.createElement('div');splash.id='ritelai-startup-splash';splash.setAttribute('role','status');splash.setAttribute('aria-label','RitelAI sedang dibuka');
+   splash.innerHTML='<div style="text-align:center"><div class="rv-splash-mark">R</div><div class="rv-splash-word">RitelAI Chart Vision</div><div class="rv-splash-sub">MARKET INTELLIGENCE</div><div class="rv-splash-track"></div></div>';
+   document.body.appendChild(splash);
+   window.setTimeout(()=>{splash.classList.add('is-leaving');window.setTimeout(()=>splash.remove(),480);},1050);
+  }
   document.body.classList.add('rtl-booting');
   window.setTimeout(()=>document.body.classList.remove('rtl-booting'),900);
   const m=menu();if(!m)return;
