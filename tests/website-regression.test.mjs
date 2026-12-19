@@ -50,12 +50,12 @@ test('all non-empty inline JavaScript blocks parse', () => {
 });
 
 test('premium orbital brand identity is present in the actual website source', () => {
-  assert.match(html, /RitelAI orbital intelligence mark/);
+  assert.match(html, /aria-label="Logo geometris RitelAI Chart Vision"/);
   assert.match(html, /--rv-accent:#54e6dc/);
   assert.match(html, /reference-inspired professional trading terminal/);
   assert.match(html, /#workspaceLauncher/);
   assert.match(html, /#workspaceLauncher button/);
-  assert.match(html, /rvOrbit/);
+  assert.match(html, /class="rv-brand-mark/);
   assert.match(html, /rel="icon" type="image\/svg\+xml"/);
 });
 
