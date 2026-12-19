@@ -2696,10 +2696,17 @@ function ritelApplyScheduledSymbol(){
  // Jangan tampilkan pustaka XAUUSD ketika pasar Gold tutup pada akhir pekan.
  // Belum ada pustaka BTC terpisah yang tervalidasi, jadi jangan mengganti judul Gold menjadi Bitcoin.
  const goldLibrary=document.getElementById('xauMethodLibrary');
+ const btcLibrary=document.getElementById('btcMethodLibrary');
+ const goldMarketDay=symbol==='XAUUSD';
  if(goldLibrary){
-  const goldMarketDay=symbol==='XAUUSD';
   goldLibrary.classList.toggle('hidden',!goldMarketDay);
+  goldLibrary.style.display=goldMarketDay?'':'none';
   goldLibrary.setAttribute('aria-hidden',String(!goldMarketDay));
+ }
+ if(btcLibrary){
+  btcLibrary.classList.toggle('hidden',goldMarketDay);
+  btcLibrary.style.display=goldMarketDay?'none':'';
+  btcLibrary.setAttribute('aria-hidden',String(goldMarketDay));
  }
  document.querySelectorAll('[data-ritelai-instrument-label]').forEach(el=>el.textContent=symbol);
  const asset=document.getElementById('asset');
