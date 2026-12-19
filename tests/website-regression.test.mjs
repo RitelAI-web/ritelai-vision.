@@ -28,8 +28,11 @@ test('core trading and account feature surfaces remain in the website bundle', (
 test('every declared workspace tab has a corresponding panel', () => {
   const tabs = new Set([...html.matchAll(/data-tab=["']([^"']+)["']/g)].map(match => match[1]));
   const panels = new Set([...html.matchAll(/id=["']tab-([^"']+)["']/g)].map(match => match[1]));
-  const missing = [...tabs].filter(tab => !panels.has(tab));
-  assert.deepEqual(missing, [], `Tabs without panels: ${missing.join(', ')}`);
+  const dynamicPanels = ['bias','smc','methods','zero-floating'].filter(name =>
+    html.includes("makePanel('tab-" + name + "'") || html.includes("add('tab-" + name + "'")
+  );
+  const missing = [...tabs].filter(tab => !panels.has(tab) && !dynamicPanels.includes(tab));
+  assert.deepEqual(missing, [], `Tabs without static or dynamically-created panels: ${missing.join(', ')}`);
   assert.ok(tabs.size >= 8, `Unexpectedly few workspace tabs: ${tabs.size}`);
 });
 
@@ -70,7 +73,10 @@ test('fixed mobile navigation handlers are exported from the app closure', () =>
   assert.match(html, /window\.showTab\s*=\s*showTab\s*;/);
   assert.match(html, /window\.openWorkspaceSection\s*=\s*openWorkspaceSection\s*;/);
   assert.match(html, /window\.openWorkspaceTab\s*=\s*openWorkspaceTab\s*;/);
-  assert.match(html, /onclick="window\.openWorkspaceSection\('tab-market'\)"/);
-  assert.match(html, /onclick="window\.showTab\('news'/);
+  assert.match(html, /window\.ritelaiQuickAccess\s*=\s*async function/);
+  for (const key of ['market','journal','news','analyze']) {
+    assert.match(html, new RegExp("data-rv-quick=\"" + key + "\""));
+    assert.match(html, new RegExp("ritelaiQuickAccess\\('" + key + "'\\)"));
+  }
   assert.match(html, /onclick="window\.ritelOpenAnalysisFromPlus\(event\)"/);
 });
