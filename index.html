@@ -5832,4 +5832,19 @@ html body main .panel :where(.text-violet-100,.text-violet-200,.text-fuchsia-100
  html body #rvNavBackdrop:not(.hidden){display:block!important}
 }
 @media(min-width:768px){html body #navMenuToggle{display:none!important}}
+
+/* Mobile readability hotfix: preserve light surfaces and readable contrast on risk/analysis panels. */
+@media(max-width:760px){
+  body main [class*="bg-slate-950"], body main [class*="bg-slate-900"],
+  body main [class*="bg-[#07111f]"], body main [class*="bg-[#0b1220]"]{
+    background:#f4f8fc!important;color:#243750!important;
+  }
+  body main [class*="bg-slate-950"] *, body main [class*="bg-slate-900"] *,
+  body main [class*="bg-[#07111f]"] *, body main [class*="bg-[#0b1220]"] *{
+    color:#344960;
+  }
+  body main [class*="bg-slate-950"] .muted, body main [class*="bg-slate-900"] .muted{
+    color:#64748b!important;
+  }
+}
 </style>
