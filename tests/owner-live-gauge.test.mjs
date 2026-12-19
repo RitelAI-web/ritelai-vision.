@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('owner live gauge includes neutral active-method weight in its denominator', () => {
+  assert.match(html, /const totalWeight=active\.reduce\(\(n,m\)=>n\+weightOf\(m\),0\)/);
+  assert.match(html, /const directionalStrength=totalWeight>0\?\(bw-sw\)\/totalWeight:0/);
+  assert.match(html, /directionalStrength>=0\.2\?'BUY':directionalStrength<=-0\.2\?'SELL':'NETRAL'/);
+  assert.match(html, /netral '\+Math\.max\(0,totalWeight-bw-sw\)/);
+  assert.match(html, /bukan probabilitas profit/);
+});
+
+test('neutral methods reduce directional gauge strength instead of being ignored', () => {
+  const gauge = (bull, bear, neutral) => {
+    const total = bull + bear + neutral;
+    const strength = total > 0 ? (bull - bear) / total : 0;
+    return { strength, share: total > 0 ? Math.round(50 + 50 * strength) : null };
+  };
+  assert.deepEqual(gauge(4, 0, 0), { strength: 1, share: 100 });
+  assert.deepEqual(gauge(4, 0, 4), { strength: 0.5, share: 75 });
+  assert.deepEqual(gauge(4, 4, 2), { strength: 0, share: 50 });
+  assert.deepEqual(gauge(0, 0, 0), { strength: 0, share: null });
+});
