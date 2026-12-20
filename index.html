@@ -7256,3 +7256,55 @@ html body button,html body a,html body input,html body select,html body textarea
  setInterval(start,1500);
 })();
 </script>
+
+
+<!-- RitelAI interaction + motion recovery v25: override conflicting legacy touch rules -->
+<style id="ritelai-interaction-motion-recovery-v25">
+@media(max-width:767px){
+ html body #navMenuToggle{display:grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important;position:relative!important;z-index:2147483003!important;pointer-events:auto!important;touch-action:manipulation!important}
+ html body #mainNavMenu{pointer-events:none!important}
+ html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important}
+ html body #mainNavMenu:not(.hidden){display:flex!important;visibility:visible!important;pointer-events:auto!important;z-index:2147483002!important}
+ html body #rvNavBackdrop{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+ html body.rv-drawer-open #rvNavBackdrop:not(.hidden){display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;inset:0!important;z-index:2147483001!important}
+ html body .rv-native-bottom{pointer-events:auto!important;isolation:isolate!important;z-index:2147483000!important}
+ html body .rv-native-bottom button{pointer-events:auto!important;position:relative!important;z-index:1!important;touch-action:manipulation!important}
+}
+html body main>.panel.active{animation:rvWorkspaceRecover .32s cubic-bezier(.2,.75,.25,1) both}
+html body main>.panel.active>.glass,html body main>.panel.active>.grid>.glass{animation:rvCardRecover .38s ease-out both}
+@keyframes rvWorkspaceRecover{from{opacity:.45;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rvCardRecover{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+html body .rv-native-bottom button,html body .navbtn,html body button,html body a{transition:transform .16s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+html body .rv-native-bottom button:active,html body .navbtn:active,html body button:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){html body main>.panel.active,html body main>.panel.active>.glass,html body main>.panel.active>.grid>.glass{animation-duration:.12s!important}}
+</style>
+<script id="ritelai-interaction-motion-recovery-v25">
+(function(){
+ if(window.__ritelaiInteractionMotionV25)return;window.__ritelaiInteractionMotionV25=true;
+ const byId=id=>document.getElementById(id);
+ function syncDrawer(){
+  const menu=byId('mainNavMenu'),backdrop=byId('rvNavBackdrop'),toggle=byId('navMenuToggle');
+  if(!menu)return;
+  const open=!menu.classList.contains('hidden');
+  menu.setAttribute('aria-hidden',String(!open));
+  if(open)menu.removeAttribute('inert');else menu.setAttribute('inert','');
+  if(backdrop){backdrop.classList.toggle('hidden',!open);backdrop.setAttribute('aria-hidden',String(!open));backdrop.style.pointerEvents=open?'auto':'none';}
+  if(toggle){toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Tutup menu navigasi':'Buka menu navigasi');}
+  document.body.classList.toggle('rv-drawer-open',open);
+ }
+ function openDrawer(open){
+  const menu=byId('mainNavMenu');if(!menu)return;
+  menu.classList.toggle('hidden',!open);menu.style.display=open?'flex':'none';syncDrawer();
+ }
+ document.addEventListener('click',function(e){
+  const target=e.target instanceof Element?e.target:null;if(!target)return;
+  if(target.closest('#navMenuToggle')){e.preventDefault();e.stopImmediatePropagation();openDrawer(byId('mainNavMenu')?.classList.contains('hidden'));return;}
+  if(target.closest('#rvNavBackdrop,.rv-drawer-close')){e.preventDefault();e.stopImmediatePropagation();openDrawer(false);return;}
+  const navItem=target.closest('#mainNavMenu .navbtn');
+  if(navItem){window.setTimeout(()=>openDrawer(false),0);}
+ },true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')openDrawer(false);});
+ window.addEventListener('pageshow',syncDrawer);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',syncDrawer,{once:true});else syncDrawer();
+})();
+</script>
