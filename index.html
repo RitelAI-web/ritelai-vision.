@@ -6409,6 +6409,30 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
 #rvMethodResults .rv-gauge-conclusion{color:#203b54!important;background:#eaf2f8!important}
 @media(prefers-contrast:more){#ownerLiveWorkbench *,#rvMethodWorkbench *{color:#10283d!important}}
 </style>
+
+<!-- RitelAI v29: final override loaded after legacy inline rules; backdrop must never block the workspace. -->
+<style id="ritelai-v29-final-input-recovery">
+html,html body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
+html body{position:static!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
+html body.rv-drawer-open{overflow-y:auto!important;position:static!important;touch-action:pan-y!important}
+html body #rvNavBackdrop{pointer-events:none!important;touch-action:none!important}
+html body #rvNavBackdrop:not(.hidden){pointer-events:none!important;visibility:visible!important}
+html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important}
+html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html body #ritelai-startup-splash{pointer-events:none!important;touch-action:none!important}
+html body #rvScrollProgress,html body #toast,html body .toast{pointer-events:none!important}
+html body main,html body main *{touch-action:pan-y}
+html body main button,html body main a,html body main input,html body main select,html body main textarea{touch-action:manipulation!important;pointer-events:auto!important}
+@media(max-width:767px){
+ html body #mainNavMenu:not(.hidden){pointer-events:auto!important;touch-action:pan-y!important;z-index:2147483001!important}
+ html body #mainNavMenu:not(.hidden) button,html body #mainNavMenu:not(.hidden) a{pointer-events:auto!important}
+ html body #navMenuToggle{pointer-events:auto!important;z-index:2147483002!important}
+}
+</style>
+<script id="ritelai-v29-final-input-recovery-js">
+(()=>{function recover(){const m=document.getElementById('mainNavMenu'),b=document.getElementById('rvNavBackdrop'),s=document.getElementById('ritelai-startup-splash');if(m&&m.classList.contains('hidden')){m.setAttribute('aria-hidden','true');m.setAttribute('inert','');m.style.pointerEvents='none';m.style.visibility='hidden'}if(b){b.style.pointerEvents='none';if(m?.classList.contains('hidden')){b.classList.add('hidden');b.setAttribute('aria-hidden','true');b.style.visibility='hidden'}}if(s&&performance.now()>1800)s.remove();document.documentElement.style.removeProperty('overflow');document.body.style.removeProperty('overflow');document.body.classList.remove('rv-drawer-open')}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',recover,{once:true});else recover();window.addEventListener('pageshow',recover);})();
+</script>
+
 </body>
 </html>
 
