@@ -7042,3 +7042,66 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
  function tick(){mount();const box=$('ozfLiveWorkbenchV18');if(!box)return;box.style.display=owner()?'block':'none';if(!owner())return;const d=window.lastSMCChartData,rows=Array.isArray(d?.timeframes)?d.timeframes:[],sym=String(window.ritelMarketSymbol||window.lastSMCInstrument||'').toUpperCase(),ds=String(d?.symbol||window.lastSMCInstrument||'').toUpperCase(),stamp=Date.parse(d?.generated_at||''),age=Date.now()-stamp,fresh=!!d&&sym===ds&&Number.isFinite(stamp)&&age>=-60000&&age<=300000;const methods=fresh?rows.filter(r=>r?.status==='ok'&&Array.isArray(r.confluence?.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe}))):[],active=methods.filter(m=>m.active&&Number(m.weight)>0),bull=active.filter(m=>String(m.bias).toUpperCase()==='BULLISH'),bear=active.filter(m=>String(m.bias).toUpperCase()==='BEARISH'),bw=bull.reduce((n,m)=>n+Number(m.weight||0),0),sw=bear.reduce((n,m)=>n+Number(m.weight||0),0),tw=bw+sw,net=tw?(bw-sw)/tw:0,side=!fresh||!tw?'WAIT':net>=.2?'BUY':net<=-.2?'SELL':'NETRAL',score=tw?Math.round(50+50*net):null;const set=(id,v)=>{if($(id))$(id).textContent=String(v)};set('ozfV18Side',side);set('ozfV18Score',score===null?'—':score+'%');set('ozfV18Tf',fresh?rows.filter(r=>r?.status==='ok').length:0);set('ozfV18Methods',active.length);set('ozfV18Bull',bull.length);set('ozfV18Bear',bear.length);set('ozfV18State',fresh?'SNAPSHOT FRESH':'WAIT · FEED');set('ozfV18Reason',!fresh?'Feed tidak cocok dengan instrumen atau snapshot lebih dari 5 menit.':!tw?'Belum ada bobot metode aktif.':'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · arah '+(net*100).toFixed(1)+'% (bukan probabilitas profit).');set('ozfV18Freshness',Number.isFinite(stamp)?'Snapshot '+Math.max(0,Math.round(age/1000))+' detik lalu · '+new Date(stamp).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Snapshot belum tersedia.');const needle=$('ozfV18Needle');if(needle)needle.style.transform='rotate('+(-90+(score??50)*1.8)+'deg)';const host=$('ozfV18MethodList');if(host){host.innerHTML=methods.length?methods.map(m=>'<div class="v18-method"><div class="flex justify-between gap-2"><b class="text-xs">'+esc(m.method||'Metode')+' · '+esc(m.tf||'TF')+'</b><b class="text-xs" style="color:'+(String(m.bias).toUpperCase()==='BULLISH'?'#08764e':String(m.bias).toUpperCase()==='BEARISH'?'#b4233b':'#946200')+'">'+esc(m.bias||'NEUTRAL')+'</b></div><p class="v18-muted text-[11px] mt-1">'+esc(m.detail||'Alasan tidak disediakan engine.')+'</p><small class="v18-muted">'+(m.active?'AKTIF':'TIDAK AKTIF')+' · bobot '+(Number(m.weight)||0).toFixed(1)+'</small></div>').join(''):'<p class="v18-muted text-xs">'+(fresh?'Engine belum mengirim metode pada snapshot ini.':'Menunggu snapshot market yang fresh dan cocok.')+'</p>';}}
  function start(){tick();setInterval(tick,2000);const observer=new MutationObserver(()=>mount());observer.observe(document.body,{childList:true,subtree:true});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();})();
 </script>
+
+
+<!-- RitelAI signal desk V19: clean video-inspired signal cards and separated outcomes -->
+<style id="ritelai-signal-desk-v19">
+#tab-signals .rv-workspace-head{align-items:center;margin-bottom:16px}
+#tab-signals .rv-signal-card{background:#fff!important;border:1px solid #dce6f0!important;border-radius:18px!important;box-shadow:0 8px 24px rgba(25,48,74,.06)!important;padding:16px!important}
+#tab-signals #rvSignalPrimary .rv-signal-overview{border-radius:18px!important;padding:16px!important}
+#tab-signals #rvSignalPrimary .rv-signal-tf-levels{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px!important}
+#tab-signals #rvSignalPrimary .rv-signal-tf-levels>span{display:flex;flex-direction:column;gap:5px;background:#f5f8fc;border:1px solid #e1e9f2;border-radius:12px;padding:11px}
+#tab-signals #rvSignalPrimary .rv-signal-tf-levels b{font-size:15px;color:#172b43}
+#tab-signals #rvSignalZero article,#tab-zero-floating #ozfSignalList article{background:#fff!important;color:#1e334a!important;border:1px solid #dbe5ef!important;border-radius:16px!important;padding:14px!important;box-shadow:0 5px 18px rgba(26,52,80,.055)!important}
+#tab-signals #rvSignalZero article [class*="bg-slate-950"],#tab-zero-floating #ozfSignalList article [class*="bg-slate-950"]{background:#f5f8fc!important;color:#243b53!important}
+#tab-signals #rvSignalZero article .text-emerald-300,#tab-zero-floating #ozfSignalList article .text-emerald-300{color:#078052!important}
+#tab-signals #rvSignalZero article .text-rose-300,#tab-zero-floating #ozfSignalList article .text-rose-300{color:#bd3047!important}
+#tab-signals #rvSignalZero article .text-cyan-200,#tab-zero-floating #ozfSignalList article .text-cyan-200{color:#087e9d!important}
+#tab-signals #rvSignalZero article .text-amber-200,#tab-zero-floating #ozfSignalList article .text-amber-200{color:#956000!important}
+#tab-signals #rvSignalZero article [class*="grid-cols-2"],#tab-zero-floating #ozfSignalList article [class*="grid-cols-2"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#tab-signals #rvSignalZero article [class*="grid-cols-2"]>span,#tab-zero-floating #ozfSignalList article [class*="grid-cols-2"]>span{background:#f6f9fc;border:1px solid #e5edf4;border-radius:10px;padding:9px}
+#tab-zero-floating #ozfClosedPositionsList{display:grid;grid-template-columns:1fr;gap:12px}
+#tab-zero-floating .ozf-outcome-group{border:1px solid #dce6f0;border-radius:16px;background:#fff;padding:12px}
+#tab-zero-floating .ozf-outcome-group h4{font-size:12px;font-weight:900;letter-spacing:.04em;margin-bottom:9px}
+#tab-zero-floating .ozf-outcome-group .ozf-outcome-items{display:grid;gap:8px}
+#tab-zero-floating .ozf-outcome-group article{background:#f8fafc!important;border-color:#e1e8f0!important;color:#26384d!important}
+@media(max-width:600px){#tab-signals #rvSignalPrimary .rv-signal-tf-levels{grid-template-columns:1fr}#tab-signals #rvSignalZero article [class*="grid-cols-2"],#tab-zero-floating #ozfSignalList article [class*="grid-cols-2"]{grid-template-columns:1fr}}
+</style>
+<script id="ritelai-signal-desk-v19">
+(function(){
+ const arrangeHistory=function(){
+  const host=document.getElementById('ozfClosedPositionsList');
+  if(!host||host.dataset.v19Arranged==='1')return;
+  const cards=Array.from(host.children).filter(el=>el.tagName==='ARTICLE');
+  if(!cards.length)return;
+  const groups=[
+   {key:'WIN',title:'WIN · TP3',hint:'Target akhir tercapai',match:t=>t.includes('WIN · TP3'),tone:'#078052'},
+   {key:'LOSS',title:'LOSS · SL',hint:'Stop Loss tersentuh',match:t=>t.includes('LOSS · SL'),tone:'#bd3047'},
+   {key:'VOID',title:'VOID · INVALID',hint:'Setup batal · tidak dihitung sebagai hasil trading',match:t=>t.includes('VOID · INVALID'),tone:'#956000'}
+  ];
+  const buckets=groups.map(g=>({g,items:[]}));
+  cards.forEach(card=>{
+   const t=(card.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();
+   const b=buckets.find(x=>x.g.match(t));if(b)b.items.push(card);
+  });
+  if(!buckets.some(b=>b.items.length))return;
+  const frag=document.createDocumentFragment();
+  buckets.forEach(({g,items})=>{
+   const section=document.createElement('section');section.className='ozf-outcome-group';
+   const heading=document.createElement('h4');heading.style.color=g.tone;heading.textContent=g.title+' · '+items.length;
+   const hint=document.createElement('p');hint.className='muted text-[10px] mb-2';hint.textContent=g.hint;
+   const list=document.createElement('div');list.className='ozf-outcome-items';
+   items.forEach(card=>list.appendChild(card));
+   section.append(heading,hint,list);frag.appendChild(section);
+  });
+  host.replaceChildren(frag);host.dataset.v19Arranged='1';
+ };
+ const start=function(){
+  arrangeHistory();
+  const host=document.getElementById('ozfClosedPositionsList');
+  if(host&&!host.dataset.v19Observer){new MutationObserver(()=>{host.dataset.v19Arranged='';arrangeHistory()}).observe(host,{childList:true});host.dataset.v19Observer='1';}
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+ setInterval(start,1500);
+})();
+</script>
