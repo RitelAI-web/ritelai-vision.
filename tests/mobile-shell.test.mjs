@@ -7,7 +7,7 @@ const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.u
 const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
 
 test('shared mobile shell assets are linked from canonical website and Android source',()=>{
- assert.match(html,/\.\/public\/ritelai-shell-v2\.css\?v=20261221-17/);
+ assert.match(html,/\.\/public\/ritelai-shell-v2\.css\?v=20261221-18;
  assert.match(html,/\.\/public\/ritelai-shell-v2\.js\?v=20261221-17/);
 });
 
