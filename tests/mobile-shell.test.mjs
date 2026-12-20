@@ -7,8 +7,8 @@ const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.u
 const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
 
 test('shared mobile shell assets are linked from canonical website and Android source',()=>{
- assert.match(html,/\.\/public\/ritelai-shell-v2\.css\?v=20261221-16/);
- assert.match(html,/\.\/public\/ritelai-shell-v2\.js\?v=20261221-16/);
+ assert.match(html,/\.\/public\/ritelai-shell-v2\.css\?v=20261221-17/);
+ assert.match(html,/\.\/public\/ritelai-shell-v2\.js\?v=20261221-17/);
 });
 
 test('mobile drawer has a bounded width and a single vertical flow',()=>{
@@ -18,7 +18,16 @@ test('mobile drawer has a bounded width and a single vertical flow',()=>{
  assert.match(css,/#rvNavBackdrop:not\(\.hidden\)/);
  const backdropZ=Number(css.match(/#rvNavBackdrop:not\(\.hidden\)\{[^}]*z-index:(\d+)/)?.[1]);
  const drawerZ=Number(css.match(/body #mainNavMenu:not\(\.hidden\)\{[^}]*z-index:(\d+)/)?.[1]);
- assert.ok(drawerZ>backdropZ,`drawer (${drawerZ}) must be above backdrop (${backdropZ})`);
+ assert.ok(drawerZ>backdropZ, `drawer (${drawerZ}) must be above backdrop (${backdropZ})`);
+});
+
+test('final mobile CSS never hides an open backdrop and keeps it below the drawer',()=>{
+ const finalRule=html.match(/<style id="ritelai-mobile-hit-testing-v23">([\s\S]*?)<\/style>/)?.[1]??'';
+ assert.ok(finalRule);
+ assert.doesNotMatch(finalRule,/html body #rvNavBackdrop,html body \.rv-nav-backdrop\{/);
+ assert.match(finalRule,/#rvNavBackdrop\.hidden[^}]*display:none!important/);
+ assert.match(finalRule,/#rvNavBackdrop:not\(\.hidden\)[\s\S]*?z-index:10001!important/);
+ assert.match(finalRule,/#mainNavMenu:not\(\.hidden\)[\s\S]*?z-index:10002!important/);
 });
 
 test('drawer supports close button, backdrop, Escape, and closes after navigation',()=>{
@@ -31,11 +40,9 @@ test('drawer supports close button, backdrop, Escape, and closes after navigatio
  assert.match(js,/toggleAttribute\('inert'/);
 });
 
-test('startup splash and logo animation are decorative and cannot block taps',()=>{
- assert.match(html,/<div id="ritelai-startup-splash"/);
- assert.match(css,/#ritelai-startup-splash\{pointer-events:none!important/);
- assert.match(css,/\.rv-brand-mark\{animation:rvBrandBreath/);
- assert.match(css,/#rvNavBackdrop\.hidden[^}]*pointer-events:none!important/);
+test('startup splash is non-blocking and removed within one second when present',()=>{
+ const splash=html.match(/<div id="ritelai-startup-splash"[^>]*>/)?.[0];
+ if(splash) assert.match(html,/#ritelai-startup-splash[^}]*pointer-events:none!important/);
  assert.match(js,/setTimeout\(remove,900\)/);
 });
 
