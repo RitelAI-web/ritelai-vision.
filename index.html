@@ -4292,11 +4292,20 @@ window.addEventListener('DOMContentLoaded',async()=>{
   }
   const signInButton=document.getElementById('authSignInBtn');
   if(signInButton&&!signInButton.dataset.bound){signInButton.dataset.bound='1';signInButton.addEventListener('click',()=>{void signIn();});}
-  await refreshAuth();await refreshRitelAIPushStatus();await refreshOwnerSMCPushStatus();await restoreOwnerNewsAlertMode();await loadPlans();
-  await loadMarketIntelligence({silent:true});
-  scheduleSMCAutoRefresh(true);
-  startMarketAutoRefresh();
-  startMarketWatch();loadMarketTradingViewChart();
+  // Boot must never wait for remote market/news/push services. Render the workspace first,
+  // then start independent refreshes in the background so a slow endpoint cannot trap Chrome.
+  const bootTask=(label,fn)=>Promise.resolve().then(fn).catch(error=>{console.warn('RitelAI background task '+label+':',error);});
+  void bootTask('auth',()=>refreshAuth());
+  void bootTask('push-status',()=>refreshRitelAIPushStatus());
+  void bootTask('owner-push-status',()=>refreshOwnerSMCPushStatus());
+  void bootTask('owner-news-mode',()=>restoreOwnerNewsAlertMode());
+  void bootTask('plans',()=>loadPlans());
+  void bootTask('market-intelligence',()=>loadMarketIntelligence({silent:true}));
+  try{scheduleSMCAutoRefresh(true);}catch(error){console.warn('RitelAI SMC scheduler:',error);}
+  try{startMarketAutoRefresh();}catch(error){console.warn('RitelAI market refresh:',error);}
+  try{startMarketWatch();}catch(error){console.warn('RitelAI market watch:',error);}
+  try{loadMarketTradingViewChart();}catch(error){console.warn('RitelAI chart init:',error);}
+  document.documentElement.dataset.ritelaiBoot='ready';
  }catch(e){console.error(e);toast('Koneksi Supabase gagal diinisialisasi.')}
 });
 
