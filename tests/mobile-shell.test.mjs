@@ -55,3 +55,11 @@ test('pageshow recovery does not leave scroll locked',()=>{
  assert.ok(js.includes("window.addEventListener('pageshow',restoreClosedTouchState)"));
  assert.ok(js.includes("document.body.classList.remove('rv-drawer-open')"));
 });
+
+test('history arranger cannot observe and rewrite its own DOM mutations',()=>{
+ const block=html.split('<script id="ritelai-signal-desk-v19">')[1]?.split('</script>')[0]||'';
+ assert.ok(block,'history arranger script exists');
+ assert.doesNotMatch(block,/new MutationObserver/);
+ assert.match(block,/some\(el=>el\.tagName==='ARTICLE'\)/);
+ assert.match(block,/host\.dataset\.v19Arranged=''/);
+});
