@@ -7181,4 +7181,15 @@ body{touch-action:pan-y!important}
 }
 #rvScrollProgress,#toast,.toast,#ritelai-startup-splash *{pointer-events:none!important}
 body.rtl-booting .panel.active,body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation-duration:.25s!important;animation-delay:0s!important}
+
+/* v19: correct mobile stacking order — backdrop must stay behind the drawer. */
+@media(max-width:767px){
+ html body #rvNavBackdrop:not(.hidden){z-index:10001!important}
+ html body #mainNavMenu:not(.hidden){z-index:10002!important}
+ html body #navMenuToggle{z-index:10003!important}
+}
+@media(min-width:768px){
+ html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+ html body #mainNavMenu:not(.hidden){display:grid!important;visibility:visible!important;pointer-events:auto!important}
+}
 </style>
