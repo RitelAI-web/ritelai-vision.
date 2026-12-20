@@ -1642,7 +1642,7 @@ main .panel{scroll-margin-top:82px!important;min-width:0}
 #navMenuToggle{display:none!important}
 #mainNavMenu{display:flex!important;position:sticky!important;top:68px!important;z-index:55!important;gap:5px!important;align-items:center!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;padding:7px!important;margin:0 0 16px!important;border:1px solid #e7ece9!important;border-radius:13px!important;background:rgba(255,255,255,.96)!important;box-shadow:0 4px 14px rgba(22,40,32,.045)!important;scrollbar-width:none!important}
 #mainNavMenu::-webkit-scrollbar{display:none!important}
-#mainNavMenu.hidden{display:flex!important}
+#mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #mainNavMenu .nav-group-label{display:none!important}
 #mainNavMenu .navbtn{display:inline-flex!important;flex:0 0 auto!important;min-height:36px!important;padding:8px 12px!important;gap:7px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#64716b!important;font-size:10px!important;font-weight:750!important;white-space:nowrap!important}
 #mainNavMenu .navbtn i{color:inherit!important;font-size:12px!important}
@@ -7164,3 +7164,16 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 })();
 </script>
 
+
+
+<!-- RitelAI navigation visibility correction v21 -->
+<style id="ritelai-navigation-visibility-v21">
+html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body #mainNavMenu:not(.hidden){visibility:visible!important;pointer-events:auto!important}
+html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body #rvNavBackdrop:not(.hidden){pointer-events:auto!important}
+@media(max-width:767px){
+ html body #navMenuToggle{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important}
+ html body #mainNavMenu:not(.hidden){display:flex!important}
+}
+</style>
