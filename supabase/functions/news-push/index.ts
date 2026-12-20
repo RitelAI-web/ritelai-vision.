@@ -132,7 +132,8 @@ Deno.serve(async(req)=>{
    const title="🔔 RITELAI · "+String(e.name)+" · "+stage.name+" lagi";
    const bodyText=[String(e.currency||e.countryCode||"Market"),"Rilis "+new Date(e.time).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB","Forecast: "+fmt(e.forecast),"Previous: "+fmt(e.previous),"Actual: "+fmt(e.actual)].join(" · ");
    let delivered=false;
-   for(const sub of subs||[]){
+   // All scheduled reminders are Owner-only. Never broadcast market alerts to customer subscriptions.
+   for(const sub of ownerSubs){
     try{
      await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+key,priority:"high"}));
      delivered=true;
