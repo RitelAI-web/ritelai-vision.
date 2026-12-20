@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html','manifest.webmanifest','assets/**','public/**','scripts/**','tests/**','package.json','capacitor.config.ts','.github/workflows/android-apk.yml']
+    paths: ['index.html','manifest.webmanifest','assets/**','public/**','src/**','sw.js','scripts/**','tests/**','package.json','capacitor.config.ts','.github/workflows/android-apk.yml']
 permissions:
   contents: read
 jobs:
