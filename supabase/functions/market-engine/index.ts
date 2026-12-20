@@ -88,6 +88,26 @@ function parabolicSar(bars:Bar[]){if(bars.length<5)return null;let bull=bars[1].
 function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:boolean,sweepLow:boolean,fvgs:any[],demand:any,supply:any,atr:number|null){
  const closes=bars.map(b=>b.close),last=bars[bars.length-1],r=rsi(closes),m=macd(closes),k=stochastic(bars),ps=parabolicSar(bars);
  const basis=closes.slice(-20).reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(closes.slice(-20).reduce((a,b)=>a+(b-basis)**2,0)/20),upper=basis+2*sd,lower=basis-2*sd;
+ const adxCalc=()=>{
+  if(bars.length<29)return null;
+  const tr:number[]=[],plus:number[]=[],minus:number[]=[];
+  for(let i=1;i<bars.length;i++){const up=bars[i].high-bars[i-1].high,down=bars[i-1].low-bars[i].low;tr.push(Math.max(bars[i].high-bars[i].low,Math.abs(bars[i].high-bars[i-1].close),Math.abs(bars[i].low-bars[i-1].close)));plus.push(up>down&&up>0?up:0);minus.push(down>up&&down>0?down:0);}
+  const n=14,atrSum=tr.slice(-n).reduce((a,b)=>a+b,0),p=plus.slice(-n).reduce((a,b)=>a+b,0),m=minus.slice(-n).reduce((a,b)=>a+b,0);
+  if(!(atrSum>0))return null;const pdi=100*p/atrSum,mdi=100*m/atrSum,dx=100*Math.abs(pdi-mdi)/Math.max(pdi+mdi,1e-9);
+  return {adx:dx,pdi,mdi};
+ };
+ const adx=adxCalc();
+ const cciCalc=()=>{
+  if(bars.length<20)return null;const w=bars.slice(-20),tp=w.map(b=>(b.high+b.low+b.close)/3),mean=tp.reduce((a,b)=>a+b,0)/tp.length,dev=tp.reduce((a,b)=>a+Math.abs(b-mean),0)/tp.length;
+  return dev?((tp.at(-1)!-mean)/(.015*dev)):0;
+ };
+ const cci=cciCalc();
+ const ichimoku=()=>{
+  if(bars.length<52)return null;const mid=(n:number)=>{const w=bars.slice(-n);return (Math.max(...w.map(b=>b.high))+Math.min(...w.map(b=>b.low)))/2;};
+  const tenkan=mid(9),kijun=mid(26),spanA=(tenkan+kijun)/2,spanB=mid(52),cloudTop=Math.max(spanA,spanB),cloudBottom=Math.min(spanA,spanB),close=last.close;
+  return {tenkan,kijun,spanA,spanB,bias:close>cloudTop&&tenkan>kijun?"BULLISH":close<cloudBottom&&tenkan<kijun?"BEARISH":"NEUTRAL"};
+ };
+ const ichi=ichimoku();
  const methods:any[]=[];const add=(method:string,bias:string,detail:string,weight:number,active=true)=>methods.push({method,bias,detail,weight,active});
  add("EMA 20/50",trend==="BULLISH"?"BULLISH":trend==="BEARISH"?"BEARISH":"NEUTRAL","Arah close dan susunan EMA20/EMA50.",2,true);
  add("RSI 14",r===null?"NEUTRAL":r<35?"BULLISH":r>65?"BEARISH":"NEUTRAL",r===null?"Data belum cukup.":"RSI "+r.toFixed(1)+"; ekstrem <35/>65.",1,r!==null);
@@ -100,9 +120,12 @@ function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:bool
  const fb=fvgs.some(x=>x.type==="BULLISH FVG")&&!fvgs.some(x=>x.type==="BEARISH FVG")?"BULLISH":fvgs.some(x=>x.type==="BEARISH FVG")&&!fvgs.some(x=>x.type==="BULLISH FVG")?"BEARISH":"NEUTRAL";
  add("FVG aktif",fb,fvgs.length?fvgs.map(x=>x.type).join(", "):"Pemindai FVG aktif; belum ada imbalance aktif.",1,bars.length>=10);
  add("Order block / supply-demand",demand&&!supply?"BULLISH":supply&&!demand?"BEARISH":"NEUTRAL",demand&&!supply?"Demand dari base sebelum displacement bullish.":supply&&!demand?"Supply dari base sebelum displacement bearish.":"Pemindai order block aktif; zona belum memberi arah tunggal.",1,bars.length>=10);
+ add("ADX / directional movement",!adx?"NEUTRAL":adx.adx<18?"NEUTRAL":adx.pdi>adx.mdi?"BULLISH":"BEARISH",!adx?"Data belum cukup untuk ADX14.":"ADX proxy "+adx.adx.toFixed(1)+" · +DI "+adx.pdi.toFixed(1)+" · -DI "+adx.mdi.toFixed(1)+".",1,!!adx);
+ add("CCI 20",cci===null?"NEUTRAL":cci< -100?"BEARISH":cci>100?"BULLISH":"NEUTRAL",cci===null?"Data belum cukup untuk CCI20.":"CCI "+cci.toFixed(1)+"; ekstrem ±100.",1,cci!==null);
+ add("Ichimoku 9/26/52",ichi?.bias||"NEUTRAL",!ichi?"Data belum cukup untuk cloud 52 candle.":"Tenkan "+ichi.tenkan.toPrecision(6)+" · Kijun "+ichi.kijun.toPrecision(6)+" · Cloud "+ichi.cloudBottom.toPrecision(6)+"–"+ichi.cloudTop.toPrecision(6)+".",1,!!ichi);
  const active=methods.filter(x=>x.active),bull=active.filter(x=>x.bias==="BULLISH").reduce((a,x)=>a+x.weight,0),bear=active.filter(x=>x.bias==="BEARISH").reduce((a,x)=>a+x.weight,0),total=active.reduce((a,x)=>a+x.weight,0),score=total?Math.round(Math.max(bull,bear)/total*100):0;
  const enough=active.length>=7&&atr!==null&&total>0,decision=enough&&score>=65&&Math.abs(bull-bear)>=3?(bull>bear?"BUY":"SELL"):"WAIT";
- return {decision,alignment_score_pct:score,confidence_pct:null,confidence_status:"NOT_CALIBRATED",bullish_weight:bull,bearish_weight:bear,active_method_count:active.length,required_method_count:10,atr,methods,reason:!enough?"Data/metode aktif belum cukup.":decision==="WAIT"?"Confluence belum melewati ambang dan selisih bobot minimum.":"Metode aktif searah; entry tetap perlu validasi SL, spread, dan risiko.",disclaimer:"Alignment score adalah keselarasan aturan, bukan probabilitas profit. Confidence dinonaktifkan sampai model diuji out-of-sample setelah biaya."};
+ return {decision,alignment_score_pct:score,confidence_pct:null,confidence_status:"NOT_CALIBRATED",bullish_weight:bull,bearish_weight:bear,active_method_count:active.length,required_method_count:13,atr,methods,reason:!enough?"Data/metode aktif belum cukup.":decision==="WAIT"?"Confluence belum melewati ambang dan selisih bobot minimum.":"Metode aktif searah; entry tetap perlu validasi SL, spread, dan risiko.",disclaimer:"Alignment score adalah keselarasan aturan, bukan probabilitas profit. Confidence dinonaktifkan sampai model diuji out-of-sample setelah biaya."};
 }
 function metrics(bars:Bar[]){
  const closes=bars.map(x=>x.close),fast=closes.map((_,i)=>ema(closes.slice(0,i+1),20)),slow=closes.map((_,i)=>ema(closes.slice(0,i+1),50));
