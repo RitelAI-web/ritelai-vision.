@@ -4,7 +4,11 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'assets/**'
       - 'public/**'
+      - 'src/**'
+      - 'manifest.webmanifest'
+      - 'sw.js'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
