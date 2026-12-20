@@ -27,3 +27,17 @@ test('drawer supports close button, backdrop, Escape, and closes after navigatio
  assert.match(js,/aria-hidden/);
  assert.match(js,/toggleAttribute\('inert'/);
 });
+
+
+test('startup splash and logo animation are decorative and cannot block taps',()=>{
+ assert.match(html,/<div id="ritelai-startup-splash"/);
+ assert.match(css,/#ritelai-startup-splash\{pointer-events:none!important/);
+ assert.match(css,/\.rv-brand-mark\{animation:rvBrandBreath/);
+ assert.match(css,/#rvNavBackdrop\.hidden[^}]*pointer-events:none!important/);
+});
+
+test('drawer boot resets stale overlay state and synchronizes backdrop accessibility',()=>{
+ assert.match(js,/b\.classList\.add\('hidden'\)/);
+ assert.match(js,/b\.setAttribute\('aria-hidden',String\(!next\)\)/);
+ assert.match(js,/b\.style\.pointerEvents=next\?'auto':'none'/);
+});
