@@ -181,3 +181,21 @@ html body #mainNavMenu:not(.hidden){pointer-events:auto!important;touch-action:p
 html body #mainNavMenu:not(.hidden) *{pointer-events:auto!important}
 html body #navMenuToggle{pointer-events:auto!important;touch-action:manipulation!important;z-index:2147483002!important}
 html body #ritelai-startup-splash{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+
+/* v25: authoritative mobile interaction and document scrolling */
+html,body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y!important}
+body,body.rv-drawer-open{position:static!important;overflow-y:auto!important;touch-action:pan-y!important}
+#rvScrollProgress,#ritelai-startup-splash,.rv-motion-orb,.rv-hero-decoration,[data-rv-decoration="true"]{pointer-events:none!important}
+#rvNavBackdrop,#rvNavBackdrop:not(.hidden),.rv-nav-backdrop,.rv-nav-backdrop:not(.hidden){pointer-events:none!important;visibility:hidden!important;display:none!important}
+#rvNavBackdrop.hidden,#mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+@media(max-width:767px){
+ html body #navMenuToggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important}
+ html body #mainNavMenu:not(.hidden){display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;z-index:2147483001!important;pointer-events:auto!important;visibility:visible!important;touch-action:pan-y!important;background:#fff!important}
+ html body #mainNavMenu:not(.hidden) .navbtn{display:flex!important;min-height:46px!important;width:100%!important;flex:0 0 auto!important;pointer-events:auto!important;touch-action:manipulation!important}
+ html body #mainNavMenu:not(.hidden) .nav-group-label{display:block!important;width:100%!important}
+ html body main,html body main *{touch-action:pan-y}
+ html body main button,html body main a,html body main input,html body main select,html body main textarea{pointer-events:auto!important;touch-action:manipulation!important}
+ html body .rv-native-bottom{z-index:999!important;pointer-events:auto!important}
+}
+@media(min-width:768px){html body #navMenuToggle{display:none!important}html body #mainNavMenu{position:relative!important;display:flex!important;pointer-events:auto!important}}
