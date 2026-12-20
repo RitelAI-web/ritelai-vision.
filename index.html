@@ -1742,7 +1742,8 @@ button,a,input,select,textarea{touch-action:manipulation}
   <script defer src="./public/ritelai-shell-v2.js?v=20261220-4"></script>
 </head>
 <body class="min-h-screen">
-<div id="ritelai-startup-splash" role="status" aria-label="RitelAI sedang dibuka"><div style="text-align:center"><div class="rv-splash-mark">R</div><div class="rv-splash-word">RitelAI Chart Vision</div><div class="rv-splash-sub">MARKET INTELLIGENCE</div><div class="rv-splash-track"></div></div></div>
+<div id="ritelai-startup-splash" role="status" aria-label="RitelAI sedang dibuka" style="pointer-events:none!important"><div style="text-align:center"><div class="rv-splash-mark">R</div><div class="rv-splash-word">RitelAI Chart Vision</div><div class="rv-splash-sub">MARKET INTELLIGENCE</div><div class="rv-splash-track"></div></div></div>
+<script>(function(){var s=document.getElementById("ritelai-startup-splash");if(!s)return;s.style.pointerEvents="none";window.setTimeout(function(){s.style.opacity="0";s.style.visibility="hidden";s.style.pointerEvents="none";window.setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},500)},1600);})();</script>
 <div id="rvScrollProgress" aria-hidden="true"></div>
 <div class="min-h-screen">
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
