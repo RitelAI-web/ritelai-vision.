@@ -6829,3 +6829,24 @@ main input::placeholder, main textarea::placeholder {
 }
 /* Keep icons and deliberate status colors intact; avoid blanket color on SVGs. */
 </style>
+
+
+<!-- RITELAI CONTRAST PATCH V12 -->
+<style id="ritelai-contrast-patch-v12">
+/* Enforce readable text contrast across the actual workspace, including sections outside main. */
+html body :where(p,small,label,dt,dd,li,td,th,figcaption,summary,.muted,.text-muted,.rv-confidence-sub,.rv-confidence-factor span,.rv-flow-foot,.rv-flow-step small,.rv-terminal-card small,.rv-card-hint,.rv-stat-label,.rv-section-heading p,.rv-live-state,.rv-kicker,.rv-mtf-card small,.rv-terminal-lower small,.rv-workspace-head p) {
+  color: #24384d !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+/* Utility-class gray text was too faint on the light cards. */
+html body :where([class*="text-gray-"],[class*="text-slate-"],[class*="text-zinc-"],[class*="text-neutral-"],[class*="text-stone-"]) {
+  color: #263b52 !important;
+  opacity: 1 !important;
+}
+/* Explicitly preserve meaningful signal colors and readable form controls. */
+html body :where(.text-emerald-500,.text-emerald-600,.text-green-500,.text-green-600,.text-rose-500,.text-rose-600,.text-red-500,.text-red-600,.text-amber-500,.text-amber-600,.text-cyan-500,.text-cyan-600,.text-blue-500,.text-blue-600) { opacity: 1 !important; }
+html body input, html body select, html body textarea { color: #172b40 !important; opacity: 1 !important; }
+html body input::placeholder, html body textarea::placeholder { color: #52677d !important; opacity: 1 !important; }
+html body button:disabled { color: #42566b !important; opacity: 1 !important; }
+</style>
