@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateCandles,marketFreshness,isSymbolEnabled,ema,atr,rsi,macd,parabolicSar,detectStructure,detectZones,analyzeMarket} from '../src/market/technical-engine.mjs';
+import {validateCandles,marketFreshness,isSymbolEnabled,ema,atr,rsi,macd,parabolicSar,detectStructure,detectZones,analyzeMarket,bollingerBands,stochastic,adx} from '../src/market/technical-engine.mjs';
 const base=Date.UTC(2026,11,18,10);
 function candles(n=80){return Array.from({length:n},(_,i)=>{const close=2000+i*0.5+Math.sin(i/2)*2;return {time:base+i*300000,open:close-.2,high:close+1,low:close-1,close};});}
 test('rejects malformed, unordered and impossible OHLC candles',()=>{assert.throws(()=>validateCandles([]));assert.throws(()=>validateCandles([{time:1,open:2,high:1,low:0.5,close:1}]));const x=candles(3);x[2].time=x[1].time;assert.throws(()=>validateCandles(x));});
@@ -13,3 +13,23 @@ test('market analysis never allows signals from stale feed',()=>{const c=candles
 
 test('provider CLOSED or UNAVAILABLE state blocks actionable analysis',()=>{const c=candles();const now=c.at(-1).time+60000;const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'fixture-only',receivedAt:now,marketState:'CLOSED',now});assert.equal(a.freshness.marketOpen,false);assert.equal(a.liveSignalsAllowed,false);});
 test('source-less or unknown feed never enables live signals',()=>{const c=candles();const now=c.at(-1).time+60000;for(const source of [undefined,'unknown','']){const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source,receivedAt:now,now});assert.equal(a.sourceAvailable,false);assert.equal(a.liveSignalsAllowed,false);assert.match(a.liveBlockReason,/Sumber feed/i);}});
+
+test('Bollinger Bands, Stochastic and ADX return aligned measured series',()=>{
+ const c=candles(100),close=c.map(x=>x.close);
+ const bb=bollingerBands(close,20,2),st=stochastic(c,14,3),trend=adx(c,14);
+ for(const series of [bb.middle,bb.upper,bb.lower,st.k,st.d,trend.adx,trend.plusDi,trend.minusDi])assert.equal(series.length,c.length);
+ assert.ok(bb.upper.at(-1)>bb.middle.at(-1)&&bb.middle.at(-1)>bb.lower.at(-1));
+ assert.ok(st.k.at(-1)>=0&&st.k.at(-1)<=100&&st.d.at(-1)>=0&&st.d.at(-1)<=100);
+ assert.ok(trend.adx.at(-1)>=0&&trend.adx.at(-1)<=100);
+ assert.ok(trend.plusDi.at(-1)>=0&&trend.minusDi.at(-1)>=0);
+});
+test('market analysis exposes the additional indicators without fabricated defaults',()=>{
+ const c=candles(100),now=c.at(-1).time+60000;
+ const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now,now});
+ assert.ok(a.indicators.bollinger.upper>a.indicators.bollinger.middle);
+ assert.ok(a.indicators.stochastic.k!==null);
+ assert.ok(a.indicators.adx.value!==null);
+ const short=analyzeMarket({candles:c.slice(0,10),symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now,now});
+ assert.equal(short.indicators.bollinger.upper,null);
+ assert.equal(short.indicators.adx.value,null);
+});
