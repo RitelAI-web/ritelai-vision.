@@ -6800,3 +6800,32 @@ html body main #rvMethodResults .rv-method-summary b{color:#18334d!important}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+
+<!-- RITELAI ACCESSIBILITY CONTRAST FIX: dark readable text on light workspace -->
+<style id="ritelai-readable-text-contrast-v11">
+/* Neutral/muted text must remain comfortably readable on the light UI. */
+main :is(p,small,label,dt,dd,li,td,th,figcaption,.muted,.text-muted),
+main [class*="text-gray-"], main [class*="text-slate-"],
+main [class*="text-zinc-"], main [class*="text-neutral-"],
+main [class*="text-stone-"] {
+  color: #26384b !important;
+  opacity: 1 !important;
+}
+/* Strengthen secondary labels and helper copy without changing semantic signal colors. */
+main :is(.rv-confidence-sub,.rv-confidence-note,.rv-flow-foot,.rv-flow-step small,
+.rv-terminal-card small,.rv-card-hint,.rv-stat-label,.rv-section-heading p,
+.rv-live-state,.rv-kicker,.rv-mtf-card small,.rv-terminal-lower small) {
+  color: #34495e !important;
+  opacity: 1 !important;
+}
+/* Inputs, placeholders and disabled-looking controls must still be legible. */
+main input, main select, main textarea {
+  color: #172b40 !important;
+}
+main input::placeholder, main textarea::placeholder {
+  color: #53677b !important;
+  opacity: 1 !important;
+}
+/* Keep icons and deliberate status colors intact; avoid blanket color on SVGs. */
+</style>
