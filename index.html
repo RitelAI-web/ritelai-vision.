@@ -7213,3 +7213,24 @@ html body #mainNavMenu:not(.hidden){pointer-events:auto!important;visibility:vis
 html body #mainNavMenu:not(.hidden) button,html body #mainNavMenu:not(.hidden) a{pointer-events:auto!important}
 html body #navMenuToggle,html body .rv-native-bottom button,html body main button,html body main a,html body main input,html body main select,html body main textarea{pointer-events:auto!important;touch-action:manipulation!important}
 </style>
+
+
+<!-- RitelAI owner alert non-blocking touch recovery v22 -->
+<style id="ritelai-owner-alert-nonblocking-v22">
+/* Owner news alerts must not freeze the entire trading workspace. */
+html body #ritelOwnerActualOverlay{
+  pointer-events:none!important;
+  background:rgba(15,23,42,.12)!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  padding:calc(84px + env(safe-area-inset-top)) 12px 110px!important;
+  overflow-y:auto!important;
+}
+html body #ritelOwnerActualOverlay>div{
+  pointer-events:auto!important;
+  width:min(100%,560px)!important;
+  max-height:calc(100dvh - 210px)!important;
+  overflow-y:auto!important;
+  touch-action:pan-y!important;
+}
+</style>
