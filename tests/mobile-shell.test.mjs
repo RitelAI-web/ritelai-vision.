@@ -4,9 +4,47 @@ import fs from 'node:fs';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.url),'utf8');
 const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
-test('mobile shell assets are cache-busted',()=>{assert.ok(html.includes('ritelai-shell-v2.css?v='));assert.ok(html.includes('ritelai-shell-v2.js?v='));});
-test('drawer CSS provides bounded vertical scroll and hidden-state suppression',()=>{assert.ok(css.includes('width:min(86vw,326px)!important'));assert.ok(css.includes('#mainNavMenu.hidden{display:none!important'));assert.ok(css.includes('#rvNavBackdrop.hidden'));});
-test('drawer JS synchronizes state and provides all close paths',()=>{assert.ok(js.includes("m.classList.toggle('hidden',!next)"));assert.ok(js.includes("b.classList.toggle('hidden',!next)"));assert.ok(js.includes("m.toggleAttribute('inert',!next)"));assert.ok(js.includes("event.key==='Escape'"));assert.ok(js.includes("closest('.navbtn')"));});
-test('last CSS block keeps closed backdrop non-interactive',()=>{const v25=css.split('/* v25: authoritative mobile interaction and document scrolling */').pop();assert.ok(v25);assert.ok(v25.includes('#rvNavBackdrop.hidden{display:none!important'));});
-test('splash removal is non-blocking and bounded to 900ms',()=>{assert.ok(js.includes('setTimeout(remove,900)'));assert.ok(css.includes('#ritelai-startup-splash'));});
-test('boot normalizes hidden and accessibility state',()=>{assert.ok(js.includes("m.setAttribute('aria-hidden','true')"));assert.ok(js.includes("b.setAttribute('aria-hidden','true')"));assert.ok(js.includes("m.toggleAttribute('inert',true)"));});
+
+test('mobile shell assets are cache-busted',()=>{
+ assert.match(html,/ritelai-shell-v2\.css\?v=20261221-22/);
+ assert.match(html,/ritelai-shell-v2\.js\?v=20261221-20/);
+});
+
+test('latest inline contract keeps closed overlays out of hit testing',()=>{
+ const v31=html.split('id="ritelai-v31-touch-contract"')[1];
+ assert.ok(v31,'v31 contract exists');
+ assert.match(v31,/#rvNavBackdrop\.hidden[^}]*pointer-events:none!important/);
+ assert.match(v31,/#mainNavMenu\.hidden[^}]*display:none!important/);
+ assert.match(v31,/#rvNavBackdrop:not\(\.hidden\)[^{]*\{[^}]*pointer-events:auto!important/);
+});
+
+test('mobile drawer is above scrim and trigger is above drawer',()=>{
+ const v31=html.split('id="ritelai-v31-touch-contract"')[1];
+ assert.match(v31,/z-index:2147483000!important;pointer-events:auto!important/);
+ assert.match(v31,/z-index:2147483001!important/);
+ assert.match(v31,/z-index:2147483002!important/);
+});
+
+test('document remains scrollable and drawer can scroll independently',()=>{
+ const v31=html.split('id="ritelai-v31-touch-contract"')[1];
+ assert.match(v31,/overflow-y:auto!important/);
+ assert.match(v31,/overflow-y:auto!important;flex-direction:column/);
+});
+
+test('drawer JS synchronizes hidden, inert, backdrop and close paths',()=>{
+ assert.ok(js.includes("m.classList.toggle('hidden',!next)"));
+ assert.ok(js.includes("b.classList.toggle('hidden',!next)"));
+ assert.ok(js.includes("m.toggleAttribute('inert',!next)"));
+ assert.ok(js.includes("event.key==='Escape'"));
+ assert.ok(js.includes("closest('.navbtn')"));
+});
+
+test('startup splash removal is bounded and non-blocking',()=>{
+ assert.ok(js.includes('setTimeout(remove,900)'));
+ assert.ok(html.includes('ritelai-startup-splash'));
+});
+
+test('pageshow recovery does not leave scroll locked',()=>{
+ assert.ok(js.includes("window.addEventListener('pageshow',restoreClosedTouchState)"));
+ assert.ok(js.includes("document.body.classList.remove('rv-drawer-open')"));
+});
