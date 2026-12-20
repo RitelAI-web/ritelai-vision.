@@ -68,3 +68,19 @@ body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorksp
 
 /* Startup splash is visual only and must never intercept touch input. JS removes it on a bounded timer. */
 #ritelai-startup-splash{pointer-events:none!important;touch-action:none!important}
+
+
+/* V6 interaction recovery: decorative animation layers never capture taps. */
+#ritelai-startup-splash{pointer-events:none!important;touch-action:none!important}
+#rvScrollProgress{pointer-events:none!important}
+#rvNavBackdrop.hidden,.rv-nav-backdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#rvNavBackdrop:not(.hidden){pointer-events:auto!important;touch-action:manipulation!important}
+#mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#mainNavMenu:not(.hidden){pointer-events:auto!important;visibility:visible!important;touch-action:pan-y!important}
+#mainNavMenu:not(.hidden) button,#mainNavMenu:not(.hidden) a,.rv-native-bottom button,#navMenuToggle,main button,main a{pointer-events:auto!important;touch-action:manipulation!important}
+.rv-brand-mark{animation:rvBrandBreath 2.4s ease-in-out infinite alternate}
+.rv-brand-mark:before{pointer-events:none!important}
+.rv-brand-mark svg{position:relative;z-index:1;animation:rvBrandGlyph 2.4s ease-in-out infinite alternate}
+@keyframes rvBrandBreath{from{box-shadow:0 0 0 3px rgba(15,118,110,.05),0 6px 18px rgba(15,118,110,.16)}to{box-shadow:0 0 0 6px rgba(15,118,110,.09),0 10px 28px rgba(15,118,110,.27)}}
+@keyframes rvBrandGlyph{from{transform:scale(.96)}to{transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){.rv-brand-mark,.rv-brand-mark svg{animation:none!important}}
