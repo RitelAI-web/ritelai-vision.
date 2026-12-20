@@ -6968,3 +6968,22 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
  border-color:#d8e2ec!important
 }
 </style>
+
+<script id="ritelai-instrument-selector-sync-v2">
+(function(){
+ const sync=function(e){
+  const el=e.target;
+  if(!(el instanceof HTMLSelectElement))return;
+  const opts=Array.from(el.options||[]);
+  const hasGold=opts.some(o=>String(o.value||o.textContent).toUpperCase().startsWith('XAUUSD'));
+  const hasBtc=opts.some(o=>String(o.value||o.textContent).toUpperCase().startsWith('BTCUSD'));
+  const value=String(el.value||'').toUpperCase();
+  if(hasGold&&hasBtc&&(value==='XAUUSD'||value==='BTCUSD')&&typeof window.ritelSetInstrumentEverywhere==='function'){
+   window.ritelSetInstrumentEverywhere(value);
+   const signal=document.getElementById('rvSignalSymbol');
+   if(signal)signal.value=value;
+  }
+ };
+ document.addEventListener('change',sync,true);
+})();
+</script>
