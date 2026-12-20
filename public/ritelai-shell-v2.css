@@ -215,3 +215,20 @@ html body,html body.rv-drawer-open{position:static!important;overflow-x:hidden!i
  html body #mainNavMenu:not(.hidden) .navbtn{pointer-events:auto!important;touch-action:manipulation!important;min-height:46px!important}
  html body .rv-native-bottom,html body .rv-native-bottom button{pointer-events:auto!important;touch-action:manipulation!important}
 }
+
+
+/* v28: deterministic Android document scrolling and closed-overlay hit testing. */
+html{overflow-x:hidden!important;overflow-y:auto!important;min-height:100%!important;height:auto!important;overscroll-behavior-y:auto!important}
+html body{overflow-x:hidden!important;overflow-y:auto!important;min-height:100%!important;height:auto!important;position:static!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
+html body.rv-drawer-open{overflow-y:auto!important;position:static!important;touch-action:pan-y!important;overscroll-behavior:auto!important}
+html body #rvNavBackdrop.hidden,html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html body #rvScrollProgress,html body #ritelai-startup-splash{pointer-events:none!important}
+html body #ritelOwnerActualOverlay{pointer-events:none!important}
+html body #ritelOwnerActualOverlay>div{pointer-events:auto!important}
+html body main,html body main *{touch-action:pan-y}
+html body button,html body a,html body input,html body select,html body textarea,[role="button"]{touch-action:manipulation}
+@media(max-width:767px){
+ html body #mainNavMenu:not(.hidden){z-index:2147483001!important;pointer-events:auto!important;touch-action:pan-y!important}
+ html body #navMenuToggle{z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important}
+ html body #rvNavBackdrop:not(.hidden){z-index:2147483000!important;pointer-events:none!important}
+}
