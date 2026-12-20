@@ -7054,6 +7054,44 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 
 
 
+
+<!-- RitelAI mobile touch recovery V21 -->
+<style id="ritelai-mobile-touch-recovery-v21">
+@media(max-width:767px){
+ html body #rvNavBackdrop{pointer-events:none!important;display:none!important}
+ html body.rv-drawer-open #rvNavBackdrop:not(.hidden){pointer-events:auto!important;display:block!important;z-index:10001!important}
+ html body:not(.rv-drawer-open) #rvNavBackdrop{pointer-events:none!important;display:none!important}
+ html body #mainNavMenu{pointer-events:none!important}
+ html body #mainNavMenu:not(.hidden){pointer-events:auto!important;z-index:10002!important}
+ html body .rv-native-bottom{pointer-events:auto!important;z-index:10010!important;isolation:isolate!important}
+ html body .rv-native-bottom button{pointer-events:auto!important;touch-action:manipulation!important}
+ html body #navMenuToggle{pointer-events:auto!important;position:relative!important;z-index:10003!important;touch-action:manipulation!important}
+ html body #toast{pointer-events:none!important}
+}
+</style>
+<script id="ritelai-mobile-touch-recovery-v21">
+(function(){
+ function repair(){
+  const menu=document.getElementById('mainNavMenu');
+  const backdrop=document.getElementById('rvNavBackdrop');
+  const toggle=document.getElementById('navMenuToggle');
+  if(!menu||!backdrop)return;
+  // A stale drawer backdrop can cover the whole viewport while the drawer itself is closed.
+  // Keep overlay hit-testing disabled unless the drawer is explicitly open.
+  const open=document.body.classList.contains('rv-drawer-open')&&!menu.classList.contains('hidden');
+  if(!open){
+   menu.classList.add('hidden');
+   backdrop.classList.add('hidden');
+   document.body.classList.remove('rv-drawer-open');
+   if(toggle){toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Buka menu navigasi');}
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',repair,{once:true});else repair();
+ window.addEventListener('pageshow',repair);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)repair();});
+})();
+</script>
+
 <!-- RitelAI outcome dashboard V20: live counters for WIN, SL and VALID; no loss/void detail list -->
 <style id="ritelai-outcome-dashboard-v20">
 #tab-zero-floating .rv-outcome-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
