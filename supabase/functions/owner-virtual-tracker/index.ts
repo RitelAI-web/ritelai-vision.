@@ -112,7 +112,13 @@ Deno.serve(async(req)=>{
        const srConfluence=Number.isFinite(srLevel)&&srLevel>0&&Math.abs(referencePrice-srLevel)<=atrTf;
        const directionalMomentum=sideTf==="BUY"?momentum>0.05:momentum< -0.05;
        const strongMomentum=sideTf==="BUY"?momentum>0.42:momentum< -0.42;
-       const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0);
+       // SMC 13-method confluence corroborates Zero Floating; it cannot create a setup alone or bypass live quote, zone and HTF checks.
+       const smc=row.confluence&&typeof row.confluence==="object"?row.confluence:null;
+       const smcSide=String(smc?.decision||"").toUpperCase();
+       const smcAlignment=Number(smc?.alignment_score_pct);
+       const smcCandidate=smc?.setup&&String(smc.setup.status||"")==="CANDIDATE_NOT_ACTIVATED"?smc.setup:null;
+       const smcAgrees=smcSide===(sideTf==="BUY"?"BUY":"SELL")&&Number.isFinite(smcAlignment)&&smcAlignment>=65&&smcCandidate!==null;
+       const evidencePts=(trend===(sideTf==="BUY"?"BULLISH":"BEARISH")?25:0)+(sideTf==="BUY"?(emaBull?20:0):(emaBear?20:0))+(directionalMomentum?20:0)+(structureTf?15:0)+(fvgConfluence?10:0)+(obConfluence?10:0)+(pdConfluence?10:0)+(sweepTf?5:0)+(srConfluence?5:0)+(smcAgrees?5:0);
        const tfBias=(r:any)=>{const tr=String(r.trend||"").toUpperCase();if(tr==="BULLISH"||tr==="BEARISH")return tr;const a=Number(r.ema20),b=Number(r.ema50);return Number.isFinite(a)&&Number.isFinite(b)&&a>b?"BULLISH":Number.isFinite(a)&&Number.isFinite(b)&&a<b?"BEARISH":"MIXED";};
        const alignedRows=rows.filter((r:any)=>String(r.timeframe||"")!==tf&&r.status==="ok"&&tfBias(r)===(sideTf==="BUY"?"BULLISH":"BEARISH"));
        const opposingRows=rows.filter((r:any)=>String(r.timeframe||"")!==tf&&r.status==="ok"&&tfBias(r)===(sideTf==="BUY"?"BEARISH":"BULLISH"));
@@ -174,7 +180,7 @@ Deno.serve(async(req)=>{
         const estimatedTargetMinutes=projectionTarget===null?null:Math.max(1,Math.min(1440,Math.ceil((Math.abs(projectionTarget-entryTf)/Math.max(atrTf*0.55,pip(symbol)))*tfMinutes[tf])));
         if(quoteLive&&projectionTarget!==null&&((sideTf==="BUY"&&live>=projectionTarget)||(sideTf==="SELL"&&live<=projectionTarget)))continue; // Target sudah tersentuh/terlewati: jangan terbitkan setup lama.
         const projectionReason="TP1_TARGET="+tp1Target.toFixed(3)+" · TP2_TARGET="+tp2Target.toFixed(3)+" · TP3_TARGET="+tp3Target.toFixed(3)+" · "+(projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes)+" · TARGET_BASIS="+(mtfSwingTargets.includes(projectionTarget)?"swing liquidity multi-timeframe":projectionLevels.length?"swing liquidity timeframe pemicu":"ekstrem candle historis");
-        const reasonsTf=[stageTf==="WATCH"?"ANTISIPASI AWAL · zona terpetakan sebelum harga masuk":null,trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,mtfReason,projectionReason].filter(Boolean);
+        const reasonsTf=[stageTf==="WATCH"?"ANTISIPASI AWAL · zona terpetakan sebelum harga masuk":null,trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,smcAgrees?"SMC 13 metode searah · alignment "+smcAlignment+"% (bukan win rate)":smcSide&&smcSide!=="WAIT"?"SMC multi-metode tidak searah; tidak menambah skor":null,mtfReason,projectionReason].filter(Boolean);
         candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,tp1Target,tp2Target,tp3Target,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
        }
       }
