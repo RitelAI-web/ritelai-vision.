@@ -31,13 +31,21 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/index.html
-          if [ -d public ]; then cp -R public/. site/; fi
-          # Preserve root-level runtime modules imported by index.html.
-          if [ -d src ]; then cp -R src site/; fi
+          # Publish every root-level runtime asset referenced by the app.
+          for path in assets public src; do
+            if [ -d "$path" ]; then cp -R "$path" site/; fi
+          done
+          for file in manifest.webmanifest sw.js; do
+            if [ -f "$file" ]; then cp "$file" site/; fi
+          done
+          # Keep static asset paths (including underscore-prefixed folders) untouched.
+          touch site/.nojekyll
           test -s site/index.html
+          test -s site/manifest.webmanifest
+          test -s site/sw.js
+          test -s site/assets/ritelai-app-icon.svg
           test -s site/src/market/boot.mjs
           test -s site/src/market/technical-engine.mjs
-          test -s site/sw.js
       - name: Validate inline JavaScript
         run: |
           python3 - <<'PY'
