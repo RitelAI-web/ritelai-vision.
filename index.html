@@ -7264,3 +7264,45 @@ html body #ritelai-startup-splash,html body #rvScrollProgress{pointer-events:non
 <script id="ritelai-v31-touch-contract-js">
 (()=>{const fix=()=>{const b=document.getElementById('rvNavBackdrop'),m=document.getElementById('mainNavMenu'),s=document.getElementById('ritelai-startup-splash');const open=!!(m&&!m.classList.contains('hidden'));if(b){b.classList.toggle('hidden',!open);b.setAttribute('aria-hidden',String(!open));b.style.setProperty('pointer-events',open?'auto':'none');b.style.setProperty('visibility',open?'visible':'hidden')}if(m){m.setAttribute('aria-hidden',String(!open));m.toggleAttribute('inert',!open)}if(s){s.style.setProperty('pointer-events','none');if(performance.now()>1800)s.remove()}document.documentElement.style.setProperty('overflow-y','auto');document.body.style.setProperty('overflow-y','auto');document.body.classList.remove('rv-drawer-open')};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix();window.addEventListener('pageshow',fix);})(); 
 </script>
+
+<!-- RitelAI v32: single lightweight startup animation; never blocks touch or scroll. -->
+<style id="ritelai-v32-startup-animation">
+@keyframes ritelaiV32Intro {
+  0% { opacity:0; transform:translate3d(0,14px,0) scale(.992); filter:blur(2px); }
+  100% { opacity:1; transform:none; filter:none; }
+}
+html body.rv-v32-intro header,
+html body.rv-v32-intro main > .panel.active,
+html body.rv-v32-intro #workspaceLauncher,
+html body.rv-v32-intro .rv-terminal-overview {
+  animation:ritelaiV32Intro .78s cubic-bezier(.2,.72,.22,1) both !important;
+}
+html body.rv-v32-intro main > .panel.active { animation-delay:.10s!important; }
+html body.rv-v32-intro .rv-terminal-card {
+  animation:ritelaiV32Intro .62s cubic-bezier(.2,.72,.22,1) both!important;
+  animation-delay:calc(min(var(--rv-card-index,0),5)*.055s)!important;
+}
+html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; }
+@media(prefers-reduced-motion:reduce) {
+  html body.rv-v32-intro header,
+  html body.rv-v32-intro main > .panel.active,
+  html body.rv-v32-intro #workspaceLauncher,
+  html body.rv-v32-intro .rv-terminal-overview,
+  html body.rv-v32-intro .rv-terminal-card { animation:none!important; }
+}
+</style>
+<script id="ritelai-v32-startup-animation-js">
+(()=> {
+  const start=()=>{
+    const body=document.body;
+    if(!body || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    body.classList.remove('rv-boot-reveal','rv-boot-reveal-v16','rv-v32-intro');
+    void body.offsetWidth;
+    body.classList.add('rv-v32-intro');
+    window.setTimeout(()=>body.classList.remove('rv-v32-intro'),1250);
+  };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+  window.addEventListener('pageshow',e=>{if(e.persisted)start();});
+})();
+</script>
