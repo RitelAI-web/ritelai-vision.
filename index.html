@@ -7096,27 +7096,47 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 
 @media(max-width:430px){#tab-zero-floating .rv-outcome-dashboard{gap:7px}#tab-zero-floating .rv-outcome-tile{padding:10px}#tab-zero-floating .rv-outcome-tile .rv-v{font-size:23px}#tab-zero-floating .rv-outcome-tile .rv-k{font-size:10px}}
 </style>
-<script id="ritelai-outcome-dashboard-v20">
+<script id="ritelai-outcome-dashboard-v21">
 (function(){
  const $=id=>document.getElementById(id);
  function mount(){
   const host=$('ozfClosedPositionsList'),validHost=$('ozfPositionsList');
   if(!host||!validHost)return;
   let dash=$('rvOutcomeDashboard');
-  if(!dash){dash=document.createElement('div');dash.id='rvOutcomeDashboard';dash.className='rv-outcome-dashboard';dash.innerHTML='<button type="button" class="rv-outcome-tile win" data-open-outcome="WIN"><div class="rv-k">TP · WIN</div><div class="rv-v" id="rvCountWin">0</div><div class="rv-h">Ketuk untuk lihat hasil TP</div></button><button type="button" class="rv-outcome-tile sl" data-open-outcome="LOSS"><div class="rv-k">LOST · SL</div><div class="rv-v" id="rvCountSL">0</div><div class="rv-h">Ketuk untuk lihat hasil SL</div></button><button type="button" class="rv-outcome-tile valid" data-open-outcome="VALID"><div class="rv-k">VALID</div><div class="rv-v" id="rvCountValid">0</div><div class="rv-h">Ketuk untuk lihat setup aktif</div></button>';dash.querySelectorAll('[data-open-outcome]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.openOutcome;const target=key==='VALID'?validHost:host;const group=key==='VALID'?null:Array.from(host.querySelectorAll('.ozf-outcome-group')).find(x=>x.dataset.outcome===key);if(key==='VALID'){let d=validHost.closest('details');if(d)d.open=true;validHost.scrollIntoView({behavior:'smooth',block:'start'});}else if(group){group.querySelector('details')?.toggleAttribute('open');const d=group.querySelector('details');if(d)d.open=true;group.scrollIntoView({behavior:'smooth',block:'start'});}else{target.scrollIntoView({behavior:'smooth',block:'start'});}}));host.parentNode.insertBefore(dash,host);}
-  const cards=Array.from(host.querySelectorAll(':scope > article, :scope .ozf-outcome-items > article'));
-  let wins=0,sl=0;
-  cards.forEach(card=>{const t=(card.textContent||'').replace(/\s+/g,' ').toUpperCase();if(t.includes('WIN · TP3'))wins++;else if(t.includes('LOSS · SL')||t.includes('KENA SL'))sl++;});
-  const valid=Array.from(validHost.children).filter(el=>el.tagName==='ARTICLE').length;
-  $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(sl);$('rvCountValid').textContent=String(valid);
-  host.querySelectorAll('.ozf-outcome-group').forEach(group=>{const t=(group.querySelector('h4')?.textContent||'').toUpperCase();group.dataset.outcome=t.includes('LOSS')||t.includes('KENA SL')?'LOSS':t.includes('VOID')?'VOID':'WIN';});
+  if(!dash){
+   dash=document.createElement('div');dash.id='rvOutcomeDashboard';dash.className='rv-outcome-dashboard';
+   dash.innerHTML='<button type="button" class="rv-outcome-tile win" data-open-outcome="WIN"><div class="rv-k">WIN · TP3</div><div class="rv-v" id="rvCountWin">0</div><div class="rv-h">Ketuk untuk buka / tutup hasil TP</div></button><button type="button" class="rv-outcome-tile sl" data-open-outcome="LOSS"><div class="rv-k">LOST · SL</div><div class="rv-v" id="rvCountSL">0</div><div class="rv-h">Ketuk untuk buka / tutup hasil SL</div></button><button type="button" class="rv-outcome-tile valid" data-open-outcome="VALID"><div class="rv-k">VALID</div><div class="rv-v" id="rvCountValid">0</div><div class="rv-h">Ketuk untuk buka / tutup setup aktif</div></button>';
+   dash.addEventListener('click',function(e){
+    const btn=e.target.closest('[data-open-outcome]');if(!btn)return;
+    const key=btn.dataset.openOutcome;
+    if(key==='VALID'){
+     const d=validHost.closest('details');if(d)d.open=!d.open;
+     validHost.scrollIntoView({behavior:'smooth',block:'start'});return;
+    }
+    const group=host.querySelector('.ozf-outcome-group[data-outcome="'+key+'"]');
+    const details=group&&group.querySelector('details');
+    if(details){details.open=!details.open;group.scrollIntoView({behavior:'smooth',block:'start'});}
+   });
+   host.parentNode.insertBefore(dash,host);
+  }
+  const groups=Array.from(host.querySelectorAll('.ozf-outcome-group'));
+  let wins=0,losses=0;
+  groups.forEach(g=>{
+   const key=(g.dataset.outcome||'').toUpperCase();
+   const count=g.querySelectorAll('.ozf-outcome-items > article').length;
+   if(key==='WIN')wins=count;
+   if(key==='LOSS')losses=count;
+  });
+  if(!groups.length){
+   const cards=Array.from(host.querySelectorAll('article'));
+   wins=cards.filter(c=>(c.textContent||'').toUpperCase().includes('WIN · TP3')).length;
+   losses=cards.filter(c=>/LOSS · SL|KENA SL/i.test(c.textContent||'')).length;
+  }
+  const valid=Array.from(validHost.querySelectorAll(':scope > article')).length;
+  $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(losses);$('rvCountValid').textContent=String(valid);
+  dash.querySelectorAll('[data-open-outcome]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.openOutcome==='VALID'?!!validHost.closest('details')?.open:!!host.querySelector('.ozf-outcome-group[data-outcome="'+b.dataset.openOutcome+'"] details')?.open)));
  }
- function start(){
-  // Do not observe the same subtree that mount() rewrites (textContent/dataset).
-  // That observer re-entered mount continuously and pegged the browser renderer CPU.
-  mount();
-  if(!window.__ritelaiOutcomeDashboardTimerV20)window.__ritelaiOutcomeDashboardTimerV20=setInterval(mount,2500);
- }
+ function start(){mount();if(!window.__ritelaiOutcomeDashboardTimerV21)window.__ritelaiOutcomeDashboardTimerV21=setInterval(mount,2500);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
