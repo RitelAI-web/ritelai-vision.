@@ -10,7 +10,7 @@
   m.classList.toggle('hidden',!next);
   m.setAttribute('aria-hidden',String(!next));
   m.toggleAttribute('inert',!next);
-  if(b)b.classList.toggle('hidden',!next);
+  if(b){b.classList.toggle('hidden',!next);b.setAttribute('aria-hidden',String(!next));b.style.pointerEvents=next?'auto':'none';}
   if(t){t.setAttribute('aria-expanded',String(next));t.setAttribute('aria-label',next?'Tutup menu navigasi':'Buka menu navigasi');}
   document.body.classList.toggle('rv-drawer-open',next);
   if(next){const close=m.querySelector('.rv-drawer-close');if(close)close.focus({preventScroll:true});}
@@ -31,6 +31,9 @@
   document.body.classList.add('rtl-booting');
   window.setTimeout(()=>document.body.classList.remove('rtl-booting'),900);
   const m=menu();if(!m)return;
+  // Start from a guaranteed closed state; stale cached drawer/backdrop state must not cover the page.
+  const b=backdrop();if(b){b.classList.add('hidden');b.setAttribute('aria-hidden','true');b.style.pointerEvents='none';}
+  m.classList.add('hidden');m.setAttribute('aria-hidden','true');m.setAttribute('inert','');
   m.setAttribute('aria-hidden',String(m.classList.contains('hidden')));
   if(m.classList.contains('hidden'))m.setAttribute('inert','');
   document.addEventListener('click',e=>{
