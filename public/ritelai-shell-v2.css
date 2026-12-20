@@ -124,3 +124,11 @@ html body.rv-boot-reveal-v16 header,html body.rv-boot-reveal-v16 main>.panel.act
 body.rv-drawer-open #mainNavMenu{pointer-events:auto!important}
 body.rv-drawer-open #rvNavBackdrop{pointer-events:auto!important}
 button,a,input,select,textarea,[role="button"]{touch-action:manipulation}
+
+
+/* v9 emergency touch recovery: backdrop is decorative only and can never intercept workspace taps. */
+#rvNavBackdrop,.rv-nav-backdrop,#rvNavBackdrop:not(.hidden),.rv-nav-backdrop:not(.hidden){pointer-events:none!important;touch-action:none!important}
+#mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#mainNavMenu:not(.hidden){pointer-events:auto!important}
+#mainNavMenu:not(.hidden) *{pointer-events:auto!important}
+@media(max-width:767px){html body #rvNavBackdrop,html body #rvNavBackdrop:not(.hidden){pointer-events:none!important;z-index:-1!important}html body #mainNavMenu:not(.hidden){z-index:2147483001!important}}
