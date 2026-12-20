@@ -4,13 +4,16 @@
  const menu=()=>$('#mainNavMenu'),backdrop=()=>$('#rvNavBackdrop'),toggle=()=>$('#navMenuToggle');
  function setOpen(open){
   const m=menu(),b=backdrop(),t=toggle(); if(!m)return;
-  m.classList.toggle('hidden',!open);
-  m.setAttribute('aria-hidden',String(!open));
-  m.toggleAttribute('inert',!open);
-  if(b)b.classList.toggle('hidden',!open);
-  if(t){t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Tutup menu navigasi':'Buka menu navigasi');}
-  document.body.classList.toggle('rv-drawer-open',open);
-  if(open){const close=m.querySelector('.rv-drawer-close');if(close)close.focus({preventScroll:true});}
+  // Legacy header markup calls toggleMainNav() without an argument.
+  // Preserve that public contract instead of treating undefined as "close".
+  const next=typeof open==='boolean'?open:m.classList.contains('hidden');
+  m.classList.toggle('hidden',!next);
+  m.setAttribute('aria-hidden',String(!next));
+  m.toggleAttribute('inert',!next);
+  if(b)b.classList.toggle('hidden',!next);
+  if(t){t.setAttribute('aria-expanded',String(next));t.setAttribute('aria-label',next?'Tutup menu navigasi':'Buka menu navigasi');}
+  document.body.classList.toggle('rv-drawer-open',next);
+  if(next){const close=m.querySelector('.rv-drawer-close');if(close)close.focus({preventScroll:true});}
   else if(t)t.focus({preventScroll:true});
  }
  window.toggleMainNav=setOpen;
