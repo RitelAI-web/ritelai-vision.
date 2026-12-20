@@ -15,7 +15,7 @@ test('mobile drawer has a bounded width and a single vertical flow',()=>{
  assert.match(css,/width:min\(86vw,326px\)!important/);
  assert.match(css,/flex-flow:column nowrap!important/);
  assert.match(css,/#mainNavMenu\.hidden\{display:none!important/);
- assert.match(css,/#rvNavBackdrop:not\(\.hidden\)/);
+ assert.match(css,/#rvNavBackdrop:not\(\.hidden\)/);\n const backdropZ=Number(css.match(/#rvNavBackdrop:not\\(\\.hidden\\)\\{[^}]*z-index:(\\d+)/)?.[1]);\n const drawerZ=Number(css.match(/body #mainNavMenu:not\\(\\.hidden\\)\\{[^}]*z-index:(\\d+)/)?.[1]);\n assert.ok(drawerZ>backdropZ,`drawer (${drawerZ}) must be above backdrop (${backdropZ})`);
 });
 
 test('drawer supports close button, backdrop, Escape, and closes after navigation',()=>{
