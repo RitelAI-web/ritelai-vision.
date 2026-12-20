@@ -7096,7 +7096,12 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(sl);$('rvCountValid').textContent=String(valid);
   host.querySelectorAll('.ozf-outcome-group').forEach(group=>{const t=(group.querySelector('h4')?.textContent||'').toUpperCase();group.dataset.outcome=t.includes('LOSS')||t.includes('KENA SL')?'LOSS':t.includes('VOID')?'VOID':'WIN';});
  }
- function start(){mount();const root=$('tab-zero-floating');if(root&&!root.dataset.v20Observer){new MutationObserver(mount).observe(root,{childList:true,subtree:true});root.dataset.v20Observer='1';}setInterval(mount,2500);}
+ function start(){
+  // Do not observe the same subtree that mount() rewrites (textContent/dataset).
+  // That observer re-entered mount continuously and pegged the browser renderer CPU.
+  mount();
+  if(!window.__ritelaiOutcomeDashboardTimerV20)window.__ritelaiOutcomeDashboardTimerV20=setInterval(mount,2500);
+ }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
