@@ -36,7 +36,11 @@ jobs:
           cp manifest.webmanifest www/manifest.webmanifest
           cp -R assets/. www/assets/
           if [ -d public ]; then cp -R public/. www/; fi
+          # index.html imports the canonical market engine from src/.
+          if [ -d src ]; then cp -R src www/src/; fi
           cp sw.js www/sw.js
+          test -s www/src/market/boot.mjs
+          test -s www/src/market/technical-engine.mjs
           test -s www/index.html
           test -s www/assets/ritelai-app-icon.svg
           test -s www/assets/ritelai-app-icon.png
