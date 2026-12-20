@@ -54,5 +54,29 @@
    }
   });
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ function restoreClosedTouchState(){
+  const m=menu(),b=backdrop();
+  if(m&&!m.classList.contains('hidden'))return;
+  if(b){
+   b.classList.add('hidden');
+   b.setAttribute('aria-hidden','true');
+   b.style.setProperty('display','none','important');
+   b.style.setProperty('visibility','hidden','important');
+   b.style.setProperty('pointer-events','none','important');
+   b.style.setProperty('z-index','-1','important');
+  }
+  if(m){
+   m.style.setProperty('pointer-events','none','important');
+   m.style.setProperty('visibility','hidden','important');
+  }
+  document.body.classList.remove('rv-drawer-open');
+ }
+ function startTouchWatchdog(){
+  restoreClosedTouchState();
+  window.setInterval(restoreClosedTouchState,500);
+  window.addEventListener('pageshow',restoreClosedTouchState);
+  window.addEventListener('orientationchange',restoreClosedTouchState);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{boot();startTouchWatchdog();},{once:true});
+ else{boot();startTouchWatchdog();}
 })();
