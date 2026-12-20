@@ -19,12 +19,12 @@
   if(b){
    b.classList.toggle('hidden',!next);
    b.setAttribute('aria-hidden',String(!next));
-   b.style.pointerEvents=next?'auto':'none';
+   b.style.pointerEvents='none';
    b.style.visibility=next?'visible':'hidden';
    b.style.zIndex=next?'10001':'';
   }
   if(t){t.setAttribute('aria-expanded',String(next));t.setAttribute('aria-label',next?'Tutup menu navigasi':'Buka menu navigasi');}
-  document.body.classList.toggle('rv-drawer-open',next);
+  document.body.classList.remove('rv-drawer-open');
   return true;
  }
  window.toggleMainNav=setOpen;
