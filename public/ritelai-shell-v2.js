@@ -1,5 +1,5 @@
-/* RitelAI mobile drawer interaction hardening — preserve existing navigation contract */
-(()=> {
+/* RitelAI mobile drawer interaction hardening + bounded startup splash */
+(()=>{
  const $=s=>document.querySelector(s);
  const menu=()=>$('#mainNavMenu'),backdrop=()=>$('#rvNavBackdrop'),toggle=()=>$('#navMenuToggle');
  function setOpen(open){
@@ -7,7 +7,7 @@
   const next=typeof open==='boolean'?open:m.classList.contains('hidden');
   m.classList.toggle('hidden',!next);
   m.setAttribute('aria-hidden',String(!next));
-  if(next)m.removeAttribute('inert');else m.setAttribute('inert','');
+  m.toggleAttribute('inert',!next);
   if(b){b.classList.toggle('hidden',!next);b.setAttribute('aria-hidden',String(!next));b.style.pointerEvents=next?'auto':'none';}
   if(t){t.setAttribute('aria-expanded',String(next));t.setAttribute('aria-label',next?'Tutup menu navigasi':'Buka menu navigasi');}
   document.body.classList.toggle('rv-drawer-open',next);
@@ -22,7 +22,7 @@
   const splash=$('#ritelai-startup-splash');
   if(splash){
    splash.style.pointerEvents='none';
-   const remove=()=>{splash.style.opacity='0';splash.style.visibility='hidden';splash.setAttribute('aria-hidden','true');if(splash.parentNode)splash.parentNode.removeChild(splash);};
+   const remove=()=>{splash.style.opacity='0';splash.style.visibility='hidden';splash.setAttribute('aria-hidden','true');splash.remove();};
    window.setTimeout(remove,900);
    window.addEventListener('pageshow',remove,{once:true});
   }
@@ -32,8 +32,10 @@
   m.classList.add('hidden');m.setAttribute('aria-hidden','true');m.setAttribute('inert','');
   document.addEventListener('click',e=>{
    const target=e.target instanceof Element?e.target:null;if(!target)return;
-   if(target.closest('#rvNavBackdrop,.rv-drawer-close')){e.preventDefault();e.stopImmediatePropagation();setOpen(false);return;}
-   if(target.closest('#navMenuToggle')){e.preventDefault();e.stopImmediatePropagation();setOpen(m.classList.contains('hidden'));return;}
+   const close=target.closest('#rvNavBackdrop,.rv-drawer-close');
+   if(close){e.preventDefault();e.stopImmediatePropagation();setOpen(false);return;}
+   const opener=target.closest('#navMenuToggle');
+   if(opener){e.preventDefault();e.stopImmediatePropagation();setOpen(m.classList.contains('hidden'));return;}
   },true);
   document.addEventListener('click',e=>{
    const target=e.target instanceof Element?e.target:null;if(!target)return;
