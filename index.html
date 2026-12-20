@@ -7093,7 +7093,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 #tab-zero-floating .rv-outcome-tile.win .rv-v{color:#078052}
 #tab-zero-floating .rv-outcome-tile.sl .rv-v{color:#bd3047}
 #tab-zero-floating .rv-outcome-tile.valid .rv-v{color:#087e9d}
-#tab-zero-floating .ozf-outcome-group[data-outcome="LOSS"],#tab-zero-floating .ozf-outcome-group[data-outcome="VOID"]{display:none!important}
+
 @media(max-width:430px){#tab-zero-floating .rv-outcome-dashboard{gap:7px}#tab-zero-floating .rv-outcome-tile{padding:10px}#tab-zero-floating .rv-outcome-tile .rv-v{font-size:23px}#tab-zero-floating .rv-outcome-tile .rv-k{font-size:10px}}
 </style>
 <script id="ritelai-outcome-dashboard-v20">
@@ -7103,7 +7103,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const host=$('ozfClosedPositionsList'),validHost=$('ozfPositionsList');
   if(!host||!validHost)return;
   let dash=$('rvOutcomeDashboard');
-  if(!dash){dash=document.createElement('div');dash.id='rvOutcomeDashboard';dash.className='rv-outcome-dashboard';dash.innerHTML='<div class="rv-outcome-tile win"><div class="rv-k">WIN · TP3</div><div class="rv-v" id="rvCountWin">0</div><div class="rv-h">Target tercapai</div></div><div class="rv-outcome-tile sl"><div class="rv-k">KENA SL</div><div class="rv-v" id="rvCountSL">0</div><div class="rv-h">Stop Loss tersentuh</div></div><div class="rv-outcome-tile valid"><div class="rv-k">ZONA VALID</div><div class="rv-v" id="rvCountValid">0</div><div class="rv-h">Setup aktif terverifikasi</div></div>';host.parentNode.insertBefore(dash,host);}
+  if(!dash){dash=document.createElement('div');dash.id='rvOutcomeDashboard';dash.className='rv-outcome-dashboard';dash.innerHTML='<button type="button" class="rv-outcome-tile win" data-open-outcome="WIN"><div class="rv-k">TP · WIN</div><div class="rv-v" id="rvCountWin">0</div><div class="rv-h">Ketuk untuk lihat hasil TP</div></button><button type="button" class="rv-outcome-tile sl" data-open-outcome="LOSS"><div class="rv-k">LOST · SL</div><div class="rv-v" id="rvCountSL">0</div><div class="rv-h">Ketuk untuk lihat hasil SL</div></button><button type="button" class="rv-outcome-tile valid" data-open-outcome="VALID"><div class="rv-k">VALID</div><div class="rv-v" id="rvCountValid">0</div><div class="rv-h">Ketuk untuk lihat setup aktif</div></button>';dash.querySelectorAll('[data-open-outcome]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.openOutcome;const target=key==='VALID'?validHost:host;const group=key==='VALID'?null:Array.from(host.querySelectorAll('.ozf-outcome-group')).find(x=>x.dataset.outcome===key);if(key==='VALID'){let d=validHost.closest('details');if(d)d.open=true;validHost.scrollIntoView({behavior:'smooth',block:'start'});}else if(group){group.querySelector('details')?.toggleAttribute('open');const d=group.querySelector('details');if(d)d.open=true;group.scrollIntoView({behavior:'smooth',block:'start'});}else{target.scrollIntoView({behavior:'smooth',block:'start'});}}));host.parentNode.insertBefore(dash,host);}
   const cards=Array.from(host.querySelectorAll(':scope > article, :scope .ozf-outcome-items > article'));
   let wins=0,sl=0;
   cards.forEach(card=>{const t=(card.textContent||'').replace(/\s+/g,' ').toUpperCase();if(t.includes('WIN · TP3'))wins++;else if(t.includes('LOSS · SL')||t.includes('KENA SL'))sl++;});
@@ -7164,12 +7164,13 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   if(!buckets.some(b=>b.items.length))return;
   const frag=document.createDocumentFragment();
   buckets.forEach(({g,items})=>{
-   const section=document.createElement('section');section.className='ozf-outcome-group';
-   const heading=document.createElement('h4');heading.style.color=g.tone;heading.textContent=g.title+' · '+items.length;
-   const hint=document.createElement('p');hint.className='muted text-[10px] mb-2';hint.textContent=g.hint;
+   const section=document.createElement('section');section.className='ozf-outcome-group';section.dataset.outcome=g.key;
+   const details=document.createElement('details');details.open=false;
+   const heading=document.createElement('summary');heading.className='cursor-pointer list-none font-extrabold text-sm';heading.style.color=g.tone;heading.textContent=g.title+' · '+items.length+'　⌄';
+   const hint=document.createElement('p');hint.className='muted text-[10px] mb-2 mt-2';hint.textContent=g.hint;
    const list=document.createElement('div');list.className='ozf-outcome-items';
    items.forEach(card=>list.appendChild(card));
-   section.append(heading,hint,list);frag.appendChild(section);
+   details.append(heading,hint,list);section.appendChild(details);frag.appendChild(section);
   });
   host.replaceChildren(frag);host.dataset.v19Arranged='1';
  };
