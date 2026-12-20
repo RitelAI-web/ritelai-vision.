@@ -467,8 +467,10 @@ Deno.serve(async(req)=>{
      }else if(quoteLive&&Number(signal.stop_loss)>0&&((signal.side==="BUY"&&live<=Number(signal.stop_loss))||(signal.side==="SELL"&&live>=Number(signal.stop_loss)))){
       displayStatus="INVALID";validationReason="Harga live telah menyentuh/melewati Stop Loss; setup digugurkan.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
-     }else if(displayStatus!=="FRESH"&&!quoteLive){
-      validationReason="Feed belum live; kandidat ditahan dan tidak dipromosikan menjadi entry.";
+     }else if(!quoteLive){
+      // Owner request: remove every setup that cannot be freshly revalidated; the next scan may publish a replacement.
+      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+      continue;
      }else if(displayStatus==="WATCH"||displayStatus==="READY"){
       validationReason=(displayStatus==="WATCH"?"Harga mendekati zona; pantau konfirmasi.":"Setup mendekati valid; tunggu harga masuk area entry untuk FRESH.")+(signal.reason?" · "+signal.reason:"");
      }else if(displayStatus==="FRESH"&&!quoteLive){
@@ -492,7 +494,10 @@ Deno.serve(async(req)=>{
       }else validationReason="Harga live berada di area entry dan belum menyentuh Stop Loss."+(signal.reason?" · "+signal.reason:"");
      }
      freshWithQuotes.push({...signal,display_status:displayStatus,validation_reason:validationReason,fresh_is_valid:displayStatus==="FRESH",fresh_live_price:quoteLive?live:null,fresh_current_pips:currentPips,fresh_feed_status:quoteLive?quote.status:"STALE"});
-    }catch{freshWithQuotes.push({...signal,fresh_live_price:null,fresh_current_pips:null,fresh_feed_status:"UNAVAILABLE"});}
+    }catch{
+     // An unavailable quote cannot certify a current setup; remove it so the next valid scan can replace it.
+     await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+    }
    }
    const weekdayNow=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());const activeSymbol=["Sat","Sun"].includes(weekdayNow)?"BTCUSD":"XAUUSD";
    const {data:closedPositions,error:closedError}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["SL","TP3","CLOSED_INVALID"]).order("closed_at",{ascending:false}).limit(50);if(closedError)throw closedError;
