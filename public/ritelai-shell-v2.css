@@ -95,3 +95,16 @@ body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorksp
 body.rtl-booting .panel.active{animation-duration:.32s!important}
 body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation-duration:.38s!important}
 @keyframes rvSplashFailsafe{to{opacity:0;visibility:hidden}}
+
+/* v7 hard fix: restore the actual mobile menu trigger and make hidden states deterministic. */
+@media(max-width:767px){
+ #navMenuToggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2147483002!important;align-items:center!important;justify-content:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
+ #navMenuToggle i{pointer-events:none!important}
+}
+html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body #mainNavMenu:not(.hidden){visibility:visible!important;pointer-events:auto!important}
+html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#ritelai-startup-splash{animation:rvSplashFailsafe .12s ease .65s forwards!important}
+@keyframes rvSplashFailsafe{to{opacity:0;visibility:hidden;display:none}}
+body.rv-boot-reveal header,body.rv-boot-reveal main>.panel.active,body.rv-boot-reveal #workspaceLauncher,body.rv-boot-reveal .rv-terminal-overview,body.rv-boot-reveal .rv-terminal-card{animation-duration:.25s!important;animation-delay:0s!important}
+html body.rv-boot-reveal-v16 header,html body.rv-boot-reveal-v16 main>.panel.active,html body.rv-boot-reveal-v16 main>.panel.active .glass,html body.rv-boot-reveal-v16 #workspaceLauncher{animation-duration:.25s!important;animation-delay:0s!important}
