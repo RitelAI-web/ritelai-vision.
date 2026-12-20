@@ -65,8 +65,8 @@ test('history arranger cannot observe and rewrite its own DOM mutations',()=>{
 });
 
 test('outcome dashboard does not observe the subtree it mutates',()=>{
- const block=html.split('<script id="ritelai-outcome-dashboard-v20">')[1]?.split('</script>')[0]||'';
+ const block=html.split('<script id="ritelai-outcome-dashboard-v21">')[1]?.split('</script>')[0]||'';
  assert.ok(block,'outcome dashboard script exists');
  assert.doesNotMatch(block,/new MutationObserver/);
- assert.match(block,/__ritelaiOutcomeDashboardTimerV20/);
+ assert.match(block,/__ritelaiOutcomeDashboardTimerV21/);
 });
