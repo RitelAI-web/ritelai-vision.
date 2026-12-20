@@ -1743,7 +1743,7 @@ button,a,input,select,textarea{touch-action:manipulation}
 </head>
 <body class="min-h-screen">
 <div id="ritelai-startup-splash" role="status" aria-label="RitelAI sedang dibuka"><div style="text-align:center"><div class="rv-splash-mark">R</div><div class="rv-splash-word">RitelAI Chart Vision</div><div class="rv-splash-sub">MARKET INTELLIGENCE</div><div class="rv-splash-track"></div></div></div>
-<script>(function(){var splash=document.getElementById('ritelai-startup-splash');if(!splash)return;window.setTimeout(function(){splash.style.opacity='0';splash.style.visibility='hidden';splash.style.pointerEvents='none';window.setTimeout(function(){splash.remove()},450)},1400)})();</script>
+<script id="ritelai-startup-splash-controller">(function(){var splash=document.getElementById("ritelai-startup-splash");if(!splash)return;splash.style.pointerEvents="none";splash.style.touchAction="none";var dismissed=false;function dismiss(){if(dismissed)return;dismissed=true;splash.style.opacity="0";splash.style.visibility="hidden";splash.style.pointerEvents="none";splash.setAttribute("aria-hidden","true");window.setTimeout(function(){if(splash&&splash.parentNode)splash.parentNode.removeChild(splash)},180)}window.setTimeout(dismiss,850);window.addEventListener("pageshow",function(){window.setTimeout(dismiss,850)},{once:true});})();</script>
 
 
 <div id="rvScrollProgress" aria-hidden="true"></div>
