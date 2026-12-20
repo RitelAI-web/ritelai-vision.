@@ -5285,6 +5285,7 @@ main .btn.primary,main button.primary{color:#fff!important}
 .rv-flow-step:not(:last-child):after{content:'›';position:absolute;right:-8px;top:23px;z-index:2;color:#1784be;font-size:20px;font-weight:900}
 .rv-flow-foot{font-size:10px;color:#75869a;margin-top:10px;line-height:1.5}
 @media(max-width:520px){.rv-confidence{padding:13px}.rv-confidence-factors{gap:6px}.rv-confidence-factor{padding:9px}.rv-flow{padding:12px}.rv-flow-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rv-flow-step:not(:last-child):after{display:none}}
+.rv-confidence-factor-wait{display:block;margin-top:9px;color:#9a5b12;font-size:10px;font-weight:700;line-height:1.4}
 </style>
 <script id="ritelai-confidence-v12-script">
 (function(){
@@ -5301,7 +5302,7 @@ main .btn.primary,main button.primary{color:#fff!important}
    }[kind];
    if(!config)return;
    const box=document.createElement('section');box.className='rv-confidence';
-   box.innerHTML='<div class="rv-confidence-top"><div><div class="rv-confidence-title">'+config.title+'</div><div class="rv-confidence-sub">'+config.sub+'</div></div><div class="rv-confidence-score" aria-label="Confidence belum tersedia">—</div></div><div class="rv-confidence-factors" role="group" aria-label="Diagram parameter confidence">'+config.factors.map(x=>'<div class="rv-confidence-factor"><b>'+x+'</b><span>Status: menunggu data tervalidasi · Bobot: belum dikalibrasi</span><div class="rv-confidence-factor-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>').join('')+'</div><div class="rv-confidence-note">Diagram menunjukkan parameter yang wajib diperiksa. Segmen netral bukan nilai nol atau hasil gagal. Bobot dan skor hanya boleh muncul setelah metode kalibrasi, sumber data, dan hasil validasi tersedia. Confidence bukan probabilitas profit atau jaminan kemenangan.</div>';
+   box.innerHTML='<div class="rv-confidence-top"><div><div class="rv-confidence-title">'+config.title+'</div><div class="rv-confidence-sub">'+config.sub+'</div></div><div class="rv-confidence-score" aria-label="Confidence belum tersedia">—</div></div><div class="rv-confidence-factors" role="group" aria-label="Diagram parameter confidence">'+config.factors.map(x=>'<div class="rv-confidence-factor"><b>'+x+'</b><span>Status: WAIT · Data belum lolos validasi live; skor tidak tersedia</span><small class="rv-confidence-factor-wait">Belum ada skor terverifikasi</small></div>').join('')+'</div><div class="rv-confidence-note">Diagram menunjukkan parameter yang wajib diperiksa. Segmen netral bukan nilai nol atau hasil gagal. Bobot dan skor hanya boleh muncul setelah metode kalibrasi, sumber data, dan hasil validasi tersedia. Confidence bukan probabilitas profit atau jaminan kemenangan.</div>';
    const flow=document.createElement('section');flow.className='rv-flow';
    flow.innerHTML='<div class="rv-flow-title">Diagram alur validasi</div><div class="rv-flow-track">'+config.flow.map((x,i)=>'<div class="rv-flow-step"><b>'+String(i+1).padStart(2,'0')+' · '+x+'</b><small>'+(i===config.flow.length-1?'Hasil dan status':'Periksa sebelum lanjut')+'</small></div>').join('')+'</div><div class="rv-flow-foot">Tahapan berjalan berurutan. Data kosong, stale, atau tidak terverifikasi harus menghentikan penilaian, bukan menghasilkan skor perkiraan.</div>';
    root.appendChild(box);root.appendChild(flow);
