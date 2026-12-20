@@ -68,7 +68,7 @@ Deno.serve(async(req)=>{
      const rows=(d.timeframes||[]).filter((x:any)=>x.status==="ok");
      const qr=await market(userId,{action:"broker_quote",symbol});
      const quote=qr.broker_quote||{},live=Number(quote.mid),age=Number(quote.quote_age_seconds);
-     const quoteLive=quote.status==="LIVE"&&live>0&&Number.isFinite(age)&&age<=300;
+     const quoteLive=quote.status==="LIVE"&&live>0&&Number.isFinite(age)&&age>=0&&age<=300;
      const candidates:any[]=[];
      {
       // Candle analysis can create READY candidates while tick quote is offline; never promote them to FRESH.
@@ -362,7 +362,7 @@ Deno.serve(async(req)=>{
      const q=await getQuote(p.symbol);
      const quote=q.broker_quote||{},now=Number(quote.mid);
      const quoteAge=Number(quote.quote_age_seconds);
-     if(quote.status!=="LIVE"||!(now>0)||!Number.isFinite(quoteAge)||quoteAge>300){
+     if(quote.status!=="LIVE"||!(now>0)||!Number.isFinite(quoteAge)||quoteAge<0||quoteAge>300){
       // Feed offline must not erase/close an already-open virtual position.
       // Preserve last known running pips and show the feed as stale until the next valid tick.
       updated.push({...p,feed_status:quote.status==="LIVE"||quote.status==="CLOSED"?"STALE":(quote.status||"OFFLINE"),feed_reason:quote.reason||(Number.isFinite(quoteAge)?"Kutipan harga sudah berumur "+Math.round(quoteAge)+" detik":"Harga live belum tersedia"),quote_age_seconds:Number.isFinite(quoteAge)?quoteAge:null});
@@ -449,7 +449,7 @@ Deno.serve(async(req)=>{
     try{
      const q=await getQuote(signal.symbol);
      const quote=q.broker_quote||{},live=Number(quote.mid),age=Number(quote.quote_age_seconds);
-     const quoteLive=quote.status==="LIVE"&&live>0&&Number.isFinite(age)&&age<=300;
+     const quoteLive=quote.status==="LIVE"&&live>0&&Number.isFinite(age)&&age>=0&&age<=300;
      const entry=Number(signal.entry_price||((Number(signal.entry_low)+Number(signal.entry_high))/2));
      const currentPips=quoteLive&&entry>0?+((signal.side==="BUY"?(live-entry):(entry-live))/pip(signal.symbol)).toFixed(1):null;
      const expiry=Date.parse(signal.expires_at||"");
