@@ -171,3 +171,13 @@ body.rv-drawer-open{
   pointer-events:none!important;
 }
 #ritelai-startup-splash{touch-action:none!important}
+
+
+/* v24: never lock the document scroll or let the navigation scrim intercept workspace taps. */
+html,html body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important}
+html body.rv-drawer-open{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important;overscroll-behavior:auto!important}
+html body #rvNavBackdrop,html body #rvNavBackdrop:not(.hidden),html body .rv-nav-backdrop,html body .rv-nav-backdrop:not(.hidden){pointer-events:none!important;touch-action:none!important}
+html body #mainNavMenu:not(.hidden){pointer-events:auto!important;touch-action:pan-y!important;z-index:2147483001!important}
+html body #mainNavMenu:not(.hidden) *{pointer-events:auto!important}
+html body #navMenuToggle{pointer-events:auto!important;touch-action:manipulation!important;z-index:2147483002!important}
+html body #ritelai-startup-splash{display:none!important;visibility:hidden!important;pointer-events:none!important}
