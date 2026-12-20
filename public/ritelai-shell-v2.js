@@ -1,47 +1,48 @@
-/* RitelAI mobile drawer interaction hardening + bounded startup splash */
+/* RitelAI navigation + startup: one authoritative interaction path. */
 (()=>{
- const $=s=>document.querySelector(s);
- const menu=()=>$('#mainNavMenu'),backdrop=()=>$('#rvNavBackdrop'),toggle=()=>$('#navMenuToggle');
- function setOpen(open){
-  const m=menu(),b=backdrop(),t=toggle(); if(!m)return false;
-  const next=typeof open==='boolean'?open:m.classList.contains('hidden');
-  m.classList.toggle('hidden',!next);
-  m.setAttribute('aria-hidden',String(!next));
-  m.toggleAttribute('inert',!next);
-  if(b){b.classList.toggle('hidden',!next);b.setAttribute('aria-hidden',String(!next));b.style.pointerEvents=next?'auto':'none';}
-  if(t){t.setAttribute('aria-expanded',String(next));t.setAttribute('aria-label',next?'Tutup menu navigasi':'Buka menu navigasi');}
-  document.body.classList.toggle('rv-drawer-open',next);
-  if(next){const close=m.querySelector('.rv-drawer-close');if(close)close.focus({preventScroll:true});}
-  else if(t)t.focus({preventScroll:true});
+ const byId=id=>document.getElementById(id);
+ const menu=()=>byId('mainNavMenu'), backdrop=()=>byId('rvNavBackdrop'), trigger=()=>byId('navMenuToggle');
+ function setOpen(force){
+  const m=menu(), b=backdrop(), t=trigger();
+  if(!m)return false;
+  const open=typeof force==='boolean'?force:m.classList.contains('hidden');
+  m.classList.toggle('hidden',!open);
+  m.setAttribute('aria-hidden',String(!open));
+  if(open)m.removeAttribute('inert');else m.setAttribute('inert','');
+  m.style.pointerEvents=open?'auto':'none';
+  m.style.visibility=open?'visible':'hidden';
+  if(window.matchMedia('(max-width: 767px)').matches){
+   m.style.position=open?'fixed':'';
+   m.style.zIndex=open?'10002':'';
+   m.style.inset=open?'0 auto 0 0':'';
+  }
+  if(b){
+   b.classList.toggle('hidden',!open);
+   b.setAttribute('aria-hidden',String(!open));
+   b.style.pointerEvents=open?'auto':'none';
+   b.style.zIndex=open?'10001':'';
+  }
+  if(t){t.setAttribute('aria-expanded',String(open));t.setAttribute('aria-label',open?'Tutup menu navigasi':'Buka menu navigasi');}
+  document.body.classList.toggle('rv-drawer-open',open);
   return true;
  }
  window.toggleMainNav=setOpen;
  function boot(){
-  document.body.classList.add('rtl-booting');
-  window.setTimeout(()=>document.body.classList.remove('rtl-booting'),420);
-  const splash=$('#ritelai-startup-splash');
+  const splash=byId('ritelai-startup-splash');
   if(splash){
    splash.style.pointerEvents='none';
-   const remove=()=>{splash.style.opacity='0';splash.style.visibility='hidden';splash.setAttribute('aria-hidden','true');splash.remove();};
+   const remove=()=>{if(splash.isConnected)splash.remove();};
    window.setTimeout(remove,900);
    window.addEventListener('pageshow',remove,{once:true});
   }
-  const m=menu();if(!m)return;
-  const b=backdrop();
-  if(b){b.classList.add('hidden');b.setAttribute('aria-hidden','true');b.style.pointerEvents='none';}
+  const m=menu(),b=backdrop(),t=trigger();
+  if(!m)return;
+  // Start closed. Inline onclick handlers remain the sole action path for controls.
   m.classList.add('hidden');m.setAttribute('aria-hidden','true');m.setAttribute('inert','');
-  document.addEventListener('click',e=>{
-   const target=e.target instanceof Element?e.target:null;if(!target)return;
-   const close=target.closest('#rvNavBackdrop,.rv-drawer-close');
-   if(close){e.preventDefault();e.stopImmediatePropagation();setOpen(false);return;}
-   const opener=target.closest('#navMenuToggle');
-   if(opener){e.preventDefault();e.stopImmediatePropagation();setOpen(m.classList.contains('hidden'));return;}
-  },true);
-  document.addEventListener('click',e=>{
-   const target=e.target instanceof Element?e.target:null;if(!target)return;
-   if(target.closest('#mainNavMenu .rv-drawer-account>button,#mainNavMenu .navbtn'))Promise.resolve().then(()=>setOpen(false));
-  });
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.classList.contains('hidden')){e.preventDefault();setOpen(false);}});
+  m.style.pointerEvents='none';m.style.visibility='hidden';
+  if(b){b.classList.add('hidden');b.setAttribute('aria-hidden','true');b.style.pointerEvents='none';}
+  if(t){t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Buka menu navigasi');}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.classList.contains('hidden')){e.preventDefault();setOpen(false);t?.focus({preventScroll:true});}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
