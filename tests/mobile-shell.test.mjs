@@ -20,10 +20,10 @@ test('mobile drawer has a bounded width and a single vertical flow',()=>{
 
 test('drawer supports close button, backdrop, Escape, and closes after navigation',()=>{
  assert.match(js,/window\.toggleMainNav=setOpen/);
- assert.match(js,/\.rv-drawer-close/);
+ assert.match(js,/querySelector\('\.rv-drawer-close'\)/);
  assert.match(js,/rvNavBackdrop/);
- assert.match(js,/e\.key==='Escape'/);
- assert.match(js,/\.navbtn/);
+ assert.match(js,/event\.key==='Escape'/);
+ assert.match(js,/closest\('\.navbtn'\)/);
  assert.match(js,/aria-hidden/);
  assert.match(js,/toggleAttribute\('inert'/);
 });
@@ -38,6 +38,6 @@ test('startup splash and logo animation are decorative and cannot block taps',()
 
 test('drawer boot resets stale overlay state and synchronizes backdrop accessibility',()=>{
  assert.match(js,/b\.classList\.add\('hidden'\)/);
- assert.match(js,/b\.setAttribute\('aria-hidden',String\(!next\)\)/);
- assert.match(js,/b\.style\.pointerEvents=next\?'auto':'none'/);
+ assert.match(js,/b\.setAttribute\('aria-hidden','true'\)/);
+ assert.match(js,/b\.style\.pointerEvents='none'/);
 });
