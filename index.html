@@ -7275,11 +7275,11 @@ html body.rv-v32-intro header,
 html body.rv-v32-intro main > .panel.active,
 html body.rv-v32-intro #workspaceLauncher,
 html body.rv-v32-intro .rv-terminal-overview {
-  animation:ritelaiV32Intro .78s cubic-bezier(.2,.72,.22,1) both !important;
+  animation:ritelaiV32Intro .78s cubic-bezier(.2,.72,.22,1) both !important; animation-duration:.78s!important;
 }
 html body.rv-v32-intro main > .panel.active { animation-delay:.10s!important; }
 html body.rv-v32-intro .rv-terminal-card {
-  animation:ritelaiV32Intro .62s cubic-bezier(.2,.72,.22,1) both!important;
+  animation:ritelaiV32Intro .62s cubic-bezier(.2,.72,.22,1) both!important; animation-duration:.62s!important;
   animation-delay:calc(min(var(--rv-card-index,0),5)*.055s)!important;
 }
 html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; }
@@ -7295,7 +7295,7 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
 (()=> {
   const start=()=>{
     const body=document.body;
-    if(!body || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if(!body) return;
     body.classList.remove('rv-boot-reveal','rv-boot-reveal-v16','rv-v32-intro');
     void body.offsetWidth;
     body.classList.add('rv-v32-intro');
