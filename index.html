@@ -7154,9 +7154,14 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   host.replaceChildren(frag);host.dataset.v19Arranged='1';
  };
  const start=function(){
-  arrangeHistory();
   const host=document.getElementById('ozfClosedPositionsList');
-  if(host&&!host.dataset.v19Observer){new MutationObserver(()=>{host.dataset.v19Arranged='';arrangeHistory()}).observe(host,{childList:true});host.dataset.v19Observer='1';}
+  if(!host)return;
+  // Only process newly rendered raw article cards. Do not observe our own replaceChildren()
+  // mutations: that created an endless MutationObserver -> DOM rewrite loop and froze Chromium.
+  if(Array.from(host.children).some(el=>el.tagName==='ARTICLE')){
+   host.dataset.v19Arranged='';
+   arrangeHistory();
+  }
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
  setInterval(start,1500);
