@@ -60,6 +60,26 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
  }
 }
 
+async function getYahooOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
+ const ticker:Record<string,string>={BTCUSD:"BTC-USD",XAUUSD:"XAUUSD=X"};
+ const intervals:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"60m",H2:"60m",H4:"60m",H8:"60m",H12:"60m",D1:"1d",W1:"1wk"};
+ const ranges:Record<string,string>={M1:"5d",M5:"1mo",M15:"1mo",M30:"1mo",H1:"3mo",H2:"3mo",H4:"3mo",H8:"3mo",H12:"3mo",D1:"2y",W1:"5y"};
+ const t=ticker[symbol],interval=intervals[timeframe];if(!t||!interval)return [];
+ const url="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(t)+"?range="+ranges[timeframe]+"&interval="+interval;
+ const res=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0"},signal:AbortSignal.timeout(12000)});
+ if(!res.ok)throw new Error("Yahoo OHLC HTTP "+res.status);
+ const result=(await res.json())?.chart?.result?.[0],times=result?.timestamp||[],q=result?.indicators?.quote?.[0];
+ if(!q)throw new Error("Yahoo OHLC tidak menyediakan candle.");
+ const rows:Bar[]=times.map((ts:number,i:number)=>({openTime:new Date(ts*1000).toISOString(),open:Number(q.open?.[i]),high:Number(q.high?.[i]),low:Number(q.low?.[i]),close:Number(q.close?.[i])}))
+  .filter(b=>[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&Date.parse(b.openTime)<Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+ const hours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
+ if(hours[timeframe]){
+  const span=hours[timeframe]*3600000,groups=new Map<number,Bar>();
+  for(const b of rows){const bucket=Math.floor(Date.parse(b.openTime)/span)*span,old=groups.get(bucket);if(!old)groups.set(bucket,{...b,openTime:new Date(bucket).toISOString()});else{old.high=Math.max(old.high,b.high);old.low=Math.min(old.low,b.low);old.close=b.close;}}
+  return [...groups.entries()].filter(([t])=>t+span<=Date.now()).map(([,b])=>b).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+ }
+ return rows;
+}
 function ema(v:number[],p:number){if(v.length<p)return null;const k=2/(p+1);let x=v.slice(0,p).reduce((a,b)=>a+b,0)/p;for(let i=p;i<v.length;i++)x=v[i]*k+x*(1-k);return x}
 function rsi(values:number[],period=14){if(values.length<period+1)return null;let gain=0,loss=0;for(let i=values.length-period;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d;}if(loss===0)return 100;return 100-100/(1+(gain/period)/(loss/period));}
 function macd(values:number[]){if(values.length<35)return null;const fast=values.map((_,i)=>ema(values.slice(0,i+1),12)),slow=values.map((_,i)=>ema(values.slice(0,i+1),26));const line=values.map((_,i)=>fast[i]!==null&&slow[i]!==null?fast[i]!-slow[i]!:NaN).filter(Number.isFinite);if(line.length<9)return null;const signal=ema(line,9);return signal===null?null:{line:line[line.length-1],signal,histogram:line[line.length-1]-signal};}
@@ -142,7 +162,7 @@ Deno.serve(async(req)=>{
    const tasks=Object.entries(tfMap).map(async([label,interval])=>{
     try{
     const feedSource="BIQUOTE_WEB";
-    const syntheticHours:Record<string,number>={H2:2,H8:8,H12:12};
+    const syntheticHours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
     const aggregateHours=syntheticHours[label]||0;
     const requestInterval=aggregateHours?"1h":interval;
     const u=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");
@@ -161,7 +181,11 @@ Deno.serve(async(req)=>{
      const weeks=new Map<string,Bar>();for(const d of daily){const dt=new Date(d.openTime),day=(dt.getUTCDay()+6)%7,key=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()-day)).toISOString(),prev=weeks.get(key);if(!prev)weeks.set(key,{openTime:key,open:Number(d.open),high:Number(d.high),low:Number(d.low),close:Number(d.close)});else{prev.high=Math.max(prev.high,Number(d.high));prev.low=Math.min(prev.low,Number(d.low));prev.close=Number(d.close);}}
      bars=Array.from(weeks.values()).filter(w=>Date.parse(w.openTime)+604800000<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
     }
-    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length};
+    let yahooFallbackError:string|null=null;
+    if(bars.length<30){
+     try{const fallback=await getYahooOhlc(symbol,label);if(fallback.length>bars.length)bars=fallback;}catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
+    }
+    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",fallback:"Yahoo Finance",fallback_error:yahooFallbackError,reason:"Kedua feed tidak menyediakan minimal 30 candle valid."}};
     const last=bars[bars.length-1],closes=bars.map(b=>b.close),e20=ema(closes,20),e50=ema(closes,50);
     const trend=e20===null||e50===null?"UNCLEAR":last.close>e20&&e20>e50?"BULLISH":last.close<e20&&e20<e50?"BEARISH":"SIDEWAYS";
     const priorCloses=closes.slice(0,-1),priorE20=ema(priorCloses,20),priorE50=ema(priorCloses,50);
