@@ -88,3 +88,8 @@ body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorksp
 @keyframes rvBrandBreath{from{box-shadow:0 0 0 3px rgba(15,118,110,.05),0 6px 18px rgba(15,118,110,.16)}to{box-shadow:0 0 0 6px rgba(15,118,110,.09),0 10px 28px rgba(15,118,110,.27)}}
 @keyframes rvBrandGlyph{from{transform:scale(.96)}to{transform:scale(1.04)}}
 @media(prefers-reduced-motion:reduce){.rv-brand-mark,.rv-brand-mark svg{animation:none!important}}
+
+
+/* FINAL OVERRIDE: keep the startup splash from blocking the app if boot JS fails. */
+#ritelai-startup-splash{animation:rvSplashFailsafe .45s ease 2.25s forwards!important;pointer-events:none!important}
+@keyframes rvSplashFailsafe{to{opacity:0;visibility:hidden}}
