@@ -7164,3 +7164,21 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 })();
 </script>
 
+
+
+<!-- RitelAI interaction recovery: final authoritative mobile touch/scroll + short intro override -->
+<style id="ritelai-touch-animation-recovery">
+html,body{max-width:100%;overscroll-behavior-y:auto!important}
+body{touch-action:pan-y!important}
+#ritelai-startup-splash{animation:ritelaiSplashExit .15s ease .85s forwards!important;pointer-events:none!important;touch-action:none!important}
+@keyframes ritelaiSplashExit{to{opacity:0;visibility:hidden;display:none}}
+@media(max-width:767px){
+ #navMenuToggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:relative!important;z-index:2147483002!important;touch-action:manipulation!important}
+ #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+ #mainNavMenu:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:pan-y!important}
+ #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+ #rvNavBackdrop:not(.hidden){pointer-events:auto!important;touch-action:manipulation!important}
+}
+#rvScrollProgress,#toast,.toast,#ritelai-startup-splash *{pointer-events:none!important}
+body.rtl-booting .panel.active,body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation-duration:.25s!important;animation-delay:0s!important}
+</style>
