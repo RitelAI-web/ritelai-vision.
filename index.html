@@ -7055,6 +7055,40 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 
 
 
+
+<!-- RitelAI mobile navigation hard recovery V22 -->
+<style id="ritelai-mobile-navigation-hard-recovery-v22">
+@media(max-width:767px){
+ html body .rv-native-bottom{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:2147483000!important;pointer-events:auto!important;transform:none!important;filter:none!important}
+ html body .rv-native-bottom button{position:relative!important;z-index:2147483001!important;pointer-events:auto!important;touch-action:manipulation!important}
+ html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important}
+ html body #rvNavBackdrop:not(.hidden){z-index:2147482000!important}
+}
+</style>
+<script id="ritelai-mobile-navigation-hard-recovery-v22">
+(function(){
+ if(window.__ritelNavTouchV22)return;window.__ritelNavTouchV22=true;
+ function routeAt(x,y){
+  const nav=document.querySelector('.rv-native-bottom');if(!nav)return;
+  const buttons=Array.from(nav.querySelectorAll('button[data-rv-nav]'));
+  const b=buttons.find(el=>{const r=el.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;});
+  if(!b)return;
+  const key=b.dataset.rvNav;
+  // If another transparent layer intercepted the tap, route it to the visible nav item.
+  if(typeof window.ritelMobileNavigate==='function'){
+   window.ritelMobileNavigate(key);
+  }else if(key==='analyze'&&typeof window.showTab==='function')window.showTab('analyze',b);
+ }
+ document.addEventListener('click',function(e){
+  if(window.innerWidth>767)return;
+  const nav=document.querySelector('.rv-native-bottom');if(!nav)return;
+  const r=nav.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom)return;
+  if(e.target&&e.target.closest&&e.target.closest('.rv-native-bottom button'))return;
+  routeAt(e.clientX,e.clientY);
+ },true);
+})();
+</script>
+
 <!-- RitelAI mobile touch recovery V21 -->
 <style id="ritelai-mobile-touch-recovery-v21">
 @media(max-width:767px){
