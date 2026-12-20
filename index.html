@@ -7056,6 +7056,36 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 
 
 
+<!-- RitelAI global touch unblock V23: prevent stale full-screen navigation backdrop from intercepting page input -->
+<style id="ritelai-global-touch-unblock-v23">
+html body #rvNavBackdrop{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;}
+html body #rvNavBackdrop:not(.hidden){display:none!important;pointer-events:none!important;}
+html body #mainNavMenu{pointer-events:none!important;}
+html body #mainNavMenu:not(.hidden){pointer-events:auto!important;}
+html body .rv-native-bottom,html body .rv-native-bottom *{pointer-events:auto!important;}
+html body button,html body a,html body input,html body select,html body textarea,[role="button"]{touch-action:manipulation;}
+</style>
+<script id="ritelai-global-touch-unblock-v23">
+(function(){
+ if(window.__ritelaiTouchUnblockV23)return;window.__ritelaiTouchUnblockV23=true;
+ function release(){
+  const backdrop=document.getElementById('rvNavBackdrop');
+  const menu=document.getElementById('mainNavMenu');
+  if(backdrop){backdrop.classList.add('hidden');backdrop.style.setProperty('display','none','important');backdrop.style.setProperty('pointer-events','none','important');backdrop.setAttribute('aria-hidden','true');}
+  if(menu&&menu.classList.contains('hidden'))menu.style.setProperty('pointer-events','none','important');
+  document.body.classList.remove('rv-drawer-open');
+  document.documentElement.style.removeProperty('pointer-events');
+  document.body.style.removeProperty('pointer-events');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',release,{once:true});else release();
+ window.addEventListener('pageshow',release);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)release();});
+ const observer=new MutationObserver(()=>{const b=document.getElementById('rvNavBackdrop'),m=document.getElementById('mainNavMenu');if(b&&b.classList.contains('hidden')){b.style.setProperty('display','none','important');b.style.setProperty('pointer-events','none','important');}if(m&&m.classList.contains('hidden'))m.style.setProperty('pointer-events','none','important');});
+ const watch=()=>observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});
+ if(document.body)watch();else document.addEventListener('DOMContentLoaded',watch,{once:true});
+})();
+</script>
+
 <!-- RitelAI mobile navigation hard recovery V22 -->
 <style id="ritelai-mobile-navigation-hard-recovery-v22">
 @media(max-width:767px){
