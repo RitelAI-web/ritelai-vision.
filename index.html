@@ -7044,6 +7044,40 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 </script>
 
 
+
+<!-- RitelAI outcome dashboard V20: live counters for WIN, SL and VALID; no loss/void detail list -->
+<style id="ritelai-outcome-dashboard-v20">
+#tab-zero-floating .rv-outcome-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+#tab-zero-floating .rv-outcome-tile{display:block;text-align:left;border:1px solid #dce6f0;border-radius:15px;background:#fff;padding:13px;box-shadow:0 5px 16px rgba(26,52,80,.05);min-width:0}
+#tab-zero-floating .rv-outcome-tile .rv-k{font-size:11px;font-weight:800;color:#60748a}
+#tab-zero-floating .rv-outcome-tile .rv-v{font-size:27px;font-weight:900;line-height:1.2;margin-top:6px;color:#20364d;font-variant-numeric:tabular-nums}
+#tab-zero-floating .rv-outcome-tile .rv-h{font-size:10px;color:#78899a;margin-top:5px}
+#tab-zero-floating .rv-outcome-tile.win .rv-v{color:#078052}
+#tab-zero-floating .rv-outcome-tile.sl .rv-v{color:#bd3047}
+#tab-zero-floating .rv-outcome-tile.valid .rv-v{color:#087e9d}
+#tab-zero-floating .ozf-outcome-group[data-outcome="LOSS"],#tab-zero-floating .ozf-outcome-group[data-outcome="VOID"]{display:none!important}
+@media(max-width:430px){#tab-zero-floating .rv-outcome-dashboard{gap:7px}#tab-zero-floating .rv-outcome-tile{padding:10px}#tab-zero-floating .rv-outcome-tile .rv-v{font-size:23px}#tab-zero-floating .rv-outcome-tile .rv-k{font-size:10px}}
+</style>
+<script id="ritelai-outcome-dashboard-v20">
+(function(){
+ const $=id=>document.getElementById(id);
+ function mount(){
+  const host=$('ozfClosedPositionsList'),validHost=$('ozfPositionsList');
+  if(!host||!validHost)return;
+  let dash=$('rvOutcomeDashboard');
+  if(!dash){dash=document.createElement('div');dash.id='rvOutcomeDashboard';dash.className='rv-outcome-dashboard';dash.innerHTML='<div class="rv-outcome-tile win"><div class="rv-k">WIN · TP3</div><div class="rv-v" id="rvCountWin">0</div><div class="rv-h">Target tercapai</div></div><div class="rv-outcome-tile sl"><div class="rv-k">KENA SL</div><div class="rv-v" id="rvCountSL">0</div><div class="rv-h">Stop Loss tersentuh</div></div><div class="rv-outcome-tile valid"><div class="rv-k">ZONA VALID</div><div class="rv-v" id="rvCountValid">0</div><div class="rv-h">Setup aktif terverifikasi</div></div>';host.parentNode.insertBefore(dash,host);}
+  const cards=Array.from(host.querySelectorAll(':scope > article, :scope .ozf-outcome-items > article'));
+  let wins=0,sl=0;
+  cards.forEach(card=>{const t=(card.textContent||'').replace(/\s+/g,' ').toUpperCase();if(t.includes('WIN · TP3'))wins++;else if(t.includes('LOSS · SL')||t.includes('KENA SL'))sl++;});
+  const valid=Array.from(validHost.children).filter(el=>el.tagName==='ARTICLE').length;
+  $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(sl);$('rvCountValid').textContent=String(valid);
+  host.querySelectorAll('.ozf-outcome-group').forEach(group=>{const t=(group.querySelector('h4')?.textContent||'').toUpperCase();group.dataset.outcome=t.includes('LOSS')||t.includes('KENA SL')?'LOSS':t.includes('VOID')?'VOID':'WIN';});
+ }
+ function start(){mount();const root=$('tab-zero-floating');if(root&&!root.dataset.v20Observer){new MutationObserver(mount).observe(root,{childList:true,subtree:true});root.dataset.v20Observer='1';}setInterval(mount,2500);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
 <!-- RitelAI signal desk V19: clean video-inspired signal cards and separated outcomes -->
 <style id="ritelai-signal-desk-v19">
 #tab-signals .rv-workspace-head{align-items:center;margin-bottom:16px}
