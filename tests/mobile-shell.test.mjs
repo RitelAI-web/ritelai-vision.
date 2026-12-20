@@ -39,6 +39,13 @@ test('drawer JS synchronizes hidden, inert, backdrop and close paths',()=>{
  assert.ok(js.includes("closest('.navbtn')"));
 });
 
+
+test('desktop hidden drawer is removed from layout and hit testing',()=>{
+ const v31=html.split('id="ritelai-v31-touch-contract"')[1];
+ assert.match(v31,/@media\(min-width:768px\)[\s\S]*?#mainNavMenu\.hidden\{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important\}/);
+ assert.match(v31,/#rvNavBackdrop\{display:none!important;pointer-events:none!important\}/);
+});
+
 test('startup splash removal is bounded and non-blocking',()=>{
  assert.ok(js.includes('setTimeout(remove,900)'));
  assert.ok(html.includes('ritelai-startup-splash'));
