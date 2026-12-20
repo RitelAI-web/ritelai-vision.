@@ -1877,7 +1877,7 @@ button,a,input,select,textarea{touch-action:manipulation}
   <select id="ozfSymbolChoice" class="field w-full" onchange="ritelSetInstrumentEverywhere(this.value)">
    <option value="XAUUSD">XAUUSD · Gold</option><option value="BTCUSD">BTCUSD · Bitcoin</option>
   </select>
-  <p class="muted text-[10px] mt-2">Otomatis mengikuti jadwal WIB: BTCUSD Sabtu–Minggu, XAUUSD Senin–Jumat. Pilihan manual tersedia untuk pemeriksaan instrumen lain.</p>
+  <p class="muted text-[10px] mt-2">Otomatis mengikuti jadwal WIB: BTCUSD Sabtu–Minggu, XAUUSD Senin–Jumat. Instrumen otomatis mengikuti jadwal WIB; XAUUSD menjadi fokus Senin–Jumat.</p>
  </div>
  <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
   <div class="rounded-xl bg-slate-950/60 border border-slate-800 p-3"><div class="muted text-[10px]">POSISI VIRTUAL AKTIF</div><b id="ozfOpenPositions" class="text-xl">0</b></div>
@@ -2644,8 +2644,10 @@ function ritelScheduledSymbol(){
  return (weekday==='Sat'||weekday==='Sun')?'BTCUSD':'XAUUSD';
 }
 function ritelSetInstrumentEverywhere(symbol,manual=true){
+ const scheduled=ritelScheduledSymbol();
  if(!RITEL_TV_SYMBOLS[symbol])return;
- if(manual)window.ritelManualInstrumentOverride=symbol;
+ if(symbol!==scheduled)symbol=scheduled;
+ // Jadwal WIB menjadi sumber kebenaran; pilihan manual tidak boleh menggeser instrumen aktif.
  ritelMarketSymbol=symbol;
  const set=(id)=>{const el=document.getElementById(id);if(el){const option=Array.from(el.options||[]).find(o=>String(o.value||o.textContent).toUpperCase().startsWith(symbol));if(option)el.value=option.value;}};
  // Keep every selector offering both supported instruments synchronized.
@@ -2669,7 +2671,7 @@ function ritelSetInstrumentEverywhere(symbol,manual=true){
  if(typeof scheduleSMCAutoRefresh==='function')scheduleSMCAutoRefresh(true);
 }
 function ritelApplyScheduledSymbol(){
- const symbol=window.ritelManualInstrumentOverride||ritelScheduledSymbol();
+ const symbol=ritelScheduledSymbol();
  ritelMarketSymbol=symbol;
  ritelSetInstrumentEverywhere(symbol,false);
  // Jadwal otomatis mengganti pustaka metode sesuai instrumen prioritas WIB.
@@ -2710,7 +2712,7 @@ function ritelUpdateMarketWatch(c){
 }
 async function loadMarketIntelligence(options={}){
  if(!supabaseClient||ritelMarketBusy)return;
- const scheduledSymbol=window.ritelManualInstrumentOverride||ritelScheduledSymbol();
+ const scheduledSymbol=ritelScheduledSymbol();
  ritelMarketSymbol=scheduledSymbol;
  const scheduledAsset=document.getElementById('asset');
  if(scheduledAsset){const option=Array.from(scheduledAsset.options).find(o=>String(o.value||o.textContent).toUpperCase().startsWith(scheduledSymbol));if(option)scheduledAsset.value=option.value;}
@@ -2721,7 +2723,7 @@ async function loadMarketIntelligence(options={}){
  try{
   const timeframe=document.getElementById('timeframe')?.value||'M15';
   const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'watch_context',symbol:scheduledSymbol,timeframe}});
-  if(scheduledSymbol!==(window.ritelManualInstrumentOverride||ritelScheduledSymbol()))return;
+  if(scheduledSymbol!==ritelScheduledSymbol())return;
   if(error)throw new Error(data?.error||error.message||'Market feed belum merespons.');
   if(data?.error)throw new Error(data.error);
   if(data?.status==='insufficient_data'){
@@ -5895,7 +5897,7 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
    panel.id='tab-signals';panel.className='panel';
    panel.innerHTML=
     '<div class="rv-workspace-head"><div><span class="rv-kicker">LIVE TRADE SETUPS</span><h2>Signals · BUY / SELL</h2><p>Satu tempat untuk melihat hasil analisis terbaru dan setup Zero Floating yang benar-benar lolos validasi feed. Data kosong atau stale tidak ditampilkan sebagai sinyal aktif.</p></div><span class="rv-workspace-icon"><i class="fa-solid fa-bullseye"></i></span></div>'+
-    '<div class="rv-signal-card mb-3"><label class="text-xs font-semibold" for="rvSignalSymbol">Pilih instrumen manual</label><select id="rvSignalSymbol" class="field w-full mt-2" onchange="ritelSetInstrumentEverywhere(this.value)"><option value="XAUUSD">XAUUSD · Gold</option><option value="BTCUSD">BTCUSD · Bitcoin</option></select><p class="text-[10px] muted mt-2">Prioritas WIB: XAUUSD Senin–Jumat, BTCUSD Sabtu–Minggu. Pilihan manual menyamakan instrumen di seluruh workspace.</p></div>'+
+    '<div class="rv-signal-card mb-3"><label class="text-xs font-semibold" for="rvSignalSymbol">Instrumen terjadwal WIB</label><select id="rvSignalSymbol" class="field w-full mt-2" onchange="ritelSetInstrumentEverywhere(this.value)"><option value="XAUUSD">XAUUSD · Gold</option><option value="BTCUSD">BTCUSD · Bitcoin</option></select><p class="text-[10px] muted mt-2">Prioritas WIB: XAUUSD Senin–Jumat, BTCUSD Sabtu–Minggu. Instrumen otomatis dikunci mengikuti jadwal WIB: XAUUSD Senin–Jumat; BTC akhir pekan hanya mode HOLD.</p></div>'+
     '<div class="rv-signal-card mb-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-sm">AI Analysis · Entry Plan</b><p class="text-xs muted mt-1">Sinyal dihitung otomatis dari candle terbaru dan quote live.</p></div><span class="rv-signal-status live-auto">AUTO · 60 DETIK</span></div><div id="rvSignalPrimary" class="mt-3"><p class="muted text-xs">Menunggu data analisis tervalidasi.</p></div></div>'+
     '<div class="rv-signal-card mb-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><b class="text-sm">Zero Floating · Owner Only</b><p class="text-xs muted mt-1">Setup otomatis, timer Fresh, dan hasil evaluasi virtual.</p></div><span class="pill">OWNER</span></div><div id="rvSignalZero" class="mt-3"><p class="muted text-xs">Menunggu status akun.</p></div></div>'+
     '<div class="rv-signal-card"><b class="text-sm">Aturan validasi sinyal</b><p class="text-xs muted mt-2 leading-6">BUY/SELL hanya ditampilkan jika keputusan metode, level invalidasi, dan quote live tersedia. Jika salah satu syarat tidak terpenuhi, status tetap WAIT. TP pada rencana AI dihitung sebagai target teknikal 2R dari jarak Entry–SL, bukan jaminan harga tercapai.</p></div>';
