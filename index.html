@@ -6882,7 +6882,7 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
    const directional=Math.abs(bw-sw),score=tw>0?Math.round(directional/tw*100):null;
    const side=tw<=0?'WAIT':bw>sw?'BUY':sw>bw?'SELL':'NETRAL';
    const enough=fresh&&active.length>=3&&tw>0;
-   const ownerRole=String(window.currentRole||'').toLowerCase();
+   const ownerRole=String(typeof currentRole!=='undefined'?currentRole:'').toLowerCase();
    const ownerAllowed=['owner','super_admin'].includes(ownerRole);
    const tradePlan=(()=>{
     const quote=data&&data.broker_quote||{},live=quote.status==='LIVE'&&Number(quote.mid)>0&&Number(quote.quote_age_seconds)<=300;
@@ -7006,7 +7006,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 <script id="ritelai-owner-only-confidence-v14">
 (function(){
  const apply=function(){
-  const role=String(window.currentRole||'').toLowerCase(),allowed=['owner','super_admin'].includes(role);
+  const role=String(typeof currentRole!=='undefined'?currentRole:'').toLowerCase(),allowed=['owner','super_admin'].includes(role);
   ['tab-analyze','tab-bias','tab-smc','tab-methods','tab-zero-floating','tab-signals'].forEach(id=>{
    const root=document.getElementById(id);if(!root)return;
    root.querySelectorAll('.rv-confidence,.rv-flow,.rv-confidence-entry').forEach(el=>{el.hidden=!allowed;});
