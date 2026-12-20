@@ -132,3 +132,42 @@ button,a,input,select,textarea,[role="button"]{touch-action:manipulation}
 #mainNavMenu:not(.hidden){pointer-events:auto!important}
 #mainNavMenu:not(.hidden) *{pointer-events:auto!important}
 @media(max-width:767px){html body #rvNavBackdrop,html body #rvNavBackdrop:not(.hidden){pointer-events:none!important;z-index:-1!important}html body #mainNavMenu:not(.hidden){z-index:2147483001!important}}
+
+
+/* V10 touch/scroll authority: drawer state must never disable touch gestures globally. */
+html,body{
+  min-height:100%!important;
+  height:auto!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+html{overflow-x:hidden!important;overflow-y:auto!important}
+body{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important}
+body.rv-drawer-open{
+  overflow:hidden!important;
+  touch-action:pan-y!important;
+  overscroll-behavior:contain!important;
+}
+@media(max-width:767px){
+  #mainNavMenu:not(.hidden){
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+    touch-action:pan-y!important;
+    overscroll-behavior:contain!important;
+  }
+  #rvNavBackdrop.hidden{display:none!important;pointer-events:none!important}
+  #rvNavBackdrop:not(.hidden){
+    position:fixed!important;inset:0!important;
+    pointer-events:auto!important;touch-action:manipulation!important;
+    z-index:10001!important;
+  }
+  #mainNavMenu:not(.hidden){z-index:10002!important}
+  #navMenuToggle{z-index:10003!important;pointer-events:auto!important}
+}
+/* Decorative/failsafe layers are never allowed to become full-screen hit targets. */
+#ritelai-startup-splash,#rvScrollProgress,
+.rv-motion-orb,.rv-hero-decoration,[data-rv-decoration="true"]{
+  pointer-events:none!important;
+}
+#ritelai-startup-splash{touch-action:none!important}
