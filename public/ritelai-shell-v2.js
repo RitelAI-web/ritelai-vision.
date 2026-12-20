@@ -1,47 +1,48 @@
-/* RitelAI mobile drawer interaction hardening */
-(()=>{
+/* RitelAI interaction recovery v8 — deterministic touch navigation and bounded splash */
+(()=> {
  const $=s=>document.querySelector(s);
  const menu=()=>$('#mainNavMenu'),backdrop=()=>$('#rvNavBackdrop'),toggle=()=>$('#navMenuToggle');
+ let booted=false;
  function setOpen(open){
-  const m=menu(),b=backdrop(),t=toggle(); if(!m)return;
-  // Legacy header markup calls toggleMainNav() without an argument.
-  // Preserve that public contract instead of treating undefined as "close".
+  const m=menu(),b=backdrop(),t=toggle();
+  if(!m)return false;
   const next=typeof open==='boolean'?open:m.classList.contains('hidden');
   m.classList.toggle('hidden',!next);
+  m.style.display=next?'flex':'none';
   m.setAttribute('aria-hidden',String(!next));
-  m.toggleAttribute('inert',!next);
-  if(b){b.classList.toggle('hidden',!next);b.setAttribute('aria-hidden',String(!next));b.style.pointerEvents=next?'auto':'none';}
+  if(next)m.removeAttribute('inert);else m.setAttribute('inert','');
+  if(b){
+   b.classList.toggle('hidden',!next);
+   b.style.display=next?'block':'none';
+   b.setAttribute('aria-hidden',String(!next));
+   b.style.visibility=next?'visible':'hidden';
+   b.style.pointerEvents=next?'auto':'none';
+  }
   if(t){t.setAttribute('aria-expanded',String(next));t.setAttribute('aria-label',next?'Tutup menu navigasi':'Buka menu navigasi');}
   document.body.classList.toggle('rv-drawer-open',next);
-  if(next){const close=m.querySelector('.rv-drawer-close');if(close)close.focus({preventScroll:true});}
-  else if(t)t.focus({preventScroll:true});
+  return true;
  }
  window.toggleMainNav=setOpen;
  function boot(){
-  // Startup overlay removed: never create a blocking layer over the workspace.
-  document.body.classList.add('rtl-booting');
-  window.setTimeout(()=>document.body.classList.remove('rtl-booting'),420);
+  if(booted)return;booted=true;
+  const splash=$('#ritelai-startup-splash');
+  if(splash){
+   splash.style.pointerEvents='none';
+   const remove=()=>{splash.style.opacity='0';splash.style.visibility='hidden';splash.setAttribute('aria-hidden','true');if(splash.parentNode)splash.parentNode.removeChild(splash);};
+   // A hard deadline prevents a stalled CSS animation from covering the workspace.
+   window.setTimeout(remove,900);
+   window.addEventListener('pageshow',remove,{once:true});
+  }
   const m=menu();if(!m)return;
-  // Start from a guaranteed closed state; stale cached drawer/backdrop state must not cover the page.
-  const b=backdrop();if(b){b.classList.add('hidden');b.setAttribute('aria-hidden','true');b.style.pointerEvents='none';}
-  m.classList.add('hidden');m.setAttribute('aria-hidden','true');m.setAttribute('inert','');
-  m.setAttribute('aria-hidden',String(m.classList.contains('hidden')));
-  if(m.classList.contains('hidden'))m.setAttribute('inert','');
+  setOpen(false);
   document.addEventListener('click',e=>{
-   const close=e.target.closest('#rvNavBackdrop,.rv-drawer-close');
-   if(close){e.preventDefault();e.stopImmediatePropagation();setOpen(false);return;}
-   const opener=e.target.closest('#navMenuToggle');
-   if(opener){e.preventDefault();e.stopImmediatePropagation();setOpen(menu().classList.contains('hidden'));return;}
+   const target=e.target instanceof Element?e.target:null;if(!target)return;
+   if(target.closest('#rvNavBackdrop,.rv-drawer-close')){e.preventDefault();setOpen(false);return;}
+   if(target.closest('#navMenuToggle')){e.preventDefault();setOpen(m.classList.contains('hidden'));return;}
+   const item=target.closest('#mainNavMenu .navbtn,#mainNavMenu .rv-drawer-account>button');
+   if(item)window.setTimeout(()=>setOpen(false),0);
   },true);
-  document.addEventListener('click',e=>{
-   const account=e.target.closest('#mainNavMenu .rv-drawer-account>button');
-   const item=e.target.closest('#mainNavMenu .navbtn');
-   if(account||item){
-    // Let the target's own onclick complete before making the drawer inert.
-    Promise.resolve().then(()=>setOpen(false));
-   }
-  });
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m&&!m.classList.contains('hidden')){e.preventDefault();setOpen(false);}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.classList.contains('hidden')){e.preventDefault();setOpen(false);toggle()?.focus({preventScroll:true});}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
