@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+test('owner live tracker rejects future-dated and stale broker quotes', async () => {
+  const source = await readFile(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  assert.equal((source.match(/Number\.isFinite\(age\)&&age>=0&&age<=300/g) || []).length, 2,
+    'both scan paths must require quote age between 0 and 300 seconds');
+  assert.match(source, /!Number\.isFinite\(quoteAge\)\|\|quoteAge<0\|\|quoteAge>300/,
+    'position snapshots must retain last known P/L for invalid future/stale quotes');
+});
