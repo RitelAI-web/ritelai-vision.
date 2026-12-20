@@ -19,7 +19,7 @@
   if(b){
    b.classList.toggle('hidden',!next);
    b.setAttribute('aria-hidden',String(!next));
-   b.style.pointerEvents='none';
+   b.style.pointerEvents=next?'auto':'none';
    b.style.visibility=next?'visible':'hidden';
    b.style.zIndex=next?'10001':'';
   }
