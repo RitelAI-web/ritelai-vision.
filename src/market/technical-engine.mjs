@@ -58,6 +58,50 @@ export function macd(values, fast=12, slow=26, signal=9) {
   const signalLine=line.map(v=>v==null||sig[j]==null?null:sig[j++]);
   return {line,signal:signalLine,histogram:line.map((v,i)=>v==null||signalLine[i]==null?null:v-signalLine[i])};
 }
+export function bollingerBands(values, period=20, multiplier=2) {
+  if(!Array.isArray(values)||period<2||values.length<period)return {middle:[],upper:[],lower:[]};
+  const middle=Array(values.length).fill(null),upper=Array(values.length).fill(null),lower=Array(values.length).fill(null);
+  for(let i=period-1;i<values.length;i++){
+    const slice=values.slice(i-period+1,i+1),mean=slice.reduce((a,b)=>a+b,0)/period;
+    const variance=slice.reduce((a,b)=>a+(b-mean)**2,0)/period,sd=Math.sqrt(variance);
+    middle[i]=mean;upper[i]=mean+multiplier*sd;lower[i]=mean-multiplier*sd;
+  }
+  return {middle,upper,lower};
+}
+export function stochastic(candles, period=14, smooth=3) {
+  if(!Array.isArray(candles)||period<1||smooth<1||candles.length<period)return {k:[],d:[]};
+  const k=Array(candles.length).fill(null),d=Array(candles.length).fill(null);
+  for(let i=period-1;i<candles.length;i++){
+    const slice=candles.slice(i-period+1,i+1),high=Math.max(...slice.map(x=>x.high)),low=Math.min(...slice.map(x=>x.low));
+    k[i]=high===low?50:100*(candles[i].close-low)/(high-low);
+    if(i>=period-1+smooth-1){const values=k.slice(i-smooth+1,i+1);if(values.every(finite))d[i]=values.reduce((a,b)=>a+b,0)/smooth;}
+  }
+  return {k,d};
+}
+export function adx(candles, period=14) {
+  if(!Array.isArray(candles)||period<2||candles.length<period*2+1)return {adx:[],plusDi:[],minusDi:[]};
+  const n=candles.length,tr=Array(n).fill(null),plus=Array(n).fill(null),minus=Array(n).fill(null);
+  for(let i=1;i<n;i++){
+    const c=candles[i],p=candles[i-1],up=c.high-p.high,down=p.low-c.low;
+    tr[i]=Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close));
+    plus[i]=up>down&&up>0?up:0;minus[i]=down>up&&down>0?down:0;
+  }
+  const dx=Array(n).fill(null),adxLine=Array(n).fill(null),plusDi=Array(n).fill(null),minusDi=Array(n).fill(null);
+  let trSum=0,plusSum=0,minusSum=0;
+  for(let i=1;i<=period;i++){trSum+=tr[i];plusSum+=plus[i];minusSum+=minus[i];}
+  for(let i=period;i<n;i++){
+    if(i>period){trSum=trSum-trSum/period+tr[i];plusSum=plusSum-plusSum/period+plus[i];minusSum=minusSum-minusSum/period+minus[i];}
+    const pdi=trSum?100*plusSum/trSum:0,mdi=trSum?100*minusSum/trSum:0;
+    plusDi[i]=pdi;minusDi[i]=mdi;dx[i]=(pdi+mdi)?100*Math.abs(pdi-mdi)/(pdi+mdi):0;
+  }
+  const first=period*2-1;
+  if(first<n){
+    let seed=0;for(let i=period;i<=first;i++)seed+=dx[i]??0;
+    adxLine[first]=seed/period;
+    for(let i=first+1;i<n;i++)adxLine[i]=((adxLine[i-1]*(period-1))+(dx[i]??0))/period;
+  }
+  return {adx:adxLine,plusDi,minusDi};
+}
 export function parabolicSar(candles, step=0.02, max=0.2) {
   if(candles.length<3) return [];
   let bull=candles[1].close>=candles[0].close, af=step;
@@ -120,7 +164,7 @@ export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,market
   validateCandles(candles);
   const freshness=marketFreshness({symbol,timeframe,lastCandleAt:candles.at(-1).time,receivedAt,marketState,now});
   const closes=candles.map(c=>c.close), structure=detectStructure(candles);
-  const indicators={ema20:ema(closes,20).at(-1)??null,ema50:ema(closes,50).at(-1)??null,atr14:atr(candles,14).at(-1)??null,rsi14:rsi(closes,14).at(-1)??null,macd:macd(closes).histogram.at(-1)??null,sar:parabolicSar(candles).at(-1)??null};
+  const bb=bollingerBands(closes,20,2),stoch=stochastic(candles,14,3),trendStrength=adx(candles,14); const indicators={ema20:ema(closes,20).at(-1)??null,ema50:ema(closes,50).at(-1)??null,atr14:atr(candles,14).at(-1)??null,rsi14:rsi(closes,14).at(-1)??null,macd:macd(closes).histogram.at(-1)??null,sar:parabolicSar(candles).at(-1)??null,bollinger:{middle:bb.middle.at(-1)??null,upper:bb.upper.at(-1)??null,lower:bb.lower.at(-1)??null},stochastic:{k:stoch.k.at(-1)??null,d:stoch.d.at(-1)??null},adx:{value:trendStrength.adx.at(-1)??null,plusDi:trendStrength.plusDi.at(-1)??null,minusDi:trendStrength.minusDi.at(-1)??null}};
   const zones=detectZones(candles,{symbol,timeframe,source,receivedAt,now});
   const sourceAvailable=typeof source==='string'&&source.trim().length>0&&source.trim().toLowerCase()!=='unknown';
   const liveSignalsAllowed=sourceAvailable&&freshness.fresh&&freshness.enabledDay&&freshness.marketOpen;
