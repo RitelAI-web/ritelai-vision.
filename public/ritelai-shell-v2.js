@@ -85,4 +85,39 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{boot();startTouchWatchdog();},{once:true});
  else{boot();startTouchWatchdog();}
+
+ // v19 recovery: clear stale mobile drawer/scroll-lock state after cached restores.
+ function releaseStalePageLock(){
+  const m=menu(),b=backdrop();
+  if(m&&m.classList.contains('hidden')){
+   m.setAttribute('aria-hidden','true');
+   m.toggleAttribute('inert',true);
+   m.style.pointerEvents='none';
+   m.style.visibility='hidden';
+   m.style.removeProperty('position');
+   m.style.removeProperty('inset');
+   m.style.removeProperty('z-index');
+  }
+  if(b&&(!m||m.classList.contains('hidden'))){
+   b.classList.add('hidden');
+   b.setAttribute('aria-hidden','true');
+   b.style.pointerEvents='none';
+   b.style.visibility='hidden';
+   b.style.removeProperty('display');
+   b.style.removeProperty('z-index');
+  }
+  document.body.classList.remove('rv-drawer-open');
+  document.documentElement.style.removeProperty('overflow');
+  document.body.style.removeProperty('overflow');
+  document.documentElement.style.removeProperty('position');
+  document.body.style.removeProperty('position');
+ }
+ function installTouchRecovery(){
+  releaseStalePageLock();
+  window.addEventListener('pageshow',releaseStalePageLock);
+  window.addEventListener('focus',releaseStalePageLock);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)releaseStalePageLock();});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installTouchRecovery,{once:true});
+ else installTouchRecovery();
 })();
