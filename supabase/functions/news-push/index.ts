@@ -78,7 +78,7 @@ Deno.serve(async(req)=>{
   const {data:subs,error:subsError}=await admin.from("push_subscriptions").select("id,user_id,subscription");
   if(subsError)throw subsError;
   // Actual-release alerts are OWNER-only. Never fan out the release payload to customer subscriptions.
-  const {data:ownerProfiles,error:ownerError}=await admin.from("profiles").select("id").eq("role","owner");
+  const {data:ownerProfiles,error:ownerError}=await admin.from("profiles").select("id").in("role",["owner","super_admin"]);
   if(ownerError)throw ownerError;
   const ownerIds=new Set((ownerProfiles||[]).map((p:any)=>String(p.id)));
   const ownerSubs=(subs||[]).filter((s:any)=>ownerIds.has(String(s.user_id)));
