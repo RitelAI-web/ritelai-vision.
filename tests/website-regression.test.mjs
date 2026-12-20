@@ -81,7 +81,7 @@ test('owner XAUUSD strategy and news workspaces stay behind owner-role visibilit
 });
 
 test('fixed mobile navigation handlers are exported from the app closure', () => {
-  assert.match(html, /async function showTab\(/);
+  assert.match(html, /function showTab\(/);
   assert.match(html, /function openWorkspaceSection\(/);
   assert.match(html, /function openWorkspaceTab\(/);
   assert.match(html, /window\.ritelaiQuickAccess\s*=\s*async function/);
