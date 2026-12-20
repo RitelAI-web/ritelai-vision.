@@ -32,7 +32,11 @@ jobs:
           mkdir -p site
           cp index.html site/index.html
           if [ -d public ]; then cp -R public/. site/; fi
+          # Preserve root-level runtime modules imported by index.html.
+          if [ -d src ]; then cp -R src site/; fi
           test -s site/index.html
+          test -s site/src/market/boot.mjs
+          test -s site/src/market/technical-engine.mjs
           test -s site/sw.js
       - name: Validate inline JavaScript
         run: |
