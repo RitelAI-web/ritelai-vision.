@@ -3236,40 +3236,52 @@ window.ritelOpenAnalysisFromPlus = async function(event){
   if(button){button.disabled=false;button.removeAttribute('aria-busy');}
  }
 };
-async function showTab(name,btn){
+function showTab(name,btn){
  if(name==='market')name='analyze';
  if(name==='zero-floating'&&!isOwnerRole(currentRole)){toast('Zero Floating khusus akun Owner.');return;}
  const target=document.getElementById('tab-'+name);
  if(!target){console.warn('Workspace tab not found:',name);toast('Bagian menu belum tersedia.');return;}
- if(name==='news'){
-  if(!supabaseClient){toast('Koneksi akun belum siap.');openModal('accountModal');return;}
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  if(!session){toast('Silakan login untuk membuka News & Kalender.');openModal('accountModal');return;}
-  try{
-   const {data:access,error}=await supabaseClient.functions.invoke('quick-service',{body:{action:'check_news_access'}});
-   if(error||!access?.allowed){toast('News & Kalender tersedia untuk paket Pro atau Elite aktif.');openModal('plansModal');return;}
-  }catch(e){toast('Akses News belum dapat diperiksa. Coba lagi.');return;}
- }
+ // Render the requested panel synchronously. Network checks must never block a tap.
  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
  target.classList.add('active');
  document.body.classList.add('rv-view-module');
- if(name==='tools'&&typeof window.loadTratioParityStats==='function')await window.loadTratioParityStats();
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
  if(btn)btn.classList.add('active');
  toggleMainNav(false);
+ if(name==='news'){
+  // Preserve login and subscription gates, but run them after the panel responds.
+  (async()=>{
+   try{
+    if(!supabaseClient){toast('Koneksi akun belum siap.');openModal('accountModal');return;}
+    const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!session){toast('Silakan login untuk membuka News & Kalender.');openModal('accountModal');return;}
+    const {data:access,error}=await supabaseClient.functions.invoke('quick-service',{body:{action:'check_news_access'}});
+    if(error||!access?.allowed){toast('News & Kalender tersedia untuk paket Pro atau Elite aktif.');openModal('plansModal');return;}
+    loadEconomicCalendar(true);
+    if(ritelNewsCountdownTimer)clearInterval(ritelNewsCountdownTimer);
+    ritelNewsCountdownTimer=setInterval(renderNextNewsReminder,1000);
+   }catch(e){console.error('News access check:',e);toast('Akses News belum dapat diperiksa.');}
+  })();
+  return;
+ }
+ if(name==='tools'&&typeof window.loadTratioParityStats==='function'){
+  Promise.resolve().then(()=>window.loadTratioParityStats()).catch(e=>console.warn('Tools stats:',e));
+ }
  if(name==='analyze'){
   try{ritelApplyScheduledSymbol();}catch(e){console.warn('Auto instrument schedule:',e);}
-  // Navigation must remain usable even when a live provider or entitlement check is offline.
   try{loadMarketTradingViewChart();}catch(e){console.warn('TradingView load:',e);}
   try{startMarketWatch();}catch(e){console.warn('Market watch:',e);}
   try{refreshSMCAccess(true);}catch(e){console.warn('SMC access:',e);}
   try{scheduleSMCAutoRefresh(true);}catch(e){console.warn('SMC refresh:',e);}
   try{if(!ritelMarketContext&&!ritelMarketBusy)loadMarketIntelligence({silent:true});}catch(e){console.warn('Market intelligence:',e);}
  }
- if(name==='history'){loadAnalysisHistory();loadNewsHistory();}
- if(name==='journal')loadTradeJournal();
- if(name==='mt5')refreshMT5Access();
- if(name==='news'){loadEconomicCalendar(true);if(ritelNewsCountdownTimer)clearInterval(ritelNewsCountdownTimer);ritelNewsCountdownTimer=setInterval(renderNextNewsReminder,1000);}
+ if(name==='history'){
+  Promise.resolve().then(()=>loadAnalysisHistory()).catch(e=>console.warn('Analysis history:',e));
+  Promise.resolve().then(()=>loadNewsHistory()).catch(e=>console.warn('News history:',e));
+ }
+ if(name==='journal')Promise.resolve().then(()=>loadTradeJournal()).catch(e=>console.warn('Trade journal:',e));
+ if(name==='mt5')Promise.resolve().then(()=>refreshMT5Access()).catch(e=>console.warn('MT5 access:',e));
 }
 // These handlers are called by inline onclick attributes in the fixed mobile nav.
 // Export them explicitly because the application is enclosed in an IIFE.
