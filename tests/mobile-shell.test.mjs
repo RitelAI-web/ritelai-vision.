@@ -8,7 +8,7 @@ const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url
 
 test('shared mobile shell assets are linked from canonical website and Android source',()=>{
  assert.match(html,/\.\/public\/ritelai-shell-v2\.css\?v=/);
- assert.match(html,/\.\/ritelai-shell-v2\.js\?v=/);
+ assert.match(html,/\.\/public\/ritelai-shell-v2\.js\?v=/);
 });
 
 test('mobile drawer has a bounded width and a single vertical flow',()=>{
