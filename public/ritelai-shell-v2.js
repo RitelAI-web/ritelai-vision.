@@ -10,7 +10,7 @@
   m.classList.toggle('hidden',!next);
   m.style.display=next?'flex':'none';
   m.setAttribute('aria-hidden',String(!next));
-  if(next)m.removeAttribute('inert);else m.setAttribute('inert','');
+  if(next)m.removeAttribute('inert');else m.setAttribute('inert','');
   if(b){
    b.classList.toggle('hidden',!next);
    b.style.display=next?'block':'none';
