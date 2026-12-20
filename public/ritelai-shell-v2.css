@@ -64,3 +64,8 @@ body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorksp
 @keyframes rvSplashPulse{to{transform:scale(1.06);box-shadow:0 0 58px rgba(34,211,238,.36)}}
 @keyframes rvSplashLoad{from{transform:translateX(-20%)}to{transform:translateX(145%)}}
 @media(prefers-reduced-motion:reduce){#ritelai-startup-splash *{animation:none!important}#ritelai-startup-splash{transition:none!important}}
+
+
+/* Hard fail-safe: startup splash must never trap touch input, even if JS timers stall. */
+#ritelai-startup-splash{animation:rvSplashFailsafe 2.6s linear forwards!important}
+@keyframes rvSplashFailsafe{0%,70%{opacity:1;visibility:visible;pointer-events:auto}71%,100%{opacity:0;visibility:hidden;pointer-events:none}}
