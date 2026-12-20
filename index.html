@@ -1738,8 +1738,8 @@ button,a,input,select,textarea{touch-action:manipulation}
  .rv-native-bottom{display:none!important}
 }
 </style>
-  <link rel="stylesheet" href="./public/ritelai-shell-v2.css?v=20261221-16">
-  <script defer src="./public/ritelai-shell-v2.js?v=20261221-16"></script>
+  <link rel="stylesheet" href="./public/ritelai-shell-v2.css?v=20261221-17">
+  <script defer src="./public/ritelai-shell-v2.js?v=20261221-17"></script>
 </head>
 <body class="min-h-screen">
 
@@ -7205,12 +7205,17 @@ body.rtl-booting .panel.active,body.rtl-booting header,body.rtl-booting .rv-term
 }
 </style>
 
-<!-- v21 emergency: remove full-screen backdrop from hit-testing; it was covering the whole workspace on mobile. -->
-<style id="ritelai-no-touch-blocker-v21">
-html body #rvNavBackdrop,html body .rv-nav-backdrop{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;touch-action:none!important;z-index:-1!important}
-html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
-html body #mainNavMenu:not(.hidden){pointer-events:auto!important;visibility:visible!important}
+<!-- RitelAI mobile hit-testing: preserve the backdrop only while the drawer is open, below the drawer. -->
+<style id="ritelai-mobile-hit-testing-v23">
+html body #rvNavBackdrop.hidden,html body .rv-nav-backdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html body #mainNavMenu:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 html body #mainNavMenu:not(.hidden) button,html body #mainNavMenu:not(.hidden) a{pointer-events:auto!important}
+@media(max-width:767px){
+ html body #rvNavBackdrop:not(.hidden){display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:10001!important}
+ html body #mainNavMenu:not(.hidden){z-index:10002!important}
+ html body #navMenuToggle{z-index:10003!important;pointer-events:auto!important}
+}
 html body #navMenuToggle,html body .rv-native-bottom button,html body main button,html body main a,html body main input,html body main select,html body main textarea{pointer-events:auto!important;touch-action:manipulation!important}
 </style>
 
