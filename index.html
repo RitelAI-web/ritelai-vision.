@@ -6882,6 +6882,18 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
    const directional=Math.abs(bw-sw),score=tw>0?Math.round(directional/tw*100):null;
    const side=tw<=0?'WAIT':bw>sw?'BUY':sw>bw?'SELL':'NETRAL';
    const enough=fresh&&active.length>=3&&tw>0;
+   const ownerRole=String(window.currentRole||'').toLowerCase();
+   const ownerAllowed=['owner','super_admin'].includes(ownerRole);
+   const tradePlan=(()=>{
+    const quote=data&&data.broker_quote||{},live=quote.status==='LIVE'&&Number(quote.mid)>0&&Number(quote.quote_age_seconds)<=300;
+    const candidates=rows.filter(r=>r&&r.status==='ok'&&r.confluence&&['BUY','SELL'].includes(String(r.confluence.decision||'').toUpperCase()));
+    const valid=candidates.map(r=>{
+     const side=String(r.confluence.decision).toUpperCase(),swing=side==='BUY'?Number(r.nearest_swing_low):Number(r.nearest_swing_high),entry=live?Number(quote.mid):NaN,risk=side==='BUY'?entry-swing:swing-entry;
+     return {tf:r.timeframe,side,entry,sl:swing,tp:side==='BUY'?entry+2*risk:entry-2*risk,valid:live&&Number.isFinite(swing)&&swing>0&&risk>0&&risk/entry<0.05,score:Number(r.confluence.alignment_score_pct)||0};
+    }).filter(x=>x.valid).sort((a,b)=>b.score-a.score);
+    return valid[0]||null;
+   })();
+   const tradeMarkup=ownerAllowed?'<div class="rv-confidence-entry" style="margin-top:12px;padding:12px;border:1px solid #dce6ef;border-radius:12px;background:#f8fbfe;color:#20364d"><b style="font-size:12px">ENTRY PLAN · OWNER</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;font-size:11px"><span>Entry <strong data-cf-entry>—</strong></span><span>SL <strong data-cf-sl>—</strong></span><span>TP 2R <strong data-cf-tp>—</strong></span></div><small data-cf-status style="display:block;margin-top:7px;color:#52677d">Menunggu setup tervalidasi.</small></div>':'';
    configs.forEach(([id,labels])=>{
     const root=document.getElementById(id);if(!root)return;
     const card=root.querySelector('.rv-confidence');if(!card)return;
@@ -6901,6 +6913,9 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
      const wait=f.querySelector('.rv-confidence-factor-wait');
      if(wait){wait.textContent=(i===0?fresh?'Feed tervalidasi':'Perlu feed valid':i===1?active.length>=3?'Metode terhitung':'Perlu minimal 3 metode aktif':i===2?tw>0?'Bobot metode tersedia':'Bobot belum tersedia':enough?'Skor terhitung dari konfluensi':'Skor ditahan sampai valid');wait.style.color=(i===0&&fresh)||(i===1&&active.length>=3)||(i===2&&tw>0)||(i===3&&enough)?'#08764e':'#805515';}
     });
+    let entryBox=card.querySelector('.rv-confidence-entry');
+    if(ownerAllowed&&!entryBox){card.insertAdjacentHTML('beforeend',tradeMarkup);entryBox=card.querySelector('.rv-confidence-entry');}
+    if(entryBox){const entry=entryBox.querySelector('[data-cf-entry]'),sl=entryBox.querySelector('[data-cf-sl]'),tp=entryBox.querySelector('[data-cf-tp]'),status=entryBox.querySelector('[data-cf-status]');if(entry)entry.textContent=tradePlan?Number(tradePlan.entry).toFixed(3):'—';if(sl)sl.textContent=tradePlan?Number(tradePlan.sl).toFixed(3):'—';if(tp)tp.textContent=tradePlan?Number(tradePlan.tp).toFixed(3):'—';if(status)status.textContent=tradePlan?'SETUP '+tradePlan.side+' · '+tradePlan.tf+' · Entry/SL/TP bersyarat':'WAIT · Entry ditahan sampai quote LIVE dan SL tervalidasi';}
     const note=card.querySelector('.rv-confidence-note');
     if(note)note.textContent='Skor ini mengukur dominasi bobot arah metode aktif, bukan win rate atau probabilitas profit. Skor hanya ditampilkan jika feed cocok dan fresh serta minimal tiga metode aktif tersedia.';
     const flow=root.querySelector('.rv-flow .rv-flow-foot');
@@ -6985,5 +7000,22 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   }
  };
  document.addEventListener('change',sync,true);
+})();
+</script>
+
+<script id="ritelai-owner-only-confidence-v14">
+(function(){
+ const apply=function(){
+  const role=String(window.currentRole||'').toLowerCase(),allowed=['owner','super_admin'].includes(role);
+  ['tab-analyze','tab-bias','tab-smc','tab-methods','tab-zero-floating','tab-signals'].forEach(id=>{
+   const root=document.getElementById(id);if(!root)return;
+   root.querySelectorAll('.rv-confidence,.rv-flow,.rv-confidence-entry').forEach(el=>{el.hidden=!allowed;});
+  });
+  const nav=document.querySelectorAll('#mainNavMenu [data-tab="signals"]');
+  nav.forEach(el=>{el.hidden=!allowed;});
+  const bottom=document.querySelector('.rv-native-bottom [data-rv-nav="signals"]');
+  if(bottom)bottom.hidden=!allowed;
+ };
+ apply();setInterval(apply,1500);
 })();
 </script>
