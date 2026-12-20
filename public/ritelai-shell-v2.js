@@ -20,7 +20,7 @@
  function boot(){
   // Startup overlay removed: never create a blocking layer over the workspace.
   document.body.classList.add('rtl-booting');
-  window.setTimeout(()=>document.body.classList.remove('rtl-booting'),900);
+  window.setTimeout(()=>document.body.classList.remove('rtl-booting'),420);
   const m=menu();if(!m)return;
   // Start from a guaranteed closed state; stale cached drawer/backdrop state must not cover the page.
   const b=backdrop();if(b){b.classList.add('hidden');b.setAttribute('aria-hidden','true');b.style.pointerEvents='none';}
