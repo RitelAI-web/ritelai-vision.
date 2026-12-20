@@ -55,25 +55,31 @@
   });
  }
  function restoreClosedTouchState(){
-  const m=menu(),b=backdrop();
+  const m=menu(),b=backdrop(),t=trigger();
   if(m&&!m.classList.contains('hidden'))return;
+  if(m){
+   m.classList.add('hidden');
+   m.setAttribute('aria-hidden','true');
+   m.toggleAttribute('inert',true);
+   m.style.pointerEvents='none';
+   m.style.visibility='hidden';
+   m.style.removeProperty('z-index');
+   m.style.removeProperty('inset');
+   m.style.removeProperty('position');
+  }
   if(b){
    b.classList.add('hidden');
    b.setAttribute('aria-hidden','true');
-   b.style.setProperty('display','none','important');
-   b.style.setProperty('visibility','hidden','important');
-   b.style.setProperty('pointer-events','none','important');
-   b.style.setProperty('z-index','-1','important');
+   b.style.pointerEvents='none';
+   b.style.visibility='hidden';
+   b.style.removeProperty('display');
+   b.style.removeProperty('z-index');
   }
-  if(m){
-   m.style.setProperty('pointer-events','none','important');
-   m.style.setProperty('visibility','hidden','important');
-  }
+  if(t)t.setAttribute('aria-expanded','false');
   document.body.classList.remove('rv-drawer-open');
  }
  function startTouchWatchdog(){
   restoreClosedTouchState();
-  window.setInterval(restoreClosedTouchState,500);
   window.addEventListener('pageshow',restoreClosedTouchState);
   window.addEventListener('orientationchange',restoreClosedTouchState);
  }
