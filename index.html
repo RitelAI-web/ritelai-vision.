@@ -4427,14 +4427,21 @@ window.answerRitelQuiz=function(ok){const el=document.getElementById('academyQui
  window.addEventListener('resize',paintScroll,{passive:true});
  paintScroll();
  if(reduce)return;
- const targets=[...document.querySelectorAll('main>section,main>.grid.grid-cols-2.lg\:grid-cols-4,.panel>.glass,.panel>.grid>.glass')];
- if(!targets.length||!('IntersectionObserver'in window))return;
+ const targets=[...document.querySelectorAll('main>section,main>.grid.grid-cols-2.lg\\:grid-cols-4,.panel>.glass,.panel>.grid>.glass')];
+ if(!targets.length)return;
+ // Fail open on mobile: delayed WebView observers must never hide workspace panels.
+ if(!('IntersectionObserver'in window)||window.matchMedia('(max-width:700px)').matches){
+  targets.forEach(el=>el.classList.add('rv-visible'));
+  return;
+ }
  targets.forEach((el,i)=>{el.classList.add('rv-reveal');if(i%4===1)el.classList.add('rv-delay-1');else if(i%4===2)el.classList.add('rv-delay-2');else if(i%4===3)el.classList.add('rv-delay-3')});
  document.documentElement.classList.add('rv-motion-ready');
  const observer=new IntersectionObserver(entries=>{
   entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('rv-visible');observer.unobserve(entry.target)}});
- },{threshold:.08,rootMargin:'0px 0px -35px 0px'});
+ },{threshold:.01,rootMargin:'120px 0px 120px 0px'});
  targets.forEach(el=>observer.observe(el));
+ // Last-resort fail-open if the browser never dispatches observer entries.
+ window.setTimeout(()=>targets.forEach(el=>el.classList.add('rv-visible')),1800);
 })();
 </script>
 
