@@ -54,8 +54,8 @@ body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorksp
 @media(prefers-reduced-motion:reduce){body.rtl-booting .panel.active,body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:none!important}}
 
 /* Branded startup transition */
-/* CSS fail-safe: intro must disappear even if JavaScript is delayed or blocked. */
-#ritelai-startup-splash{animation:rvSplashFailsafe .45s ease 2.25s forwards!important}
+/* Intro is intentionally brief; never wait for the application bundle to finish booting. */
+#ritelai-startup-splash{animation:rvSplashFailsafe .18s ease 1.05s forwards!important}
 @keyframes rvSplashFailsafe{to{opacity:0!important;visibility:hidden!important;display:none!important}}
 
 #ritelai-startup-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#173d58 0,#081522 48%,#050b13 100%);color:#f5fbff;opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease}
@@ -90,6 +90,8 @@ body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorksp
 @media(prefers-reduced-motion:reduce){.rv-brand-mark,.rv-brand-mark svg{animation:none!important}}
 
 
-/* FINAL OVERRIDE: keep the startup splash from blocking the app if boot JS fails. */
-#ritelai-startup-splash{animation:rvSplashFailsafe .45s ease 2.25s forwards!important;pointer-events:none!important}
+/* FINAL OVERRIDE: short intro; fail closed even when application JavaScript is busy. */
+#ritelai-startup-splash{animation:rvSplashFailsafe .18s ease 1.05s forwards!important;pointer-events:none!important;touch-action:none!important}
+body.rtl-booting .panel.active{animation-duration:.32s!important}
+body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation-duration:.38s!important}
 @keyframes rvSplashFailsafe{to{opacity:0;visibility:hidden}}
