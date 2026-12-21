@@ -160,11 +160,27 @@ export function detectZones(candles,{symbol,timeframe,source='unknown',receivedA
   for(const z of zones){if(z.sourceIndex<cutoff)continue;const key=[symbol,timeframe,z.kind,z.side,round(z.low,5),round(z.high,5)].join(':');if(!unique.has(key))unique.set(key,{...z,id:key,symbol,timeframe,source,sourceCandleAt:z.time,createdAt:new Date(now).toISOString(),status:last.close>=z.low&&last.close<=z.high?'IN_ZONE':'ACTIVE',invalidation:z.side==='BUY'?z.low:z.high,expiresAt:new Date(candles[Math.min(candles.length-1,z.sourceIndex+expiryBars)].time+(TF_MS[timeframe]||0)).toISOString()});}
   return [...unique.values()];
 }
+export function cci(candles, period=20) {
+  if(!Array.isArray(candles)||period<2||candles.length<period)return [];
+  const out=Array(candles.length).fill(null);
+  for(let i=period-1;i<candles.length;i++){
+    const slice=candles.slice(i-period+1,i+1),tp=slice.map(x=>(x.high+x.low+x.close)/3);
+    const mean=tp.reduce((a,b)=>a+b,0)/period,dev=tp.reduce((a,b)=>a+Math.abs(b-mean),0)/period;
+    out[i]=dev===0?0:(tp.at(-1)-mean)/(0.015*dev);
+  }
+  return out;
+}
+export function ichimoku(candles) {
+  if(!Array.isArray(candles)||candles.length<52)return null;
+  const midpoint=(period)=>{const w=candles.slice(-period);return (Math.max(...w.map(x=>x.high))+Math.min(...w.map(x=>x.low)))/2;};
+  const tenkan=midpoint(9),kijun=midpoint(26),spanA=(tenkan+kijun)/2,spanB=midpoint(52),cloudTop=Math.max(spanA,spanB),cloudBottom=Math.min(spanA,spanB),close=candles.at(-1).close;
+  return {tenkan,kijun,spanA,spanB,cloudTop,cloudBottom,bias:close>cloudTop&&tenkan>kijun?'BULLISH':close<cloudBottom&&tenkan<kijun?'BEARISH':'NEUTRAL'};
+}
 export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,marketState='OPEN',now=Date.now()}) {
   validateCandles(candles);
   const freshness=marketFreshness({symbol,timeframe,lastCandleAt:candles.at(-1).time,receivedAt,marketState,now});
   const closes=candles.map(c=>c.close), structure=detectStructure(candles);
-  const bb=bollingerBands(closes,20,2),stoch=stochastic(candles,14,3),trendStrength=adx(candles,14); const indicators={ema20:ema(closes,20).at(-1)??null,ema50:ema(closes,50).at(-1)??null,atr14:atr(candles,14).at(-1)??null,rsi14:rsi(closes,14).at(-1)??null,macd:macd(closes).histogram.at(-1)??null,sar:parabolicSar(candles).at(-1)??null,bollinger:{middle:bb.middle.at(-1)??null,upper:bb.upper.at(-1)??null,lower:bb.lower.at(-1)??null},stochastic:{k:stoch.k.at(-1)??null,d:stoch.d.at(-1)??null},adx:{value:trendStrength.adx.at(-1)??null,plusDi:trendStrength.plusDi.at(-1)??null,minusDi:trendStrength.minusDi.at(-1)??null}};
+  const bb=bollingerBands(closes,20,2),stoch=stochastic(candles,14,3),trendStrength=adx(candles,14),cciSeries=cci(candles,20),ichi=ichimoku(candles); const indicators={ema20:ema(closes,20).at(-1)??null,ema50:ema(closes,50).at(-1)??null,atr14:atr(candles,14).at(-1)??null,rsi14:rsi(closes,14).at(-1)??null,macd:macd(closes).histogram.at(-1)??null,sar:parabolicSar(candles).at(-1)??null,bollinger:{middle:bb.middle.at(-1)??null,upper:bb.upper.at(-1)??null,lower:bb.lower.at(-1)??null},stochastic:{k:stoch.k.at(-1)??null,d:stoch.d.at(-1)??null},adx:{value:trendStrength.adx.at(-1)??null,plusDi:trendStrength.plusDi.at(-1)??null,minusDi:trendStrength.minusDi.at(-1)??null},cci20:cciSeries.at(-1)??null,ichimoku:ichi};
   const zones=detectZones(candles,{symbol,timeframe,source,receivedAt,now});
   const sourceAvailable=typeof source==='string'&&source.trim().length>0&&source.trim().toLowerCase()!=='unknown';
   const liveSignalsAllowed=sourceAvailable&&freshness.fresh&&freshness.enabledDay&&freshness.marketOpen;
