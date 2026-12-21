@@ -255,3 +255,14 @@ html body,html body.rv-drawer-open{height:auto!important;min-height:100%!importa
  html body #mainNavMenu.hidden{display:none!important}
  html body #mainNavMenu:not(.hidden){position:relative!important;pointer-events:auto!important}
 }
+
+
+/* v30: single final navigation hit-test contract. Hidden means absent from layout and hit testing on every viewport. */
+html body #mainNavMenu.hidden,html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html body #mainNavMenu:not(.hidden){visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+@media(max-width:767px){
+ html body #rvNavBackdrop:not(.hidden){display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;pointer-events:auto!important;touch-action:manipulation!important}
+ html body #mainNavMenu:not(.hidden){display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;flex-direction:column!important;z-index:2147483001!important;pointer-events:auto!important;touch-action:pan-y!important;background:#fff!important}
+ html body #navMenuToggle{z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important}
+}
+@media(min-width:768px){html body #rvNavBackdrop{display:none!important;pointer-events:none!important}html body #mainNavMenu:not(.hidden){display:flex!important;position:relative!important;z-index:10!important}}
