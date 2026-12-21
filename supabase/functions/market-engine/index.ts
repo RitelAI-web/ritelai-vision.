@@ -238,8 +238,16 @@ Deno.serve(async(req)=>{
      bars=Array.from(weeks.values()).filter(w=>Date.parse(w.openTime)+604800000<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
     }
     let yahooFallbackError:string|null=null;
-    if(bars.length<30){
-     try{const fallback=await getYahooOhlc(symbol,label);if(fallback.length>bars.length){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}}catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
+    const timeframeMs:Record<string,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:7200000,H4:14400000,H8:28800000,H12:43200000,D1:86400000,W1:604800000};
+    const primaryAge=bars.length?Date.now()-Date.parse(bars[bars.length-1].openTime):Infinity;
+    const primaryStale=!Number.isFinite(primaryAge)||primaryAge<0||primaryAge>(timeframeMs[label]||60000)*3;
+    if(bars.length<30||primaryStale){
+     try{
+      const fallback=await getYahooOhlc(symbol,label);
+      const fallbackAge=fallback.length?Date.now()-Date.parse(fallback[fallback.length-1].openTime):Infinity;
+      const fallbackFresh=fallback.length>=30&&Number.isFinite(fallbackAge)&&fallbackAge>=0&&fallbackAge<=(timeframeMs[label]||60000)*3;
+      if(fallbackFresh&&(bars.length<30||primaryStale||fallbackAge<primaryAge)){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}
+     }catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
     }
     if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance",fallback_error:yahooFallbackError,reason:"Kedua feed tidak menyediakan minimal 30 candle valid."}};
     let persistence:any=null;
