@@ -59,3 +59,8 @@ test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constitu
   assert.match(source, /const rebuilt=aggregateClosedHourlyBars\(base,aggregateHours\)/);
   assert.match(source, /return aggregateClosedHourlyBars\(rows,hours\[timeframe\]\)/);
 });
+
+
+test('market engine normalizes owner role aliases with spaces and hyphens', () => {
+  assert.match(source, /replace\(\/\[\\s-\]\+\/g,"_"\)/);
+});
