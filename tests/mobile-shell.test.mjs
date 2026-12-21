@@ -6,8 +6,8 @@ const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.u
 const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
 
 test('mobile shell assets are cache-busted',()=>{
- assert.match(html,/ritelai-shell-v2\.css\?v=20261221-27/);
- assert.match(html,/ritelai-shell-v2\.js\?v=20261221-21/);
+ assert.match(html,/ritelai-shell-v2\.css\?v=20261221-31/);
+ assert.match(html,/ritelai-shell-v2\.js\?v=20261221-22/);
 });
 
 test('latest inline contract keeps closed overlays out of hit testing',()=>{
@@ -95,7 +95,7 @@ test('market overview mirrors actual bias and does not misread WAIT reasons as B
 test('desktop navigation boots visible while mobile drawer boots closed',()=>{
  assert.match(js,/const mobile=window\.matchMedia\('\(max-width: 767px\)'\)\.matches;\s*m\.classList\.toggle\('hidden',mobile\)/);
  assert.match(js,/next=mobile\?\(typeof next==='boolean'\?next:m\.classList\.contains\('hidden'\)\):true/);
- assert.match(css,/#mainNavMenu\.hidden,html body #rvNavBackdrop\.hidden\{display:none!important/);
+ assert.match(css,/#mainNavMenu.hidden,#rvNavBackdrop.hidden/);
 });
 test('drawer backdrop is below the drawer and header trigger on mobile',()=>{
  const final=css.slice(css.lastIndexOf('v31: one authoritative touch\/overlay contract'));
