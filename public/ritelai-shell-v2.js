@@ -34,7 +34,6 @@
    trigger.setAttribute('aria-expanded',String(opened));
    trigger.setAttribute('aria-label',opened?'Tutup menu navigasi':'Buka menu navigasi');
   }
-  document.body.classList.remove('rv-drawer-open');
   if(focus&&opened)menu.querySelector('.rv-drawer-close')?.focus({preventScroll:true});
   if(!opened&&focus)trigger?.focus({preventScroll:true});
   return opened;
