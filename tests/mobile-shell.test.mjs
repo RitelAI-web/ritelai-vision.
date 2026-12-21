@@ -15,7 +15,7 @@ test('shell assets use the expected cache-busted URLs',()=>{
 test('backdrop precedes drawer in DOM and close controls are wired',()=>{
  const backdrop=html.indexOf('id="rvNavBackdrop"'),drawer=html.indexOf('id="mainNavMenu"');
  assert.ok(backdrop>=0&&drawer>backdrop);
- assert.ok(html.includes('id="navMenuToggle"')&&html.includes('onclick="toggleMainNav()"'));
+ assert.ok(html.includes('id="navMenuToggle"')&&html.includes('onclick="window.toggleMainNav()"'));
  assert.ok(html.includes('class="rv-drawer-close"')&&html.includes('onclick="toggleMainNav(false)"'));
 });
 
