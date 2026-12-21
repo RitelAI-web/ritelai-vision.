@@ -349,6 +349,7 @@ Deno.serve(async(req)=>{
    return reply({status:"ok",active_symbol:scanSymbols[0],scheduled_symbols:scanSymbols,scanned:scanSymbols.length,scan_scope:"WIB_PRIORITY",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
   if(action==="snapshot"){
+   const activeSymbol=scheduledPrioritySymbol();
    const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["OPEN","TP1","TP2"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%,source.like.BiQuote live · Zero Floating%").order("opened_at",{ascending:false}).limit(40);
    if(error)throw error;
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
@@ -447,7 +448,7 @@ Deno.serve(async(req)=>{
      }
     }catch(e){targetPush.error=String(e).slice(0,180);}
    }
-   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
+   const {data:freshSignals}=await db.from("owner_virtual_signals").select("*").eq("user_id",userId).eq("symbol",activeSymbol).in("status",["WATCH","READY","FRESH"]).order("created_at",{ascending:false}).limit(150);
    const freshWithQuotes=[];
    for(const signal of freshSignals||[]){
     try{
@@ -503,10 +504,9 @@ Deno.serve(async(req)=>{
      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
     }
    }
-   const activeSymbol=scheduledPrioritySymbol();
-   const {data:closedPositions,error:closedError}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["SL","TP3","CLOSED_INVALID"]).order("closed_at",{ascending:false}).limit(50);if(closedError)throw closedError;
+   const {data:closedPositions,error:closedError}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).eq("symbol",activeSymbol).in("status",["SL","TP3","CLOSED_INVALID"]).order("closed_at",{ascending:false}).limit(50);if(closedError)throw closedError;
    const closedWithOutcome=(closedPositions||[]).map((p:any)=>({...p,outcome:p.status==="TP3"?"WIN":p.status==="SL"?"LOSS":"VOID"}));
-   return reply({status:"ok",active_symbol:activeSymbol,positions:updated,closed_positions:closedWithOutcome,target_notifications:targetPush,target_events:targetAlerts.map((x:any)=>({symbol:x.position.symbol,timeframe:x.position.timeframe,target:x.target,price:x.price})),fresh_signals:freshWithQuotes,scanned_at:new Date().toISOString(),source:"BiQuote website tick feed",settings:settings||null,disclaimer:"Pips dihitung dari posisi virtual website. Spread, komisi, slippage, ukuran lot dan P/L broker tidak dihitung."});
+   return reply({status:"ok",active_symbol:activeSymbol,positions:updated.filter((p:any)=>String(p.symbol||"").toUpperCase()===activeSymbol),closed_positions:closedWithOutcome,target_notifications:targetPush,target_events:targetAlerts.filter((x:any)=>String(x.position.symbol||"").toUpperCase()===activeSymbol).map((x:any)=>({symbol:x.position.symbol,timeframe:x.position.timeframe,target:x.target,price:x.price})),fresh_signals:freshWithQuotes,scanned_at:new Date().toISOString(),source:"BiQuote website tick feed",settings:settings||null,disclaimer:"Pips dihitung dari posisi virtual website. Spread, komisi, slippage, ukuran lot dan P/L broker tidak dihitung."});
   }
   return reply({error:"Unknown action"},400);
  }catch(e){return reply({error:e instanceof Error?e.message:String(e)},500);}
