@@ -8,8 +8,11 @@ self.addEventListener("push",event=>{
  const options={
   body:String(payload.body||"Periksa kalender ekonomi RitelAI."),
   tag:String(payload.tag||"ritelai-news-reminder"),
-  renotify:true,
+  renotify:false,
   requireInteraction:true,
+  silent:false,
+  icon:"./assets/ritelai-app-icon.svg",
+  badge:"./assets/ritelai-app-icon.svg",
   vibrate:[350,120,350,120,600],
   data:{url:String(payload.url||"./?tab=news")}
  };
