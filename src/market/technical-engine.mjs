@@ -39,8 +39,20 @@ export function ema(values, period) {
   return out;
 }
 export function atr(candles, period=14) {
-  const tr=candles.map((c,i)=>i===0?c.high-c.low:Math.max(c.high-c.low,Math.abs(c.high-candles[i-1].close),Math.abs(c.low-candles[i-1].close)));
-  return ema(tr,period);
+  if(!Array.isArray(candles)||!Number.isInteger(period)||period<1)throw new TypeError('Candles dan periode ATR tidak valid');
+  if(candles.length<period+1)return Array(candles.length).fill(null);
+  const tr=candles.map((c,i)=>i===0?null:Math.max(c.high-c.low,Math.abs(c.high-candles[i-1].close),Math.abs(c.low-candles[i-1].close)));
+  const out=Array(candles.length).fill(null);
+  let seed=0;
+  for(let i=1;i<=period;i++)seed+=tr[i];
+  let value=seed/period;
+  out[period]=value;
+  // Wilder's RMA is the canonical ATR smoothing; EMA(2/(n+1)) is not equivalent.
+  for(let i=period+1;i<candles.length;i++){
+    value=((value*(period-1))+tr[i])/period;
+    out[i]=value;
+  }
+  return out;
 }
 export function rsi(values, period=14) {
   if(values.length<=period) return [];
