@@ -98,7 +98,7 @@ test('desktop navigation boots visible while mobile drawer boots closed',()=>{
  assert.match(css,/#mainNavMenu\.hidden,html body #rvNavBackdrop\.hidden\{display:none!important/);
 });
 test('drawer backdrop is below the drawer and header trigger on mobile',()=>{
- const final=css.slice(css.lastIndexOf('v30: single final navigation hit-test contract'));
+ const final=css.slice(css.lastIndexOf('v31: one authoritative touch\/overlay contract'));
  assert.match(final,/#rvNavBackdrop:not\(\.hidden\)[^{]*\{[^}]*z-index:2147483000!important/);
  assert.match(final,/#mainNavMenu:not\(\.hidden\)[^{]*\{[^}]*z-index:2147483001!important/);
  assert.match(final,/#navMenuToggle\{z-index:2147483002!important/);
@@ -106,4 +106,17 @@ test('drawer backdrop is below the drawer and header trigger on mobile',()=>{
 test('desktop hidden state cannot be forced visible by the previous v14 rule',()=>{
  assert.match(html,/#mainNavMenu\.hidden\{display:none!important\}/);
  assert.match(css,/html body #mainNavMenu:not\(\.hidden\)\{display:flex!important/);
+});
+
+test('drawer DOM order places scrim before and beneath the interactive drawer',()=>{
+ const backdrop=html.indexOf('id="rvNavBackdrop"');
+ const drawer=html.indexOf('id="mainNavMenu"');
+ assert.ok(backdrop>=0&&drawer>backdrop,'Backdrop must precede drawer in DOM');
+ assert.match(css,/rvNavBackdrop:not\(\.hidden\)[\s\S]*?z-index:2147483000!important/);
+ assert.match(css,/mainNavMenu:not\(\.hidden\)[\s\S]*?z-index:2147483001!important/);
+});
+test('final CSS contract has no later blanket rule disabling the open backdrop',()=>{
+ const final=css.slice(css.lastIndexOf('v31: one authoritative touch/overlay contract'));
+ assert.match(final,/#rvNavBackdrop:not\(\.hidden\)[\s\S]*?pointer-events:auto!important/);
+ assert.doesNotMatch(final,/#rvNavBackdrop:not\(\.hidden\)[^}]*pointer-events:none!important/);
 });
