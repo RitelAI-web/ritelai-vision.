@@ -8,7 +8,7 @@ const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url
 const final=css.slice(css.lastIndexOf('v32: single source of truth for touch, drawer and backdrop hit-testing.'));
 
 test('mobile shell assets are cache-busted to the consolidated revision',()=>{
- assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-31'));
+ assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-32'));
  assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-22'));
 });
 
@@ -51,7 +51,7 @@ test('closed overlays are removed from layout and hit testing',()=>{
 test('desktop hides the mobile scrim and keeps the desktop menu visible',()=>{
  const desktop=final.slice(final.indexOf('@media(min-width:768px)'));
  assert.ok(desktop.includes('#rvNavBackdrop{display:none!important'));
- assert.ok(desktop.includes('#mainNavMenu:not(.hidden){display:flex!important'));
+ assert.match(desktop,/#mainNavMenu:not\(\.hidden\)\{\s*display:flex!important/);
 });
 
 test('document stays scrollable and drawer scrolls without locking the page',()=>{
