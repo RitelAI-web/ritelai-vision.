@@ -32,3 +32,10 @@ test('Zero Floating backend applies the WIB weekday/weekend symbol schedule to s
  assert.match(source,/const activeSymbol=scheduledPrioritySymbol\(\)/);
  assert.match(source,/const PRIORITY_SYMBOLS=\[\"XAUUSD\",\"BTCUSD\"\]/);
 });
+
+test('owner Zero Floating panel displays backend WAIT diagnostics instead of a generic idle label',()=>{
+ const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(page,/results\.flatMap\(x=>Array\.isArray\(x\.diagnostics\?\.reasons\)\?x\.diagnostics\.reasons:\[\]\)/);
+ assert.match(page,/reasons\.join\(' \/ '\)/);
+ assert.match(page,/· WAIT: /);
+});
