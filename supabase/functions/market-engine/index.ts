@@ -127,12 +127,27 @@ function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:bool
  const closes=bars.map(b=>b.close),last=bars[bars.length-1],r=rsi(closes),m=macd(closes),k=stochastic(bars),ps=parabolicSar(bars);
  const basis=closes.slice(-20).reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(closes.slice(-20).reduce((a,b)=>a+(b-basis)**2,0)/20),upper=basis+2*sd,lower=basis-2*sd;
  const adxCalc=()=>{
-  if(bars.length<29)return null;
-  const tr:number[]=[],plus:number[]=[],minus:number[]=[];
-  for(let i=1;i<bars.length;i++){const up=bars[i].high-bars[i-1].high,down=bars[i-1].low-bars[i].low;tr.push(Math.max(bars[i].high-bars[i].low,Math.abs(bars[i].high-bars[i-1].close),Math.abs(bars[i].low-bars[i-1].close)));plus.push(up>down&&up>0?up:0);minus.push(down>up&&down>0?down:0);}
-  const n=14,atrSum=tr.slice(-n).reduce((a,b)=>a+b,0),p=plus.slice(-n).reduce((a,b)=>a+b,0),m=minus.slice(-n).reduce((a,b)=>a+b,0);
-  if(!(atrSum>0))return null;const pdi=100*p/atrSum,mdi=100*m/atrSum,dx=100*Math.abs(pdi-mdi)/Math.max(pdi+mdi,1e-9);
-  return {adx:dx,pdi,mdi};
+  const n=14;
+  if(bars.length<2*n+1)return null;
+  const tr:number[]=Array(bars.length).fill(0),plus:number[]=Array(bars.length).fill(0),minus:number[]=Array(bars.length).fill(0);
+  for(let i=1;i<bars.length;i++){
+   const up=bars[i].high-bars[i-1].high,down=bars[i-1].low-bars[i].low;
+   tr[i]=Math.max(bars[i].high-bars[i].low,Math.abs(bars[i].high-bars[i-1].close),Math.abs(bars[i].low-bars[i-1].close));
+   plus[i]=up>down&&up>0?up:0;minus[i]=down>up&&down>0?down:0;
+  }
+  let trSm=0,plusSm=0,minusSm=0;
+  for(let i=1;i<=n;i++){trSm+=tr[i];plusSm+=plus[i];minusSm+=minus[i];}
+  const dx:number[]=[];
+  const readDi=()=>({pdi:trSm>0?100*plusSm/trSm:0,mdi:trSm>0?100*minusSm/trSm:0});
+  let di=readDi();dx.push((di.pdi+di.mdi)>0?100*Math.abs(di.pdi-di.mdi)/(di.pdi+di.mdi):0);
+  for(let i=n+1;i<bars.length;i++){
+   trSm=trSm-trSm/n+tr[i];plusSm=plusSm-plusSm/n+plus[i];minusSm=minusSm-minusSm/n+minus[i];
+   di=readDi();dx.push((di.pdi+di.mdi)>0?100*Math.abs(di.pdi-di.mdi)/(di.pdi+di.mdi):0);
+  }
+  if(dx.length<n)return null;
+  let adxValue=dx.slice(0,n).reduce((a,b)=>a+b,0)/n;
+  for(let i=n;i<dx.length;i++)adxValue=((adxValue*(n-1))+dx[i])/n;
+  return {adx:adxValue,pdi:di.pdi,mdi:di.mdi};
  };
  const adx=adxCalc();
  const cciCalc=()=>{
@@ -160,7 +175,7 @@ function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:bool
  const fb=fvgs.some(x=>x.type==="BULLISH FVG")&&!fvgs.some(x=>x.type==="BEARISH FVG")?"BULLISH":fvgs.some(x=>x.type==="BEARISH FVG")&&!fvgs.some(x=>x.type==="BULLISH FVG")?"BEARISH":"NEUTRAL";
  add("FVG aktif",fb,fvgs.length?fvgs.map(x=>x.type).join(", "):"Pemindai FVG aktif; belum ada imbalance aktif.",1,bars.length>=10);
  add("Order block / supply-demand",demand&&!supply?"BULLISH":supply&&!demand?"BEARISH":"NEUTRAL",demand&&!supply?"Demand dari base sebelum displacement bullish.":supply&&!demand?"Supply dari base sebelum displacement bearish.":"Pemindai order block aktif; zona belum memberi arah tunggal.",1,bars.length>=10);
- add("ADX / directional movement",!adx?"NEUTRAL":adx.adx<18?"NEUTRAL":adx.pdi>adx.mdi?"BULLISH":"BEARISH",!adx?"Data belum cukup untuk ADX14.":"ADX proxy "+adx.adx.toFixed(1)+" · +DI "+adx.pdi.toFixed(1)+" · -DI "+adx.mdi.toFixed(1)+".",1,!!adx);
+ add("ADX / directional movement",!adx?"NEUTRAL":adx.adx<18?"NEUTRAL":adx.pdi>adx.mdi?"BULLISH":"BEARISH",!adx?"Data belum cukup untuk ADX14.":"ADX14 "+adx.adx.toFixed(1)+" · +DI "+adx.pdi.toFixed(1)+" · -DI "+adx.mdi.toFixed(1)+".",1,!!adx);
  add("CCI 20",cci===null?"NEUTRAL":cci< -100?"BEARISH":cci>100?"BULLISH":"NEUTRAL",cci===null?"Data belum cukup untuk CCI20.":"CCI "+cci.toFixed(1)+"; ekstrem ±100.",1,cci!==null);
  const ichiValues=[ichi?.tenkan,ichi?.kijun,ichi?.cloudBottom,ichi?.cloudTop].map(Number),ichiReady=!!ichi&&ichiValues.every(Number.isFinite);
  add("Ichimoku 9/26/52",ichiReady?(ichi?.bias||"NEUTRAL"):"NEUTRAL",!ichiReady?"Data Ichimoku belum lengkap untuk cloud 52 candle.":"Tenkan "+ichiValues[0].toPrecision(6)+" · Kijun "+ichiValues[1].toPrecision(6)+" · Cloud "+ichiValues[2].toPrecision(6)+"–"+ichiValues[3].toPrecision(6)+".",1,ichiReady);
