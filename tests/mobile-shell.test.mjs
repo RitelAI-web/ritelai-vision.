@@ -8,7 +8,7 @@ const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url
 const final=css.slice(css.lastIndexOf('v32: single source of truth for touch, drawer and backdrop hit-testing.'));
 
 test('shell assets use the expected cache-busted URLs',()=>{
- assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-32'));
+ assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-33'));
  assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-34'));
 });
 
@@ -63,4 +63,5 @@ test('scroll remains available and drawer has independent vertical scrolling',()
 
 test('obsolete inline emergency overrides remain absent',()=>{
  for(const id of ['ritelai-v29-final-input-recovery','ritelai-v29-final-input-recovery-js','ritelai-mobile-hit-testing-v23','ritelai-v31-touch-contract','ritelai-v31-touch-contract-js']) assert.ok(!html.includes(id),id);
+ assert.ok(!html.includes('ritelai-mobile-drawer-trigger-v19'),'legacy drawer CSS block must remain removed');
 });
