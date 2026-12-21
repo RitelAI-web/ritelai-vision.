@@ -384,6 +384,21 @@ Deno.serve(async(req)=>{
      if(!cached.error&&Array.isArray(cached.data)&&cached.data.length>=30){const cb=cached.data.map((b:any)=>({openTime:new Date(b.open_time).toISOString(),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).reverse();const age=Date.now()-Date.parse(cb[cb.length-1].openTime);if(Number.isFinite(age)&&age>=0&&age<=({"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000,"1w":604800000}[interval]||60000)*3){bars=cb;feedSource="SUPABASE_OHLC_CACHE";}}
     }catch(cacheError){console.error("watch_context cached OHLC fallback failed",cacheError);}
    }
+   const syntheticHours:Record<string,number>={"2h":2,"4h":4,"8h":8,"12h":12};
+   const aggregateHours=syntheticHours[interval]||0;
+   if(bars.length<30&&aggregateHours){
+    try{
+     const hourly=await admin.from("market_ohlc_bars").select("open_time,open,high,low,close").eq("symbol",symbol).eq("timeframe","1h").order("open_time",{ascending:false}).limit(1500);
+     if(!hourly.error&&Array.isArray(hourly.data)&&hourly.data.length){
+      const base=hourly.data.map((b:any)=>({openTime:new Date(b.open_time).toISOString(),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(Number.isFinite)).reverse();
+      const span=aggregateHours*3600000,groups=new Map<number,Bar>();
+      for(const b of base){const ts=Date.parse(b.openTime),bucket=Math.floor(ts/span)*span,prev=groups.get(bucket);if(!prev)groups.set(bucket,{openTime:new Date(bucket).toISOString(),open:b.open,high:b.high,low:b.low,close:b.close});else{prev.high=Math.max(prev.high,b.high);prev.low=Math.min(prev.low,b.low);prev.close=b.close;}}
+      const rebuilt=[...groups.entries()].filter(([bucket])=>bucket+span<=Date.now()).map(([,b])=>b).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+      const age=rebuilt.length?Date.now()-Date.parse(rebuilt[rebuilt.length-1].openTime):Infinity;
+      if(rebuilt.length>bars.length&&Number.isFinite(age)&&age>=0&&age<=span*3){bars=rebuilt;feedSource="SUPABASE_H1_AGGREGATE";}
+     }
+    }catch(cacheError){console.error("watch_context hourly aggregate fallback failed",cacheError);}
+   }
    if(bars.length<30){console.warn("market-engine: insufficient closed candles",{symbol,timeframe:interval,candle_count:bars.length,primaryError});return reply({status:"insufficient_data",symbol,timeframe:interval,source:feedSource,candle_count:bars.length,last_price:bars.length?bars[bars.length-1].close:null,readiness:"WAIT_DATA",is_stale:false,feed_diagnostics:{primary:"BiQuote",primary_error:primaryError,fallback:"Yahoo Finance + verified OHLC cache",fallback_candle_count:bars.length},warning:"Belum tersedia minimal 30 candle tertutup yang valid untuk timeframe ini. Entry tetap ditahan sampai data cukup."});}
    try{await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){console.error("market-engine watch_context persistence failed",{symbol,timeframe:interval,error:e instanceof Error?e.message:String(e)});}
    const last=bars[bars.length-1],age=Date.now()-Date.parse(last.openTime),duration:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000};
