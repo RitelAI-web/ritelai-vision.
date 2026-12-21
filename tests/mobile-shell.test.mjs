@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.url),'utf8');
 const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
-const final=css.slice(css.lastIndexOf('v31: one authoritative touch/overlay contract'));
+const final=css.slice(css.lastIndexOf('v32: single source of truth for touch, drawer and backdrop hit-testing.'));
 
 test('mobile shell assets are cache-busted to the consolidated revision',()=>{
  assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-31'));
@@ -58,6 +58,9 @@ test('document stays scrollable and drawer scrolls without locking the page',()=
  assert.ok(final.includes('overflow-y:auto!important'));
  assert.ok(final.includes('overscroll-behavior:contain!important'));
  assert.ok(!final.includes('body.rv-drawer-open{overflow:hidden'));
+ assert.ok(!css.includes('v9 emergency touch recovery'));
+ assert.ok(!css.includes('v10 touch/scroll authority'));
+ assert.ok(!css.includes('v31: one authoritative touch/overlay contract'));
 });
 
 
