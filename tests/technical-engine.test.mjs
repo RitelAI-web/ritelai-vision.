@@ -33,3 +33,11 @@ test('market analysis exposes the additional indicators without fabricated defau
  assert.equal(short.indicators.bollinger.upper,null);
  assert.equal(short.indicators.adx.value,null);
 });
+
+test('technical engine freshness supports every timeframe exposed by market-engine',()=>{
+ const now=Date.UTC(2026,11,21,12,0,0);
+ for(const [timeframe,span] of Object.entries({M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:7200000,H4:14400000,H8:28800000,H12:43200000,D1:86400000,W1:604800000})){
+  const f=marketFreshness({symbol:'XAUUSD',timeframe,lastCandleAt:now-span,receivedAt:now,now});
+  assert.equal(f.fresh,true,timeframe+' should be accepted');
+ }
+});
