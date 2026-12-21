@@ -1749,7 +1749,7 @@ button,a,input,select,textarea{touch-action:manipulation}
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
   <div class="flex items-center gap-3">
-   <button id="navMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mainNavMenu" onclick="toggleMainNav()" class="rv-drawer-toggle"><i class="fa-solid fa-bars"></i></button>
+   <button id="navMenuToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mainNavMenu" onclick="window.toggleMainNav()" class="rv-drawer-toggle"><i class="fa-solid fa-bars"></i></button>
    <div class="rv-brand-mark w-10 h-10 rounded-xl flex items-center justify-center" aria-label="Logo geometris RitelAI Chart Vision">
     <img class="w-8 h-8 rounded-lg object-contain" src="./assets/ritelai-app-icon.svg" alt="Logo RitelAI Chart Vision" width="32" height="32">
    </div>
@@ -2582,9 +2582,9 @@ button,a,input,select,textarea{touch-action:manipulation}
 </main>
 </div>
 
-<button id="rvNavBackdrop" type="button" class="rv-nav-backdrop hidden" aria-label="Tutup menu" onclick="toggleMainNav(false)"></button>
+<button id="rvNavBackdrop" type="button" class="rv-nav-backdrop hidden" aria-label="Tutup menu" onclick="window.toggleMainNav(false)"></button>
 <aside id="mainNavMenu" class="nav-menu hidden" aria-label="Menu utama">
-  <div class="rv-drawer-head"><div class="flex items-center gap-3"><span class="rv-drawer-logo">R</span><div><b>RitelAI Chart Vision</b><small>Workspace navigasi</small></div></div><button type="button" class="rv-drawer-close" aria-label="Tutup menu" onclick="toggleMainNav(false)"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="rv-drawer-head"><div class="flex items-center gap-3"><span class="rv-drawer-logo">R</span><div><b>RitelAI Chart Vision</b><small>Workspace navigasi</small></div></div><button type="button" class="rv-drawer-close" aria-label="Tutup menu" onclick="window.toggleMainNav(false)"><i class="fa-solid fa-xmark"></i></button></div>
   <div class="rv-drawer-account"><div class="rv-drawer-avatar"><i class="fa-solid fa-user"></i></div><div><b>Akun & profil</b><small>Login, identitas, dan akses akun</small></div><button type="button" onclick="toggleMainNav(false);openModal('accountModal')" aria-label="Buka akun"><i class="fa-solid fa-chevron-right"></i></button></div>
   <div class="nav-group-label">TRADING WORKSPACE</div>
   <button class="navbtn" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-bullseye"></i><span>Analisis AI & Signals</span></button>
