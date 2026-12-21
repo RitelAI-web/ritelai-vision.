@@ -28,7 +28,15 @@ test('one controller synchronizes drawer, backdrop, inert and trigger state',()=
  assert.ok(!js.includes('installTouchRecovery'));
 });
 
-test('drawer and backdrop are moved outside main to escape page stacking contexts',()=>{\n const mainClose=html.indexOf('</main>');\n const backdrop=html.indexOf('id=\"rvNavBackdrop\"');\n const drawer=html.indexOf('id=\"mainNavMenu\"');\n assert.ok(backdrop>mainClose&&drawer>mainClose,'overlay nodes must be outside main');\n assert.ok(!html.includes('#mainNavMenu.hidden{display:flex!important}'),'desktop must not force hidden drawer visible');\n});\n\ntest('mobile drawer is above clickable backdrop and toggle',()=>{
+test('drawer and backdrop are moved outside main to escape page stacking contexts',()=>{
+ const mainClose=html.indexOf('</main>');
+ const backdrop=html.indexOf('id="rvNavBackdrop"');
+ const drawer=html.indexOf('id="mainNavMenu"');
+ assert.ok(backdrop>mainClose&&drawer>mainClose,'overlay nodes must be outside main');
+ assert.ok(!html.includes('#mainNavMenu.hidden{display:flex!important}'),'desktop must not force hidden drawer visible');
+});
+
+test('mobile drawer is above clickable backdrop and toggle',()=>{
  assert.ok(final.includes('z-index:2147483000!important'));
  assert.ok(final.includes('z-index:2147483001!important'));
  assert.ok(final.includes('z-index:2147483002!important'));
