@@ -5,6 +5,11 @@ import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+test('modal open/close handlers tolerate missing modal targets', () => {
+  assert.match(html, /function openModal\\(id\\)\\{const m=document\\.getElementById\\(id\\);if\\(!m\\)\\{console\\.warn\\('Modal tidak ditemukan:',id\\);return false;\\}/);
+  assert.match(html, /function closeModal\\(id\\)\\{const m=document\\.getElementById\\(id\\);if\\(!m\\)\\{console\\.warn\\('Modal tidak ditemukan:',id\\);return false;\\}/);
+});
+
 test('website shell and mobile navigation remain present', () => {
   assert.match(html, /\.rv-native-bottom\{display:grid!important/);
   assert.match(html, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
