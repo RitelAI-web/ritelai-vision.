@@ -184,7 +184,6 @@ html body.rv-drawer-open{position:static!important;overflow-y:auto!important;tou
 #mainNavMenu.hidden,#rvNavBackdrop.hidden{
  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
 }
-#mainNavMenu:not(.hidden){visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 @media(max-width:767px){
  html body #navMenuToggle{
   display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;
@@ -213,6 +212,7 @@ html body.rv-drawer-open{position:static!important;overflow-y:auto!important;tou
   pointer-events:auto!important;touch-action:manipulation!important;
  }
 }
+#mainNavMenu:not(.hidden){visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 @media(min-width:768px){
  html body #navMenuToggle{display:none!important}
  html body #rvNavBackdrop{display:none!important;visibility:hidden!important;pointer-events:none!important}
