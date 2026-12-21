@@ -73,3 +73,10 @@ test('ADX14 uses Wilder-smoothed directional movement rather than a single-windo
   assert.match(engine, /adxValue=\(\(adxValue\*\(n-1\)\)\+dx\[i\]\)\/n/);
   assert.doesNotMatch(engine, /ADX proxy/);
 });
+
+test('RSI14 uses Wilder-smoothed average gains and losses across the full series', () => {
+  const engine = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+  assert.match(engine, /avgGain=\(avgGain\*\(period-1\)\+Math\.max\(0,d\)\)\/period/);
+  assert.match(engine, /avgLoss=\(avgLoss\*\(period-1\)\+Math\.max\(0,-d\)\)\/period/);
+  assert.match(engine, /if\(!Number\.isInteger\(period\)\|\|period<1\|\|values\.length<period\+1\)return null/);
+});
