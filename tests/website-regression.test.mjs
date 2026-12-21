@@ -101,7 +101,7 @@ test('fixed mobile navigation handlers are exported from the app closure', () =>
     assert.match(html, new RegExp("ritelMobileNavigate\\('" + destination + "',event\\)"));
   }
   assert.doesNotMatch(html, /data-rv-nav="menu"/);
-  assert.match(html, /id="navMenuToggle"[^>]*onclick="toggleMainNav\(\)"/);
+  assert.match(html, /id="navMenuToggle"[^>]*onclick="window\.toggleMainNav\(\)"/);
   assert.match(html, /window\.ritelMobileNavigate\s*=\s*async function/);
   assert.match(html, /Target navigasi .* tidak ditemukan/);
   assert.match(html, /destination==='news'\?'inbox'/);
