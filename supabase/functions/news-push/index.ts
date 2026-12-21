@@ -71,7 +71,7 @@ Deno.serve(async(req)=>{
    webpush.setVapidDetails(subject,publicKey,String(privateKey));
    let delivered=0,failed=0;
    for(const sub of subs){
-    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"TEST MODE SIAGA RITELAI",body:"Tes push berhasil dikirim ke perangkat Owner.",url:"./?tab=news",tag:"ritelai-owner-push-test-"+Date.now()}));delivered++;}
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"TEST MODE SIAGA RITELAI",body:"Tes push berhasil dikirim ke perangkat Owner.",url:"./?tab=news",tag:"ritelai-owner-push-test-"+Date.now()}),{TTL:300,urgency:"high"});delivered++;}
     catch(err:any){failed++;if(err?.statusCode===404||err?.statusCode===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);}
    }
    return reply({status:delivered?"sent":"failed",delivered,failed});
@@ -163,7 +163,7 @@ Deno.serve(async(req)=>{
    // All scheduled reminders are Owner-only. Never broadcast market alerts to customer subscriptions.
    for(const sub of ownerSubs){
     try{
-     await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+key,priority:"high"}));
+     await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+key,priority:"high"}),{TTL:300,urgency:"high"});
      delivered=true;
     }catch(err:any){
      failed++;
