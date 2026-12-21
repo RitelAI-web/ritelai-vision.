@@ -71,7 +71,7 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
 async function getYahooOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
  const ticker:Record<string,string>={BTCUSD:"BTC-USD",XAUUSD:"XAUUSD=X"};
  const intervals:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"60m",H2:"60m",H4:"60m",H8:"60m",H12:"60m",D1:"1d",W1:"1wk"};
- const ranges:Record<string,string>={M1:"5d",M5:"1mo",M15:"1mo",M30:"1mo",H1:"3mo",H2:"3mo",H4:"3mo",H8:"3mo",H12:"3mo",D1:"2y",W1:"5y"};
+ const ranges:Record<string,string>={M1:"5d",M5:"1mo",M15:"1mo",M30:"1mo",H1:"3mo",H2:"6mo",H4:"6mo",H8:"6mo",H12:"6mo",D1:"2y",W1:"5y"};
  const t=ticker[symbol],interval=intervals[timeframe];if(!t||!interval)return [];
  const url="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(t)+"?range="+ranges[timeframe]+"&interval="+interval;
  const res=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0"},signal:AbortSignal.timeout(12000)});
