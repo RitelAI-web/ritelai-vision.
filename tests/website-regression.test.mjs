@@ -69,9 +69,9 @@ test('all non-empty inline JavaScript blocks parse', () => {
 
 test('Android adaptive icon generation creates density-qualified folders before writing', () => {
   const generator = fs.readFileSync(new URL('../scripts/fix-android-launcher-foreground.mjs', import.meta.url), 'utf8');
-  assert.match(generator, /fs\\.mkdir\\(\\`android\\/app\\/src\\/main\\/res\\/mipmap-\\$\\{density\\}-v4\\`, \\{ recursive: true \\}\\)/);
-  assert.match(generator, /sharp\\(source\\)\\.resize\\(size, size/);
-  assert.doesNotMatch(generator, /await fs\\.access\\(target\\)/);
+  assert.ok(generator.includes('await fs.mkdir(`android/app/src/main/res/mipmap-${density}-v4`, { recursive: true });'));
+  assert.ok(generator.includes('await sharp(source).resize(size, size, { fit: \'contain\' }).png().toFile(target);'));
+  assert.ok(!generator.includes('await fs.access(target)'));
 });
 
 test('premium orbital brand identity is present in the actual website source', () => {
