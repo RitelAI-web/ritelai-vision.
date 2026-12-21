@@ -80,3 +80,10 @@ test('RSI14 uses Wilder-smoothed average gains and losses across the full series
   assert.match(engine, /avgLoss=\(avgLoss\*\(period-1\)\+Math\.max\(0,-d\)\)\/period/);
   assert.match(engine, /if\(!Number\.isInteger\(period\)\|\|period<1\|\|values\.length<period\+1\)return null/);
 });
+
+test('watch_context candle analysis does not wait for the independent live quote provider', () => {
+  assert.match(source, /const brokerQuote=body\.action==="broker_quote"\?await getBrokerQuote\(admin,userId,symbol\):null/);
+  assert.match(source, /if\(body\.action==="broker_quote"\) return reply\(\{symbol,broker_quote,generated_at:new Date\(\)\.toISOString\(\)\}\)/);
+  assert.match(source, /live_price:null,live_quote:null/);
+  assert.match(source, /price_status:isStale\?"STALE_REFERENCE_ONLY":"REFERENCE_CANDLE_ONLY",broker_quote:null/);
+});
