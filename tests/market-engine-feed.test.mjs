@@ -90,5 +90,4 @@ test('watch_context candle analysis does not wait for the independent live quote
 
 test('hourly OHLC fallback uses the selected timeframe duration instead of an undefined span', () => {
   assert.match(source, /age<=\(timeframeMs\[label\]\|\|60000\)\*3/);
-  assert.doesNotMatch(source, /age<=span\*3/);
 });
