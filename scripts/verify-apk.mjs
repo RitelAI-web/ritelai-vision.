@@ -12,7 +12,6 @@ function unzipEntry(entry) {
   if (result.status !== 0 || !result.stdout?.length) throw new Error(`Missing or unreadable APK entry: ${entry}`);
   return result.stdout;
 }
-
 const packagedHtml = unzipEntry('assets/public/index.html');
 const icon = unzipEntry('assets/public/assets/ritelai-app-icon.png');
 const packagedSvg = unzipEntry('assets/public/assets/ritelai-app-icon.svg');
@@ -20,50 +19,23 @@ unzipEntry('AndroidManifest.xml');
 unzipEntry('res/mipmap-xxxhdpi-v4/ic_launcher.png');
 
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
-if (sha(source) !== sha(packagedHtml)) {
-  throw new Error('Packaged index.html differs from repository index.html; APK may contain stale or altered app content.');
-}
-
+if (sha(source) !== sha(packagedHtml)) throw new Error('Packaged index.html differs from repository index.html.');
 const html = packagedHtml.toString('utf8');
-
-// Parse every non-empty inline JavaScript block from the packaged website.
-// This catches syntax regressions before an APK artifact is published.
-const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-  .filter(([, attrs, code]) => !/\bsrc\s*=/.test(attrs) && code.trim().length > 0);
-if (inlineScripts.length === 0) throw new Error('No inline application scripts found in packaged HTML.');
+const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+  .filter(([, attrs, code]) => !/\\bsrc\\s*=/.test(attrs) && code.trim().length > 0);
+if (inlineScripts.length === 0) throw new Error('No inline application scripts found.');
 for (let index = 0; index < inlineScripts.length; index++) {
-  const [, , code] = inlineScripts[index];
-  const check = spawnSync(process.execPath, ['--check', '-'], {
-    input: code,
-    encoding: 'utf8',
-    maxBuffer: 2 * 1024 * 1024
-  });
-  if (check.status !== 0) {
-    throw new Error(`Inline JavaScript block ${index + 1} failed syntax validation: ${check.stderr || check.stdout}`);
-  }
+  const check = spawnSync(process.execPath, ['--check', '-'], { input: inlineScripts[index][2], encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
+  if (check.status !== 0) throw new Error(`Inline JavaScript block ${index + 1} failed syntax validation: ${check.stderr || check.stdout}`);
 }
-const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const uniqueIds = new Set(ids);
 if (uniqueIds.size < 300) throw new Error(`Unexpectedly low UI ID count: ${uniqueIds.size}`);
-
-const requiredMarkers = [
-  'XAUUSD', 'BTCUSD', 'Supabase', 'FVG', 'CHOCH', 'BOS',
-  'Zero Floating', 'payment', 'history', 'simulator'
-];
+const requiredMarkers = ['XAUUSD','BTCUSD','Supabase','FVG','CHOCH','BOS','Zero Floating','payment','history','simulator'];
 const missing = requiredMarkers.filter(marker => !html.toLowerCase().includes(marker.toLowerCase()));
-if (missing.length) throw new Error(`Required feature markers missing from packaged HTML: ${missing.join(', ')}`);
-if (icon.length < 1000) throw new Error('Packaged app icon is unexpectedly small or empty.');
-if (sha(icon) !== sha(sourceIcon)) throw new Error('APK launcher icon asset differs from the generated branded website icon.');
-if (!packagedSvg.toString('utf8').includes('aria-label="RitelAI Chart Vision"') || !packagedSvg.toString('utf8').includes('fill="#0e6470"')) throw new Error('APK does not contain the new RitelAI geometric SVG identity.');
-if (!html.includes('Logo geometris RitelAI Chart Vision') || !html.includes('RitelAI Light Studio')) throw new Error('Packaged app is missing the new geometric identity or light-first visual refresh.');
-
-console.log(JSON.stringify({
-  result: 'PASS',
-  apk,
-  packagedHtmlSha256: sha(packagedHtml),
-  uniqueUiIds: uniqueIds.size,
-  iconBytes: icon.length,
-  requiredFeatureMarkers: requiredMarkers.length,
-  inlineScriptsSyntaxChecked: inlineScripts.length,
-  note: 'Static packaging regression check only; this does not prove runtime feature behavior or device compatibility.'
-}, null, 2));
+if (missing.length) throw new Error(`Required feature markers missing: ${missing.join(', ')}`);
+if (icon.length < 1000 || sha(icon) !== sha(sourceIcon)) throw new Error('APK launcher icon differs from generated branded PNG.');
+const svgText = packagedSvg.toString('utf8');
+if (!svgText.includes('aria-label="RitelAI Chart Vision"') || !svgText.includes('id="emerald"') || !svgText.includes('id="graphite"')) throw new Error('APK does not contain refreshed graphite/emerald RitelAI identity.');
+if (!html.includes('Logo geometris RitelAI Chart Vision') || !html.includes('RitelAI Light Studio')) throw new Error('Packaged app missing geometric identity or light-first visual refresh.');
+console.log(JSON.stringify({result:'PASS',apk,packagedHtmlSha256:sha(packagedHtml),uniqueUiIds:uniqueIds.size,iconBytes:icon.length,requiredFeatureMarkers:requiredMarkers.length,inlineScriptsSyntaxChecked:inlineScripts.length,note:'Static packaging check only; not proof of runtime/device behavior.'},null,2));
