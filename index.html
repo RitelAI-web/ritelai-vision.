@@ -7094,24 +7094,28 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 
 
 <script id="ritelai-entry-history-fix-v17">(function(){if(window.__ritelaiEntryHistoryFixV17)return;window.__ritelaiEntryHistoryFixV17=true;const own=()=>['owner','super_admin'].includes(String(window.currentRole||(typeof currentRole!=='undefined'?currentRole:'')).toLowerCase());const fmt=n=>Number(n)>0?Number(n).toLocaleString('en-US',{maximumFractionDigits:8}):'—';function plan(d){if(!d||!Array.isArray(d.timeframes))return null;const sym=String(window.ritelMarketSymbol||window.lastSMCInstrument||'').toUpperCase(),ds=String(d.symbol||window.lastSMCInstrument||'').toUpperCase(),stamp=Date.parse(d.generated_at||''),q=d.broker_quote||{},age=Number(q.quote_age_seconds),entry=Number(q.mid);if(!sym||sym!==ds||!Number.isFinite(stamp)||Date.now()-stamp>300000||Date.now()-stamp< -60000||q.status!=='LIVE'||q.stale||!Number.isFinite(age)||age<0||age>300||!(entry>0))return null;return d.timeframes.filter(r=>r&&r.status==='ok'&&r.confluence&&r.confluence.setup&&r.confluence.setup.status==='CANDIDATE_NOT_ACTIVATED'&&['BUY','SELL'].includes(String(r.confluence.setup.side||r.confluence.decision||'').toUpperCase())).map(r=>{const setup=r.confluence.setup,side=String(setup.side||r.confluence.decision).toUpperCase(),sl=Number(setup.sl),risk=side==='BUY'?entry-sl:sl-entry,sp=Number(q.spread);return{side,entry,sl,tp:side==='BUY'?entry+2*risk:entry-2*risk,tf:r.timeframe,score:Number(r.confluence.alignment_score_pct)||0,ok:Number.isFinite(sl)&&sl>0&&risk>0&&risk/entry<.05&&Number.isFinite(sp)&&sp>=0&&sp<=risk*.2}}).filter(x=>x.ok).sort((a,b)=>b.score-a.score)[0]||null}function tick(){if(!own())return;const p=plan(window.lastSMCChartData);document.querySelectorAll('.rv-confidence-entry').forEach(b=>{const e=b.querySelector('[data-cf-entry]'),s=b.querySelector('[data-cf-sl]'),t=b.querySelector('[data-cf-tp]'),z=b.querySelector('[data-cf-status]');if(e)e.textContent=p?fmt(p.entry):'—';if(s)s.textContent=p?fmt(p.sl):'—';if(t)t.textContent=p?fmt(p.tp):'—';if(z)z.textContent=p?'SETUP '+p.side+' · '+p.tf+' · quote LIVE dan SL setup tervalidasi':'WAIT · Setup aktif, quote LIVE, SL atau spread belum lolos validasi'});const split=document.getElementById('rvSignalOutcomeSplitV17');if(split)split.remove();const src=document.getElementById('ozfClosedPositionsList');if(src&&src.parentElement)src.parentElement.style.display='';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{tick();setInterval(tick,2000)},{once:true});else{tick();setInterval(tick,2000)}})();</script>
-<script id="ritelai-hide-separate-virtual-history-v1">
+<script id="ritelai-hide-separate-virtual-history-v2">
 (function(){
- function removeSeparateVirtualHistory(){
-  document.querySelectorAll('section,article,div,details').forEach(function(node){
-   if(!node.isConnected||node.dataset.ritelaiHistoryChecked==='1')return;
-   const heading=node.querySelector('h1,h2,h3,h4,b,strong,summary');
-   const label=(heading&&heading.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();
-   if(label.includes('riwayat hasil virtual')&&label.includes('terpisah')){
-    node.remove();
-   }else if(label.includes('riwayat hasil virtual')){
-    node.remove();
-   }else if(node.textContent&&node.textContent.includes('WIN · TP3')&&node.textContent.includes('SL VALID')&&node.textContent.includes('VOID · INVALID')){
-    node.remove();
-   }else{node.dataset.ritelaiHistoryChecked='1';}
+ function prune(){
+  document.querySelectorAll('h1,h2,h3,h4,b,strong,summary').forEach(function(heading){
+   const label=(heading.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();
+   if(!label.includes('riwayat hasil virtual')||!label.includes('terpisah'))return;
+   let node=heading;
+   while(node&&node!==document.body){
+    const txt=(node.textContent||'').replace(/\\s+/g,' ').toUpperCase();
+    if(txt.includes('WIN · TP3')&&txt.includes('STOP LOSS')&&txt.includes('VOID · INVALID')){
+     node.remove();
+     break;
+    }
+    node=node.parentElement;
+   }
   });
+  const legacy=document.getElementById('rvOutcomeDashboard');
+  if(legacy)legacy.remove();
  }
- removeSeparateVirtualHistory();
- new MutationObserver(removeSeparateVirtualHistory).observe(document.documentElement,{childList:true,subtree:true});
+ prune();
+ const observer=new MutationObserver(function(){prune();});
+ observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 })();
 </script>
 <!-- RITELAI V16 deployment trigger -->
