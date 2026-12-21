@@ -271,7 +271,7 @@ Deno.serve(async(req)=>{
       // A running position may only be opened from a fully qualified LIVE candidate.
       // All TFs are scanned, but weak / waiting-retest candidates remain candidates, not positions.
       const qualified=candidates.find((c:any)=>c.tf===tf&&c.sideTf===side);
-      if(!qualified||qualified.stageTf!=="FRESH"||!qualified.structureTf||(!qualified.fvgConfluence&&!qualified.obConfluence))continue;
+      if(!qualified||qualified.stageTf!=="FRESH"||!qualified.structureTf||(!qualified.fvgConfluence&&!qualified.obConfluence)||!confirmation)continue;
       const zone={low:qualified.loTf,high:qualified.hiTf};
       if(!zone||!Number.isFinite(Number(zone.low))||!Number.isFinite(Number(zone.high)))continue;
       const lo=Math.min(Number(zone.low),Number(zone.high)),hi=Math.max(Number(zone.low),Number(zone.high));
