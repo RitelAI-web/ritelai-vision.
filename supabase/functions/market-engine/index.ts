@@ -41,13 +41,13 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
    const bid=Number(q.bid),ask=Number(q.ask);
    const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??null;
    const rawTime=typeof quoteTime==="number"?quoteTime:String(quoteTime??"").trim();
-   const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
+   const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
    const age=Number.isFinite(Number(q.quoteAgeSeconds))?Number(q.quoteAgeSeconds):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
    const candidates=[q.mid,q.price,q.lastPrice,q.last,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),q.bid,q.ask];
    const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
    const marketState=String(q.marketState??q.market_state??"").toUpperCase();
    if(mid>0&&Number.isFinite(age)&&age<=300&&!q.stale){
-    return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||"BiQuote",timestamp:quoteTime?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
+    return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||"BiQuote",timestamp:Number.isFinite(parsedTime)?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
    }
    primary={reason:mid>0?"BiQuote tick stale atau timestamp tidak valid.":"BiQuote tidak mengirim mid/price/bid/ask valid.",quote_age_seconds:age};
   }else primary={reason:lastError||"BiQuote tidak mengirim respons valid."};
@@ -93,7 +93,7 @@ function normalizeProviderBars(payload:any,interval:string):Bar[]{
  const span=duration[interval]||60000,now=Date.now();
  return rows.map((x:any)=>{
   const raw=x.openTime??x.open_time??x.time??x.timestamp??x.t??x.date??"";
-  const numeric=typeof raw==="number"?raw:(/^\\d{10,13}$/.test(String(raw))?Number(raw):NaN);
+  const numeric=typeof raw==="number"?raw:(/^\d{10,13}$/.test(String(raw))?Number(raw):NaN);
   const stamp=Number.isFinite(numeric)?(numeric<1e12?numeric*1000:numeric):Date.parse(String(raw));
   const open=Number(x.open??x.o),high=Number(x.high??x.h),low=Number(x.low??x.l),close=Number(x.close??x.c);
   const flag=x.isOpen??x.is_open??x.closed===false;
