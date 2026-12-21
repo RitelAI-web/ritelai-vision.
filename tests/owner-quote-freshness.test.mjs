@@ -20,3 +20,9 @@ test('Zero Floating FRESH is blocked by opposing higher-timeframe bias', async (
   assert.ok(source.includes('HTF berlawanan terdeteksi; FRESH diblokir'),
     'the owner must be told why a touching setup did not become FRESH');
 });
+
+test('Zero Floating candidate carries its stop-loss target into the persistence scope', async () => {
+  const source = await readFile(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /candidates\.push\(\{tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,slTarget,tp1Target/);
+  assert.match(source, /const \{tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,slTarget,tp1Target/);
+});
