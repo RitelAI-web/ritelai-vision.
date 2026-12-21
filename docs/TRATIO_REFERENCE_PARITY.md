@@ -121,3 +121,32 @@ Status is evidence-based and intentionally conservative. A successful APK build 
 
 ### User video reference clarification (19 December 2026)
 The user supplied a screen recording showing the intended Tratio direction: white/light page canvas, compact floating white navigation bar, dark angular geometric monogram centered in the hero, large confident typography, teal accents, generous whitespace, and clean card surfaces. The first chart-signal app icon concept was not aligned and has been superseded by a geometric monogram direction. Remaining work: refine the original RitelAI monogram to a distinctive RitelAI mark (not a direct Tratio T copy), apply a consistent light design system across all screens, and verify actual app launcher/splash/web rendering.
+
+
+## Public competitor research update — 21 December 2026
+
+Reviewed the public Tratio Pro website and its published product/FAQ content. The strongest observable product patterns worth learning from are:
+
+- A complete signal card: direction, zone, Entry 1, Main Entry, stop, TP1, TP2 and a concise reason.
+- A market outlook that separates technical, macro/fundamental and geopolitical context, then states bias, confidence, invalidation and targets.
+- A live chart with timeframe selection, visible zones, nearest buy/sell zone summaries and phone alerts.
+- A clear alert lifecycle: approaching zone, Entry 1, main entry, target and stop/invalidation.
+- A compact tool suite: lot size, risk/reward and pip value.
+- Performance summaries by outcome, timeframe and session, plus a private daily trading diary.
+- News/calendar and pre-release gold scenarios with post-release review.
+- Academy, indicator catalogue, account/help/settings and a simple mobile navigation pattern.
+
+### RitelAI differentiation — do not copy limitations
+
+The public Tratio page also exposes example or placeholder content in parts of its outlook, signals, stats, news and indicator areas, and labels its heatmap as upcoming. RitelAI should outperform by enforcing the existing acceptance rules:
+
+1. Never publish example levels, fabricated signal counts, sample win rates or placeholder confidence as live data.
+2. Show candle/feed source, freshness and last-update timestamp on each market panel.
+3. Make signal history replayable from immutable candles, with every lifecycle transition timestamped and reasoned.
+4. Use a visible, consistent result policy for TP, SL, expiry, partial outcomes and same-candle ambiguity; do not silently rewrite past results.
+5. Use Asia/Jakarta for displayed event times and performance filters.
+6. Use broker-specific contract/tick metadata in calculators, or explicitly label assumptions.
+7. Provide owner-only Zero Floating controls and notifications with server-side authorization, plus separate user opt-in for ordinary alerts.
+8. Keep the entire active analysis instrument fixed to XAUUSD as currently requested; do not reintroduce crypto pairs into the active analysis workflow.
+
+This is a public product-behavior study, not an assertion about Tratio's private algorithms or source code. Implement original RitelAI logic and design only.
