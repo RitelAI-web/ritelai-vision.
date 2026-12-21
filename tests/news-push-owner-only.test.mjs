@@ -7,7 +7,7 @@ const source = fs.readFileSync(new URL('../supabase/functions/news-push/index.ts
 test('scheduled market reminders are sent only to owner subscriptions', () => {
   assert.match(source, /const ownerSubs=.*ownerIds\.has\(String\(s\.user_id\)\)/);
   assert.match(source, /All scheduled reminders are Owner-only/);
-  assert.match(source, /for\(const sub of ownerSubs\)\{[\s\S]*?tag:"ritelai-"\+key/);
+  assert.match(source, /for\(const sub of ownerSubs\)\{[\s\S]*?tag:"ritelai-reminder-"\+key/);
   assert.doesNotMatch(source, /for\(const sub of subs\|\|\)\{[\s\S]*?tag:"ritelai-"\+key/);
 });
 
