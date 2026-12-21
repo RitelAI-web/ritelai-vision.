@@ -3504,7 +3504,7 @@ async function runOwnerVirtualScan(manual=false){
   window.__ozfLastScanAt=Date.now();updateOwnerZeroFloatingTimer();
   if(status)status.textContent='Scan '+activeSymbol+' multi-timeframe selesai · '+freshNow+' FRESH entry valid · '+created+' posisi virtual · '+results.filter(x=>x.error).length+' error.';
   const activeFresh=await refreshOwnerVirtualSnapshot();
-  if(status){const failed=results.filter(x=>x.error);status.textContent='Scan '+activeSymbol+' selesai · '+activeFresh+' fresh entry · '+created+' posisi virtual · '+failed.length+' error'+(failed.length?' · '+failed.map(x=>x.symbol+': '+x.error).join(' | '):' · semua instrumen OK');}
+  if(status){const failed=results.filter(x=>x.error),reasons=[...new Set(results.flatMap(x=>Array.isArray(x.diagnostics?.reasons)?x.diagnostics.reasons:[]))].slice(0,3);status.textContent='Scan '+activeSymbol+' selesai · '+activeFresh+' fresh entry · '+created+' posisi virtual · '+failed.length+' error'+(failed.length?' · '+failed.map(x=>x.symbol+': '+x.error).join(' | '):reasons.length?' · WAIT: '+reasons.join(' / '):' · feed dan filter diperiksa');}
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
  finally{window.__ozfNextScanAt=Date.now()+10000;updateOwnerZeroFloatingTimer();if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
 }
