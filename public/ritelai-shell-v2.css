@@ -1,7 +1,6 @@
 /* RitelAI mobile navigation shell — isolated stylesheet, loaded after legacy styles */
 :root{--rv-shell-ease:cubic-bezier(.2,.75,.25,1)}
 @media(max-width:767px){
- body.rv-drawer-open{overflow:hidden!important;touch-action:none}
  #rvNavBackdrop:not(.hidden){display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;background:rgba(13,24,21,.42)!important;backdrop-filter:blur(2px)!important;z-index:2147483000!important;opacity:1!important;pointer-events:auto!important}
  #mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
  body #mainNavMenu:not(.hidden){
@@ -69,7 +68,7 @@ body.rtl-booting header,body.rtl-booting .rv-terminal-card{animation:ritelWorksp
 @keyframes rvSplashLoad{from{transform:translateX(-20%)}to{transform:translateX(145%)}}
 @media(prefers-reduced-motion:reduce){#ritelai-startup-splash *{animation:none!important}#ritelai-startup-splash{transition:none!important}}
 
-/* v32: single source of truth for touch, drawer and backdrop hit-testing. */
+/* v33: single source of truth for touch, drawer and backdrop hit-testing. */
 html,body{
  min-height:100%!important;height:auto!important;
  overflow-x:hidden!important;overflow-y:auto!important;
