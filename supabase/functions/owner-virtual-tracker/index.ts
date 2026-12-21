@@ -177,10 +177,18 @@ Deno.serve(async(req)=>{
         const targetLevels=[...new Set(targetPool.map((v:number)=>Number(v.toFixed(5))))].sort((a:number,b:number)=>sideTf==="BUY"?a-b:b-a);
         const fallbackTp1=sideTf==="BUY"?entryTf+2*riskTf:entryTf-2*riskTf;
         const fallbackTp2=sideTf==="BUY"?entryTf+3*riskTf:entryTf-3*riskTf;
-        const tp1Target=targetLevels[0]??fallbackTp1;
-        const tp2Target=targetLevels[1]??fallbackTp2;
-        const fallbackTp3=sideTf==="BUY"?entryTf+4*riskTf:entryTf-4*riskTf;
-        const tp3Target=targetLevels[2]??fallbackTp3;
+        const direction=sideTf==="BUY"?1:-1;
+        const rawTp1=targetLevels[0]??fallbackTp1;
+        const tp1Target=rawTp1;
+        const rawTp2=targetLevels.find((v:number)=>direction*(v-tp1Target)>Math.max(pip(symbol)*0.5,riskTf*0.05))??(tp1Target+direction*Math.max(riskTf,Math.abs(tp1Target-entryTf)*0.5));
+        const tp2Target=rawTp2;
+        const rawTp3=targetLevels.find((v:number)=>direction*(v-tp2Target)>Math.max(pip(symbol)*0.5,riskTf*0.05))??(tp2Target+direction*Math.max(riskTf,Math.abs(tp2Target-entryTf)*0.35));
+        const tp3Target=rawTp3;
+        const slTarget=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
+        const geometryValid=entryTf>0&&slTarget>0&&tp1Target>0&&tp2Target>0&&tp3Target>0&&
+         (sideTf==="BUY"?slTarget<entryTf&&tp1Target>entryTf&&tp2Target>tp1Target&&tp3Target>tp2Target:
+          slTarget>entryTf&&tp1Target<entryTf&&tp2Target<tp1Target&&tp3Target<tp2Target);
+        if(!geometryValid)continue;
         const extendedMtfTargets=mtfSwingTargets.filter((v:number)=>Number.isFinite(v));
         const projectionTarget=extendedMtfTargets.length?(sideTf==="BUY"?Math.max(...extendedMtfTargets):Math.min(...extendedMtfTargets)):(directionalExtreme??(targetLevels.length?targetLevels[targetLevels.length-1]:null));
         const projectionPips=projectionTarget===null?null:Math.abs(projectionTarget-entryTf)/pip(symbol);
@@ -227,7 +235,7 @@ Deno.serve(async(req)=>{
        const becameFresh=stageTf==="FRESH"&&retained.status!=="FRESH";
        const hardExpiry=Date.parse(retained.created_at)+setupLifetimeMs(stageTf);
        const nextExpiry=becameFresh?new Date(Date.now()+setupLifetimeMs("FRESH")).toISOString():new Date(Math.min(Date.parse(retained.expires_at),hardExpiry)).toISOString();
-       const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25,take_profit_1:tp1Target,take_profit_2:tp2Target,take_profit_3:tp3Target,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,fresh_at:becameFresh?nowIso:(retained.fresh_at||null),validated_at:nowIso};
+       const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTarget,take_profit_1:tp1Target,take_profit_2:tp2Target,take_profit_3:tp3Target,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,fresh_at:becameFresh?nowIso:(retained.fresh_at||null),validated_at:nowIso};
        const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
        if(updateSignalError)throw updateSignalError;
        if(updatedSignal)freshCreated.push(updatedSignal);
@@ -236,7 +244,7 @@ Deno.serve(async(req)=>{
       }
       // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
       for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
-      const slTf=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
+      const slTf=slTarget;
       // All candidates are short-lived: READY/WATCH must be revalidated within 10 minutes; FRESH has the same hard expiry.
       const exp=new Date(Date.now()+setupLifetimeMs(stageTf)).toISOString();
       const finalReason=reasonText+(stageTf==="FRESH"?" · Validitas entry FRESH maksimal 10 menit; estimasi target dihitung terpisah.":" · Kandidat READY wajib tervalidasi ulang dalam 10 menit; belum boleh entry.");
