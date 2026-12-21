@@ -72,9 +72,11 @@ test('all non-empty inline JavaScript blocks parse', () => {
   }
 });
 
-test('Android adaptive icon generation creates density-qualified folders before writing', () => {
+test('Android adaptive icon generation writes into Capacitor canonical density folders without duplicate qualifiers', () => {
   const generator = fs.readFileSync(new URL('../scripts/fix-android-launcher-foreground.mjs', import.meta.url), 'utf8');
-  assert.ok(generator.includes('await fs.mkdir(`android/app/src/main/res/mipmap-${density}-v4`, { recursive: true });'));
+  assert.ok(generator.includes('await fs.mkdir(`android/app/src/main/res/mipmap-${density}`, { recursive: true });'));
+  assert.ok(generator.includes('const target = `android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png`;'));
+  assert.ok(!generator.includes('mipmap-${density}-v4'));
   assert.ok(generator.includes('await sharp(source).resize(size, size, { fit: \'contain\' }).png().toFile(target);'));
   assert.ok(!generator.includes('await fs.access(target)'));
 });
