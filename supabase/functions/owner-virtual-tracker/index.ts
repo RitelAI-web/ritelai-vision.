@@ -4,8 +4,8 @@ const URL=Deno.env.get("SUPABASE_URL")!, ANON=Deno.env.get("SUPABASE_ANON_KEY")!
 const db=createClient(URL,SERVICE,{auth:{persistSession:false}});
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:cors});
-const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
-const PRIORITY_SYMBOLS=["XAUUSD","BTCUSD"];
+const ALL_SYMBOLS=["XAUUSD"];
+const PRIORITY_SYMBOLS=["XAUUSD"];
 const pip=(s:string)=>s==="BTCUSD"?1:s==="USDJPY"?0.01:s==="XAUUSD"?0.01:s==="US30"?1:s.endsWith("USD")&&["ETHUSD","SOLUSD"].includes(s)?0.01:0.0001;
 async function market(userId:string,body:any){
  const r=await fetch(URL+"/functions/v1/market-engine",{method:"POST",headers:{"Content-Type":"application/json","apikey":SERVICE,"Authorization":"Bearer "+SERVICE},body:JSON.stringify({...body,internal_user_id:userId}),signal:AbortSignal.timeout(55000)});
@@ -53,7 +53,7 @@ Deno.serve(async(req)=>{
    const isWeekday=["Mon","Tue","Wed","Thu","Fri"].includes(weekday);
    // Owner's trading calendar: XAUUSD Monday–Friday, BTCUSD Saturday–Sunday.
    // Enforce this even if a caller requests a broad scan.
-   const scanSymbols=isWeekday?["XAUUSD"]:["BTCUSD"];
+   const scanSymbols=["XAUUSD"];
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
    const setupLifetimeMs=(_status:string)=>10*60*1000;
    const nowIso=new Date().toISOString();
@@ -499,7 +499,7 @@ Deno.serve(async(req)=>{
      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
     }
    }
-   const weekdayNow=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());const activeSymbol=["Sat","Sun"].includes(weekdayNow)?"BTCUSD":"XAUUSD";
+   const activeSymbol="XAUUSD";
    const {data:closedPositions,error:closedError}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["SL","TP3","CLOSED_INVALID"]).order("closed_at",{ascending:false}).limit(50);if(closedError)throw closedError;
    const closedWithOutcome=(closedPositions||[]).map((p:any)=>({...p,outcome:p.status==="TP3"?"WIN":p.status==="SL"?"LOSS":"VOID"}));
    return reply({status:"ok",active_symbol:activeSymbol,positions:updated,closed_positions:closedWithOutcome,target_notifications:targetPush,target_events:targetAlerts.map((x:any)=>({symbol:x.position.symbol,timeframe:x.position.timeframe,target:x.target,price:x.price})),fresh_signals:freshWithQuotes,scanned_at:new Date().toISOString(),source:"BiQuote website tick feed",settings:settings||null,disclaimer:"Pips dihitung dari posisi virtual website. Spread, komisi, slippage, ukuran lot dan P/L broker tidak dihitung."});
