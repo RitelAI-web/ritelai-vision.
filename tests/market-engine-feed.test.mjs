@@ -51,7 +51,11 @@ test('watch context freshness has explicit durations for every supported higher 
   assert.match(source, /\"8h\":28800000/);
   assert.match(source, /\"12h\":43200000/);
 });
-test('Yahoo higher-timeframe aggregation waits for the full H2/H4/H8/H12 candle', () => {
-  assert.match(source, /H2:7200000,H4:14400000,H8:28800000,H12:43200000/);
-  assert.match(source, /filter\(\(\[t\]\)=>t\+span<=Date\.now\(\)\)/);
+test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constituent', () => {
+  assert.match(source, /function aggregateClosedHourlyBars\(input:Bar\[\],hours:number,now=Date\.now\(\)\)/);
+  assert.match(source, /if\(list\.length!==hours\)continue/);
+  assert.match(source, /Date\.parse\(list\[i\]\.openTime\)!==bucket\+i\*3600000/);
+  assert.match(source, /bars=aggregateClosedHourlyBars\(bars,aggregateHours\)/);
+  assert.match(source, /const rebuilt=aggregateClosedHourlyBars\(base,aggregateHours\)/);
+  assert.match(source, /return aggregateClosedHourlyBars\(rows,hours\[timeframe\]\)/);
 });
