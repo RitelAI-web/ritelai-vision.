@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const source = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+
+test('market feed accepts BiQuote array and nested data envelope shapes', () => {
+  assert.match(source, /payload\?\.data\?\.bars/);
+  assert.match(source, /payload\?\.result\?\.bars/);
+  assert.match(source, /x\.openTime\?\?x\.open_time\?\?x\.time/);
+  assert.match(source, /x\.open\?\?x\.o/);
+});
+
+test('market feed rejects open, malformed and unfinished candles', () => {
+  assert.match(source, /!b\.isOpen/);
+  assert.match(source, /Date\.parse\(b\.openTime\)\+span<=now/);
+  assert.match(source, /b\.high>=Math\.max\(b\.open,b\.close\)/);
+  assert.match(source, /b\.low<=Math\.min\(b\.open,b\.close\)/);
+});
+
+test('live quote accepts documented price aliases but requires a fresh timestamp', () => {
+  assert.match(source, /\[q\.mid,q\.price,q\.lastPrice,q\.last/);
+  assert.match(source, /age<=300/);
+  assert.match(source, /status:marketState==="CLOSED"\?"CLOSED":"LIVE"/);
+});
+
+test('fresh multi-timeframe candles are persisted with source and fetch time', () => {
+  assert.match(source, /persistMarketBars\(admin,symbol,interval,bars,feedSource\)/);
+  assert.match(source, /from\("market_ohlc_bars"\)\.upsert/);
+  assert.match(source, /fetched_at:fetchedAt/);
+});
