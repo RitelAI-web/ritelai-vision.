@@ -132,6 +132,9 @@ Deno.serve(async(req)=>{
        const higherAlignedRows=alignedRows.filter((r:any)=>(higherTf[tf]||[]).includes(String(r.timeframe||"")));
        const higherOpposingRows=opposingRows.filter((r:any)=>(higherTf[tf]||[]).includes(String(r.timeframe||"")));
        const hasHigherContext=tf==="D1"||higherAlignedRows.length>0;
+       // A strong counter-trend higher timeframe invalidates an immediate FRESH entry.
+       // Keep the disagreement visible in WATCH/READY diagnostics, but never promote it.
+       const higherConflictFree=higherOpposingRows.length===0;
        const scoreTf=Math.min(98,evidencePts+Math.min(10,alignedRows.length*2)+(higherAlignedRows.length?5:0));
        const mtfReason="TF pemicu "+tf+" · HTF searah: "+(higherAlignedRows.map((r:any)=>String(r.timeframe)).join(", ")|| (tf==="D1"?"tidak diperlukan":"belum ada"))+" · HTF berlawanan: "+(higherOpposingRows.map((r:any)=>String(r.timeframe)).join(", ")||"tidak ada")+" · TF lain searah: "+(alignedRows.map((r:any)=>String(r.timeframe)).join(", ")||"—")+" · TF berlawanan: "+(opposingRows.map((r:any)=>String(r.timeframe)).join(", ")||"tidak ada");
        const totalDirectionalPts=buyPts+sellPts;
@@ -162,7 +165,7 @@ Deno.serve(async(req)=>{
        const inEntry=quoteLive&&live>=loTf&&live<=hiTf;
        // FRESH means actionable validation, not merely price touching a mapped zone.
        // Require live quote + HTF context + directional structure/sweep + FVG/OB + momentum + minimum confluence.
-       const freshQualified=inEntry&&hasHigherContext&&(structureTf||sweepTf)&&(fvgConfluence||obConfluence)&&directionalMomentum&&scoreTf>=55;
+       const freshQualified=inEntry&&hasHigherContext&&higherConflictFree&&(structureTf||sweepTf)&&(fvgConfluence||obConfluence)&&directionalMomentum&&scoreTf>=55;
        const stageTf=freshQualified?"FRESH":(zoneDistance>atrTf*2.5?"WATCH":"READY");
        const riskTf=Math.min(Math.max(atrTf*.35,Math.abs(entryTf-(sideTf==="BUY"?loTf:hiTf))*.25,referencePrice*.0003),referencePrice*.012);
        const projectionBars=(Array.isArray(row.chart_candles)?row.chart_candles:[]).slice(-70);
@@ -195,7 +198,7 @@ Deno.serve(async(req)=>{
         const estimatedTargetMinutes=projectionTarget===null?null:Math.max(1,Math.min(1440,Math.ceil((Math.abs(projectionTarget-entryTf)/Math.max(atrTf*0.55,pip(symbol)))*tfMinutes[tf])));
         if(quoteLive&&projectionTarget!==null&&((sideTf==="BUY"&&live>=projectionTarget)||(sideTf==="SELL"&&live<=projectionTarget)))continue; // Target sudah tersentuh/terlewati: jangan terbitkan setup lama.
         const projectionReason="TP1_TARGET="+tp1Target.toFixed(3)+" · TP2_TARGET="+tp2Target.toFixed(3)+" · TP3_TARGET="+tp3Target.toFixed(3)+" · "+(projectionTarget===null?"PROYEKSI_TARGET=NA":"PROYEKSI_TARGET="+projectionTarget.toFixed(3)+" · PROYEKSI_PIPS="+projectionPips!.toFixed(1)+" · ESTIMASI_TARGET_MENIT="+estimatedTargetMinutes)+" · TARGET_BASIS="+(mtfSwingTargets.includes(projectionTarget)?"swing liquidity multi-timeframe":projectionLevels.length?"swing liquidity timeframe pemicu":"ekstrem candle historis");
-        const reasonsTf=[stageTf==="WATCH"?"ANTISIPASI AWAL · zona terpetakan sebelum harga masuk":null,inEntry&&!freshQualified?"Harga menyentuh zona; menunggu konfirmasi struktur, momentum, FVG/OB, dan HTF sebelum status FRESH":null,trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,smcAgrees?"SMC 13 metode searah · alignment "+smcAlignment+"% (bukan win rate)":smcSide&&smcSide!=="WAIT"?"SMC multi-metode tidak searah; tidak menambah skor":null,mtfReason,projectionReason].filter(Boolean);
+        const reasonsTf=[stageTf==="WATCH"?"ANTISIPASI AWAL · zona terpetakan sebelum harga masuk":null,inEntry&&!freshQualified?"Harga menyentuh zona; menunggu konfirmasi struktur, momentum, FVG/OB, dan HTF sebelum status FRESH":null,!higherConflictFree?"HTF berlawanan terdeteksi; FRESH diblokir sampai konflik timeframe selesai":null,trend==="BULLISH"||trend==="BEARISH"?"Bias "+trend:null,directionalMomentum?"Momentum candle "+(sideTf==="BUY"?"naik":"turun"):null,emaBull&&sideTf==="BUY"||emaBear&&sideTf==="SELL"?"EMA20/50 searah":null,structureTf?"BOS/CHoCH struktur searah":null,fvgConfluence?"FVG searah":null,obConfluence?"Order Block/Demand/Supply mendukung":null,pdConfluence?"Premium/Discount searah":null,sweepTf?"Liquidity sweep":null,srConfluence?"Dekat swing level":null,smcAgrees?"SMC 13 metode searah · alignment "+smcAlignment+"% (bukan win rate)":smcSide&&smcSide!=="WAIT"?"SMC multi-metode tidak searah; tidak menambah skor":null,mtfReason,projectionReason].filter(Boolean);
         candidates.push({tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,tp1Target,tp2Target,tp3Target,scoreTf,buyPct,sellPct,fvgConfluence,fvgZone:selectedZone,srConfluence,structureTf,sweepTf,obConfluence,stageTf,reasonsTf,estimatedTargetMinutes});
        }
       }
