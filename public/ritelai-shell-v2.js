@@ -52,7 +52,6 @@
   }
   // Start deterministically closed on mobile; desktop keeps its inline navigation.
   applyState(false);
-  trigger?.addEventListener('click',()=>toggle());
   backdrop?.addEventListener('click',()=>applyState(false,{focus:true}));
   menu.querySelector('.rv-drawer-close')?.addEventListener('click',()=>applyState(false,{focus:true}));
   menu.addEventListener('click',event=>{
