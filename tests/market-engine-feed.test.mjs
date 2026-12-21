@@ -40,3 +40,14 @@ test('fresh multi-timeframe candles are persisted with source and fetch time', (
   assert.match(source, /from\("market_ohlc_bars"\)\.upsert/);
   assert.match(source, /fetched_at:fetchedAt/);
 });
+
+test('multi-timeframe response carries each calculated trend into weighted consensus', () => {
+  assert.match(source, /last_price:last\.close,trend,candle_age_seconds/);
+  assert.match(source, /if\(row\.trend===\"BULLISH\"\)weighted\.bullish\+=w;else if\(row\.trend===\"BEARISH\"\)weighted\.bearish\+=w/);
+});
+
+test('watch context freshness has explicit durations for every supported higher timeframe', () => {
+  assert.match(source, /\"2h\":7200000/);
+  assert.match(source, /\"8h\":28800000/);
+  assert.match(source, /\"12h\":43200000/);
+});
