@@ -63,7 +63,7 @@ jobs:
           PY
           node --check /tmp/ritelai-inline.js
       - name: Run mobile interaction regression tests
-        run: node --test tests/mobile-shell.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website artifact
