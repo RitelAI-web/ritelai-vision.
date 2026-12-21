@@ -3,7 +3,7 @@
  * This module never fetches or invents prices. Callers must supply broker/provider candles
  * and must retain source + receivedAt metadata. It intentionally does not execute orders.
  */
-const TF_MS = Object.freeze({ M1:60000, M5:300000, M15:900000, M30:1800000, H1:3600000, H4:14400000, D1:86400000 });
+const TF_MS = Object.freeze({ M1:60000, M5:300000, M15:900000, M30:1800000, H1:3600000, H2:7200000, H4:14400000, H8:28800000, H12:43200000, D1:86400000, W1:604800000 });
 const finite = Number.isFinite;
 const round = (n, p=8) => Number(n.toFixed(p));
 export function isSymbolEnabled(symbol, at=new Date(), timezone='Asia/Jakarta') {
