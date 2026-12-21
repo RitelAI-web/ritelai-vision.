@@ -7441,7 +7441,7 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
  window.__ritelaiOwnerExclusiveV23=true;
  const OWNER_TABS=new Set(['zero-floating','signals','bias','smc','methods']);
  const OWNER_IDS=['ownerZeroFloatingPanel','ownerAutoBiasPanel','ownerRlmFramework','xauMethodLibrary','ownerNewsIntelligence','ownerZeroPushQuick','ozfLiveWorkbenchV18','rvOutcomeDashboard'];
- const isOwner=()=>!!window.currentUser&&typeof window.isOwnerRole==='function'&&window.isOwnerRole(window.currentRole);
+ const isOwner=()=>{const user=typeof currentUser!=='undefined'?currentUser:window.currentUser;const role=typeof currentRole!=='undefined'?currentRole:window.currentRole;const check=typeof isOwnerRole==='function'?isOwnerRole:window.isOwnerRole;return !!user&&typeof check==='function'&&check(role);};
  function gate(){
   const allowed=isOwner();
   OWNER_TABS.forEach(key=>{
