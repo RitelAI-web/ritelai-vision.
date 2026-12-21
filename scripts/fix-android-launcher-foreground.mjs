@@ -13,7 +13,10 @@ const densities = {
 };
 for (const [density, size] of Object.entries(densities)) {
   const target = `android/app/src/main/res/mipmap-${density}-v4/ic_launcher_foreground.png`;
-  await fs.access(target);
+  // capacitor-assets versions differ in whether they create Android's optional
+  // -v4 resource qualifier. Create the canonical qualified folder ourselves;
+  // Android resource resolution accepts this qualifier on supported API levels.
+  await fs.mkdir(`android/app/src/main/res/mipmap-${density}-v4`, { recursive: true });
   await sharp(source).resize(size, size, { fit: 'contain' }).png().toFile(target);
 }
 console.log('Android adaptive launcher foreground replaced with RitelAI artwork at every density.');
