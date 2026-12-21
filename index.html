@@ -1734,12 +1734,11 @@ button,a,input,select,textarea{touch-action:manipulation}
 }
 @media(min-width:768px){
  #mainNavMenu{display:flex!important}
- #mainNavMenu.hidden{display:flex!important}
  .rv-native-bottom{display:none!important}
 }
 </style>
-  <link rel="stylesheet" href="./public/ritelai-shell-v2.css?v=20261221-35">
-  <script defer src="./public/ritelai-shell-v2.js?v=20261221-36"></script>
+  <link rel="stylesheet" href="./public/ritelai-shell-v2.css?v=20261221-37">
+  <script defer src="./public/ritelai-shell-v2.js?v=20261221-37"></script>
 </head>
 <body class="min-h-screen">
 
@@ -1809,28 +1808,8 @@ button,a,input,select,textarea{touch-action:manipulation}
  </section>
  <div class="mb-3"><button id="ownerZeroFloatingNavBtn" class="navbtn hidden w-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-200" data-tab="zero-floating" onclick="showTab('zero-floating',this)"><i class="fa-solid fa-bolt"></i><span>ZERO FLOATING — BUKA PELUANG ENTRY</span></button></div>
  
- <button id="rvNavBackdrop" type="button" class="rv-nav-backdrop hidden" aria-label="Tutup menu" onclick="toggleMainNav(false)"></button>
- <aside id="mainNavMenu" class="nav-menu hidden" aria-label="Menu utama">
-  <div class="rv-drawer-head"><div class="flex items-center gap-3"><span class="rv-drawer-logo">R</span><div><b>RitelAI Chart Vision</b><small>Workspace navigasi</small></div></div><button type="button" class="rv-drawer-close" aria-label="Tutup menu" onclick="toggleMainNav(false)"><i class="fa-solid fa-xmark"></i></button></div>
-  <div class="rv-drawer-account"><div class="rv-drawer-avatar"><i class="fa-solid fa-user"></i></div><div><b>Akun & profil</b><small>Login, identitas, dan akses akun</small></div><button type="button" onclick="toggleMainNav(false);openModal('accountModal')" aria-label="Buka akun"><i class="fa-solid fa-chevron-right"></i></button></div>
-  <div class="nav-group-label">TRADING WORKSPACE</div>
-  <button class="navbtn" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-bullseye"></i><span>Analisis AI & Signals</span></button>
-  <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-line"></i><span>Market Live & Chart</span></button>
-  <button class="navbtn" data-tab="simulator" onclick="showTab('simulator',this)"><i class="fa-solid fa-calculator"></i><span>Simulator Broker</span></button>
-  <button class="navbtn" data-tab="tools" onclick="showTab('tools',this)"><i class="fa-solid fa-chart-column"></i><span>Trading Tools & Stats</span></button>
-  <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender Ekonomi</span></button>
-  <button class="navbtn" data-tab="zero-floating" onclick="showTab('zero-floating',this)"><i class="fa-solid fa-bolt"></i><span>Zero Floating</span></button>
-  <div class="nav-group-label">PERFORMANCE & LEARNING</div>
-  <button class="navbtn" data-tab="history" onclick="showTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat & History</span></button>
-  <button class="navbtn" data-tab="journal" onclick="showTab('journal',this)"><i class="fa-solid fa-book"></i><span>Trading Diary</span></button>
-  <button class="navbtn" data-tab="guide" onclick="showTab('guide',this)"><i class="fa-solid fa-graduation-cap"></i><span>Trading Academy</span></button>
-  <div class="nav-group-label">PENGATURAN & KONEKSI</div>
-  <button class="navbtn" onclick="toggleMainNav(false);openModal('accountModal')"><i class="fa-solid fa-sliders"></i><span>Pengaturan</span></button>
-  <button class="navbtn" data-tab="mt5" onclick="showTab('mt5',this)"><i class="fa-solid fa-plug"></i><span>MT5 & EA Connection</span></button>
-  <button class="navbtn" onclick="toggleMainNav(false);openModal('plansModal')"><i class="fa-solid fa-crown"></i><span>Paket & Langganan</span></button>
-  <button class="navbtn" onclick="toggleMainNav(false);openModal('accountModal')"><i class="fa-solid fa-gear"></i><span>Pengaturan Akun</span></button>
-  <div class="rv-drawer-foot"><span>RitelAI Chart Vision</span><span>AI Market Intelligence</span></div>
- </aside>
+ 
+ >
 
  <section id="tab-simulator" class="panel">
   <div class="glass rounded-2xl p-4 md:p-5 mb-4">
@@ -2602,6 +2581,29 @@ button,a,input,select,textarea{touch-action:manipulation}
  </footer>
 </main>
 </div>
+
+<button id="rvNavBackdrop" type="button" class="rv-nav-backdrop hidden" aria-label="Tutup menu" onclick="toggleMainNav(false)"></button>
+<aside id="mainNavMenu" class="nav-menu hidden" aria-label="Menu utama">
+  <div class="rv-drawer-head"><div class="flex items-center gap-3"><span class="rv-drawer-logo">R</span><div><b>RitelAI Chart Vision</b><small>Workspace navigasi</small></div></div><button type="button" class="rv-drawer-close" aria-label="Tutup menu" onclick="toggleMainNav(false)"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="rv-drawer-account"><div class="rv-drawer-avatar"><i class="fa-solid fa-user"></i></div><div><b>Akun & profil</b><small>Login, identitas, dan akses akun</small></div><button type="button" onclick="toggleMainNav(false);openModal('accountModal')" aria-label="Buka akun"><i class="fa-solid fa-chevron-right"></i></button></div>
+  <div class="nav-group-label">TRADING WORKSPACE</div>
+  <button class="navbtn" data-tab="analyze" onclick="showTab('analyze',this)"><i class="fa-solid fa-bullseye"></i><span>Analisis AI & Signals</span></button>
+  <button class="navbtn" data-tab="analyze" onclick="openWorkspaceSection('tab-market')"><i class="fa-solid fa-chart-line"></i><span>Market Live & Chart</span></button>
+  <button class="navbtn" data-tab="simulator" onclick="showTab('simulator',this)"><i class="fa-solid fa-calculator"></i><span>Simulator Broker</span></button>
+  <button class="navbtn" data-tab="tools" onclick="showTab('tools',this)"><i class="fa-solid fa-chart-column"></i><span>Trading Tools & Stats</span></button>
+  <button class="navbtn" data-tab="news" onclick="showTab('news',this)"><i class="fa-regular fa-newspaper"></i><span>News & Kalender Ekonomi</span></button>
+  <button class="navbtn" data-tab="zero-floating" onclick="showTab('zero-floating',this)"><i class="fa-solid fa-bolt"></i><span>Zero Floating</span></button>
+  <div class="nav-group-label">PERFORMANCE & LEARNING</div>
+  <button class="navbtn" data-tab="history" onclick="showTab('history',this)"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat & History</span></button>
+  <button class="navbtn" data-tab="journal" onclick="showTab('journal',this)"><i class="fa-solid fa-book"></i><span>Trading Diary</span></button>
+  <button class="navbtn" data-tab="guide" onclick="showTab('guide',this)"><i class="fa-solid fa-graduation-cap"></i><span>Trading Academy</span></button>
+  <div class="nav-group-label">PENGATURAN & KONEKSI</div>
+  <button class="navbtn" onclick="toggleMainNav(false);openModal('accountModal')"><i class="fa-solid fa-sliders"></i><span>Pengaturan</span></button>
+  <button class="navbtn" data-tab="mt5" onclick="showTab('mt5',this)"><i class="fa-solid fa-plug"></i><span>MT5 & EA Connection</span></button>
+  <button class="navbtn" onclick="toggleMainNav(false);openModal('plansModal')"><i class="fa-solid fa-crown"></i><span>Paket & Langganan</span></button>
+  <button class="navbtn" onclick="toggleMainNav(false);openModal('accountModal')"><i class="fa-solid fa-gear"></i><span>Pengaturan Akun</span></button>
+  <div class="rv-drawer-foot"><span>RitelAI Chart Vision</span><span>AI Market Intelligence</span></div>
+ </aside
 
 <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/70 p-4 items-center justify-center"><div class="glass rounded-2xl max-w-md w-full p-5"><div class="flex justify-between"><h3 class="font-bold">Akun RitelAI</h3><button onclick="closeModal('accountModal')" class="muted"><i class="fa-solid fa-xmark"></i></button></div>
 <div id="authSignedOut" class="mt-4"><p class="muted text-xs mb-3">Masuk atau buat akun menggunakan email. Verifikasi email mungkin diperlukan sesuai pengaturan Supabase.</p>
