@@ -220,7 +220,7 @@ Deno.serve(async(req)=>{
     admin.from("subscriptions").select("status,ends_at,plans(code)").eq("user_id",userId).eq("status","active").gt("ends_at",new Date().toISOString()).order("ends_at",{ascending:false}).limit(1).maybeSingle()
    ]);
    if(profileError||subscriptionError)return reply({error:"Akses paket SMC tidak dapat diverifikasi. Coba lagi."},503);
-   const role=String(profile?.role||"").toLowerCase().trim().replace(/[\\s-]+/g,"_");
+   const role=String(profile?.role||"").toLowerCase().trim().replace(/[\s-]+/g,"_");
    const planCode=String((subscription?.plans as any)?.code||"").toLowerCase();
    const privileged=["owner","admin","super_admin"].includes(role);
    if(!privileged&&!["pro","elite"].includes(planCode))return reply({error:"SMC multi-timeframe hanya tersedia untuk paket Pro dan Elite aktif. Silakan upgrade paket."},403);
