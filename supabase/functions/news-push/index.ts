@@ -24,6 +24,34 @@ Deno.serve(async(req)=>{
    if(saveError)throw saveError;
    return reply({status:"ok"});
   }
+  if(body.action==="test-owner-push"){
+   const cronToken=req.headers.get("x-cron-secret")||"";
+   const {data:valid,error:verifyError}=await admin.rpc("verify_news_push_cron_secret",{p_token:cronToken});
+   if(verifyError||valid!==true)return reply({error:"Tidak diizinkan"},401);
+   const {data:ownerProfiles,error:ownerError}=await admin.from("profiles").select("id").in("role",["owner","super_admin"]);
+   if(ownerError)throw ownerError;
+   const ownerIds=(ownerProfiles||[]).map((p:any)=>String(p.id));
+   if(!ownerIds.length)return reply({error:"Akun Owner tidak ditemukan"},404);
+   const {data:subs,error:subsError}=await admin.from("push_subscriptions").select("id,user_id,subscription").in("user_id",ownerIds);
+   if(subsError)throw subsError;
+   if(!subs?.length)return reply({error:"Belum ada perangkat Owner yang berlangganan push"},409);
+   const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
+   const {data:privateKey,error:privateKeyError}=await admin.rpc("get_news_push_vapid_private_key");
+   if(privateKeyError||!privateKey)return reply({error:"VAPID private key belum tersedia di Supabase Vault"},503);
+   webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")||"mailto:support@ritelai-vision.pages.dev",publicKey,String(privateKey));
+   let delivered=0,failed=0;
+   const testId=Date.now();
+   for(const sub of subs){
+    try{
+     await webpush.sendNotification(sub.subscription,JSON.stringify({title:"🔔 TEST NOTIFIKASI RITELAI",body:"Ini notifikasi uji layar Owner. Push news RitelAI berhasil mencapai layanan push perangkat.",url:"./?tab=news",tag:"ritelai-owner-screen-test-"+testId,priority:"high"}));
+     delivered++;
+    }catch(err:any){
+     failed++;
+     if(err?.statusCode===404||err?.statusCode===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);
+    }
+   }
+   return reply({status:delivered?"sent":"failed",delivered,failed,owner_subscriptions:subs.length,test_id:testId});
+  }
   if(body.action==="test"){
    const auth=req.headers.get("Authorization")||"";
    if(!auth.startsWith("Bearer "))return reply({error:"Login OWNER diperlukan"},401);
