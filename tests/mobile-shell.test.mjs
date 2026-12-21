@@ -8,8 +8,8 @@ const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url
 const final=css.slice(css.lastIndexOf('v33: single source of truth for touch, drawer and backdrop hit-testing.'));
 
 test('shell assets use the expected cache-busted URLs',()=>{
- assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-37'));
- assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-37'));
+ assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-38'));
+ assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-38'));
 });
 
 test('backdrop precedes drawer in DOM and close controls are wired',()=>{
