@@ -9,7 +9,7 @@ const final=css.slice(css.lastIndexOf('v32: single source of truth for touch, dr
 
 test('shell assets use the expected cache-busted URLs',()=>{
  assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-32'));
- assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-33'));
+ assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-34'));
 });
 
 test('backdrop precedes drawer in DOM and close controls are wired',()=>{
@@ -22,6 +22,7 @@ test('backdrop precedes drawer in DOM and close controls are wired',()=>{
 test('one controller synchronizes drawer, backdrop, inert and trigger state',()=>{
  for(const s of ['window.toggleMainNav=toggle',"menu.classList.toggle('hidden',menuHidden)",'setA11y(menu,menuHidden)','setA11y(backdrop,!opened)',"event.key==='Escape'", "closest('.navbtn')"]) assert.ok(js.includes(s),s);
  assert.equal((js.match(/function applyState\(/g)||[]).length,1);
+ assert.ok(!js.includes("trigger?.addEventListener('click'"),'toggle must not be bound twice; HTML inline handler is the sole trigger');
  assert.ok(!js.includes('restoreClosedTouchState'));
  assert.ok(!js.includes('releaseStalePageLock'));
  assert.ok(!js.includes('installTouchRecovery'));
