@@ -343,7 +343,7 @@ Deno.serve(async(req)=>{
     const confluence=buildConfluence(look,trend,structure,sweepHigh,sweepLow,activeFvg,demandZone,supplyZone,atr);
     const orderBlock=demandZone||supplyZone;
     const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
-    return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
+    return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
     }catch(err){return {timeframe:label,status:"feed_unavailable",candle_count:0,error:err instanceof Error?err.message:"Feed timeframe tidak tersedia"};}
    });
    const settled=await Promise.all(tasks);
@@ -401,7 +401,7 @@ Deno.serve(async(req)=>{
    }
    if(bars.length<30){console.warn("market-engine: insufficient closed candles",{symbol,timeframe:interval,candle_count:bars.length,primaryError});return reply({status:"insufficient_data",symbol,timeframe:interval,source:feedSource,candle_count:bars.length,last_price:bars.length?bars[bars.length-1].close:null,readiness:"WAIT_DATA",is_stale:false,feed_diagnostics:{primary:"BiQuote",primary_error:primaryError,fallback:"Yahoo Finance + verified OHLC cache",fallback_candle_count:bars.length},warning:"Belum tersedia minimal 30 candle tertutup yang valid untuk timeframe ini. Entry tetap ditahan sampai data cukup."});}
    try{await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){console.error("market-engine watch_context persistence failed",{symbol,timeframe:interval,error:e instanceof Error?e.message:String(e)});}
-   const last=bars[bars.length-1],age=Date.now()-Date.parse(last.openTime),duration:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000};
+   const last=bars[bars.length-1],age=Date.now()-Date.parse(last.openTime),duration:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000,"1w":604800000};
    const isStale=!Number.isFinite(age)||age<0||age>duration[interval]*3;
    const recent=bars.slice(-160),ranges=recent.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-recent[i].close),Math.abs(b.low-recent[i].close)));
    const atr=ranges.length>=14?ranges.slice(-14).reduce((a,b)=>a+b,0)/14:null;
