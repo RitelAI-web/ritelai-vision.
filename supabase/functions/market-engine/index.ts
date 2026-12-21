@@ -250,6 +250,18 @@ Deno.serve(async(req)=>{
       if(fallbackFresh&&(bars.length<30||primaryStale||fallbackAge<primaryAge)){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}
      }catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
     }
+    // Last-resort verified database cache: use previously persisted OHLC when both live providers fail.
+    if(bars.length<30||primaryStale){
+     try{
+      const cached=await admin.from("market_ohlc_bars").select("open_time,open,high,low,close").eq("symbol",symbol).eq("timeframe",interval).order("open_time",{ascending:false}).limit(300);
+      if(!cached.error&&Array.isArray(cached.data)&&cached.data.length){
+       const cachedBars=cached.data.map((b:any)=>({openTime:new Date(b.open_time).toISOString(),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(Number.isFinite)).reverse();
+       const cachedAge=cachedBars.length?Date.now()-Date.parse(cachedBars[cachedBars.length-1].openTime):Infinity;
+       const cachedFresh=Number.isFinite(cachedAge)&&cachedAge>=0&&cachedAge<=(timeframeMs[label]||60000)*3;
+       if(cachedFresh&&cachedBars.length>bars.length){bars=cachedBars;feedSource="SUPABASE_OHLC_CACHE";}
+      }
+     }catch(cacheError){console.error("market-engine OHLC cache fallback failed",{symbol,timeframe:label,error:cacheError instanceof Error?cacheError.message:"cache read failed"});}
+    }
     if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance",fallback_error:yahooFallbackError,reason:"Kedua feed tidak menyediakan minimal 30 candle valid."}};
     let persistence:any=null;
     try{persistence=await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){persistence={stored:0,error:e instanceof Error?e.message:"Database candle write failed"};console.error("market-engine candle persistence failed",{symbol,timeframe:label,error:persistence.error});}
