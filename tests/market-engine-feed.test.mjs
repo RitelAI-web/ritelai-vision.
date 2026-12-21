@@ -31,6 +31,10 @@ test('stale primary candles trigger a fresh fallback before marking the timefram
   assert.match(source, /fallbackAge<primaryAge/);
 });
 
+test('Yahoo fallback excludes the currently forming candle', () => {
+  assert.match(source, /Date\.parse\(b\.openTime\)\+\(barMs\[timeframe\]\|\|60000\)<=Date\.now\(\)/);
+});
+
 test('fresh multi-timeframe candles are persisted with source and fetch time', () => {
   assert.match(source, /persistMarketBars\(admin,symbol,interval,bars,feedSource\)/);
   assert.match(source, /from\("market_ohlc_bars"\)\.upsert/);
