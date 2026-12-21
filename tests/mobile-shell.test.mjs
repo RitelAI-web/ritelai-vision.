@@ -59,3 +59,12 @@ test('document stays scrollable and drawer scrolls without locking the page',()=
  assert.ok(final.includes('overscroll-behavior:contain!important'));
  assert.ok(!final.includes('body.rv-drawer-open{overflow:hidden'));
 });
+
+
+test('separate virtual outcome panel is pruned after dynamically inserted headings',()=>{
+ assert.ok(html.includes('ritelai-hide-separate-virtual-history-v2'));
+ assert.ok(html.includes("label.includes('riwayat hasil virtual')"));
+ assert.ok(html.includes("txt.includes('WIN · TP3')&&txt.includes('STOP LOSS')&&txt.includes('VOID · INVALID')"));
+ assert.ok(html.includes("new MutationObserver(function(){prune();})"));
+ assert.ok(!html.includes('node.dataset.ritelaiHistoryChecked'));
+});
