@@ -23,3 +23,12 @@ test('neutral methods reduce directional gauge strength instead of being ignored
   assert.deepEqual(gauge(4, 4, 2), { strength: 0, share: 50 });
   assert.deepEqual(gauge(0, 0, 0), { strength: 0, share: null });
 });
+
+test('Zero Floating backend applies the WIB weekday/weekend symbol schedule to scan and snapshot',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ assert.match(source,/function scheduledPrioritySymbol\(at=new Date\(\)\)/);
+ assert.match(source,/return weekday===\"Sat\"\|\|weekday===\"Sun\"\?\"BTCUSD\":\"XAUUSD\"/);
+ assert.match(source,/const scanSymbols=\[scheduledPrioritySymbol\(\)\]/);
+ assert.match(source,/const activeSymbol=scheduledPrioritySymbol\(\)/);
+ assert.match(source,/const PRIORITY_SYMBOLS=\[\"XAUUSD\",\"BTCUSD\"\]/);
+});
