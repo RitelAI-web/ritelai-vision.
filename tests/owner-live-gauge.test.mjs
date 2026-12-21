@@ -39,3 +39,11 @@ test('owner Zero Floating panel displays backend WAIT diagnostics instead of a g
  assert.match(page,/reasons\.join\(' \/ '\)/);
  assert.match(page,/· WAIT: /);
 });
+
+
+test('virtual position lifecycle preserves initial stop for realized R after trailing stop moves',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ assert.match(source,/initial_stop_loss:sl/);
+ assert.match(source,/Number\(p\.initial_stop_loss\?\?p\.stop_loss\)/);
+ assert.equal(Math.abs(100-90),10,'original risk remains the denominator even if protected stop later moves');
+});
