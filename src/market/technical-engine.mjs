@@ -55,7 +55,14 @@ export function macd(values, fast=12, slow=26, signal=9) {
   const f=ema(values,fast),s=ema(values,slow);
   const line=values.map((_,i)=>f[i]==null||s[i]==null?null:f[i]-s[i]);
   const valid=line.filter(v=>v!=null), sig=ema(valid,signal); let j=0;
-  const signalLine=line.map(v=>v==null||sig[j]==null?null:sig[j++]);
+  // Keep the compact signal index aligned with every valid MACD point,
+  // including the EMA warm-up period. Do not pin j to the first null.
+  const signalLine=line.map(v=>{
+    if(v==null)return null;
+    const value=sig[j];
+    j+=1;
+    return value==null?null:value;
+  });
   return {line,signal:signalLine,histogram:line.map((v,i)=>v==null||signalLine[i]==null?null:v-signalLine[i])};
 }
 export function bollingerBands(values, period=20, multiplier=2) {
