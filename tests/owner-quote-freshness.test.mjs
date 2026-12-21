@@ -15,8 +15,8 @@ test('Zero Floating FRESH is blocked by opposing higher-timeframe bias', async (
   const source = await readFile(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
   assert.ok(source.includes('const higherConflictFree=higherOpposingRows.length===0'),
     'higher-timeframe conflict must be evaluated explicitly');
-  assert.ok(source.includes('inEntry&&hasHigherContext&&higherConflictFree&&'),
-    'FRESH must require no opposing higher-timeframe bias');
+  assert.ok(source.includes('inEntry&&hasHigherContext&&higherConflictFree&&(structureTf||sweepTf)&&(fvgConfluence||obConfluence)&&strongMomentum&&scoreTf>=55'),
+    'FRESH must require conflict-free higher timeframes and impulsive momentum');
   assert.ok(source.includes('HTF berlawanan terdeteksi; FRESH diblokir'),
     'the owner must be told why a touching setup did not become FRESH');
 });
