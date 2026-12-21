@@ -35,8 +35,8 @@ test('open mobile scrim is clickable and strictly below drawer and trigger',()=>
  assert.ok(final.includes('z-index:2147483000!important'));
  assert.ok(final.includes('z-index:2147483001!important'));
  assert.ok(final.includes('z-index:2147483002!important'));
- const scrim=final.indexOf('#rvNavBackdrop:not(.hidden)');
- const drawer=final.indexOf('#mainNavMenu:not(.hidden)');
+ const scrim=final.lastIndexOf('#rvNavBackdrop:not(.hidden)');
+ const drawer=final.lastIndexOf('#mainNavMenu:not(.hidden)');
  assert.ok(scrim>=0&&drawer>scrim);
  const scrimRule=final.slice(scrim,final.indexOf('}',scrim));
  assert.ok(scrimRule.includes('pointer-events:auto!important'));
