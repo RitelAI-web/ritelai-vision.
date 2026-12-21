@@ -33,7 +33,8 @@ test('document remains scrollable and drawer can scroll independently',()=>{
 
 test('drawer JS synchronizes hidden, inert, backdrop and close paths',()=>{
  assert.ok(js.includes("m.classList.toggle('hidden',!next)"));
- assert.ok(js.includes("const backdropOpen=mobile&&next"));\n assert.ok(js.includes("b.classList.toggle('hidden',!backdropOpen)"));
+ assert.ok(js.includes("const backdropOpen=mobile&&next"));
+ assert.ok(js.includes("b.classList.toggle('hidden',!backdropOpen)"));
  assert.ok(js.includes("m.toggleAttribute('inert',!next)"));
  assert.ok(js.includes("event.key==='Escape'"));
  assert.ok(js.includes("closest('.navbtn')"));
