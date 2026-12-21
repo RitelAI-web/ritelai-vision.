@@ -78,7 +78,7 @@ async function getYahooOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
  if(!res.ok)throw new Error("Yahoo OHLC HTTP "+res.status);
  const result=(await res.json())?.chart?.result?.[0],times=result?.timestamp||[],q=result?.indicators?.quote?.[0];
  if(!q)throw new Error("Yahoo OHLC tidak menyediakan candle.");
- const barMs:Record<string,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:3600000,H4:3600000,H8:3600000,H12:3600000,D1:86400000,W1:604800000};
+ const barMs:Record<string,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:7200000,H4:14400000,H8:28800000,H12:43200000,D1:86400000,W1:604800000};
  const rows:Bar[]=times.map((ts:number,i:number)=>({openTime:new Date(ts*1000).toISOString(),open:Number(q.open?.[i]),high:Number(q.high?.[i]),low:Number(q.low?.[i]),close:Number(q.close?.[i])}))
   .filter(b=>[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&Date.parse(b.openTime)+(barMs[timeframe]||60000)<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
  const hours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
