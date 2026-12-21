@@ -110,7 +110,7 @@ test('mobile navigation routes to existing panels and guards missing targets', (
 });
 
 test('manual market chart selection cannot bypass the WIB instrument priority', () => {
-  assert.match(html, /function ritelScheduledSymbol\(\)[\s\S]*?return \(weekday==='Sat'\|\|weekday==='Sun'\)\?'BTCUSD':'XAUUSD'/);
+  assert.match(html, /function ritelScheduledSymbol\(\)[\s\S]*?return 'XAUUSD'/);
   assert.match(html, /function setMarketChartSymbol\(symbol\)\{[\s\S]*?const scheduled=ritelScheduledSymbol\(\);[\s\S]*?if\(symbol!==scheduled\)[\s\S]*?ritelSetInstrumentEverywhere\(symbol\);/);
 });
 
