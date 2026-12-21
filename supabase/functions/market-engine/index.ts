@@ -233,7 +233,7 @@ Deno.serve(async(req)=>{
   if(!["XAUUSD","BTCUSD","EURUSD","GBPUSD","USDJPY","US30","ETHUSD","SOLUSD"].includes(symbol))return reply({error:"Unsupported symbol"},400);
 
   const brokerQuote=body.action==="broker_quote"?await getBrokerQuote(admin,userId,symbol):null;
-  if(body.action==="broker_quote") return reply({symbol,broker_quote,generated_at:new Date().toISOString()});
+  if(body.action==="broker_quote") return reply({symbol,broker_quote:brokerQuote,generated_at:new Date().toISOString()});
   if(body.action==="smc_multi_timeframe"){
    const tfMap:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H2:"2h",H4:"4h",H8:"8h",H12:"12h",D1:"1d",W1:"1w"};
    const selected=String(body.timeframe||"M15").toUpperCase();
