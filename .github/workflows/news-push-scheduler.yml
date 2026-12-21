@@ -1,7 +1,5 @@
 name: RitelAI scheduled market push alerts
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 jobs:
   send-news-alerts:
