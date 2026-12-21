@@ -28,6 +28,7 @@ jobs:
         run: |
           node scripts/generate-app-assets.mjs
           npx capacitor-assets generate --android
+          node scripts/fix-android-launcher-foreground.mjs
       - name: Force branded Android launcher resources
         run: node scripts/apply-android-launcher-icon.mjs
       - name: Prepare web bundle from canonical website source
