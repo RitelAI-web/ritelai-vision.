@@ -8,8 +8,8 @@ const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url
 const final=css.slice(css.lastIndexOf('v33: single source of truth for touch, drawer and backdrop hit-testing.'));
 
 test('shell assets use the expected cache-busted URLs',()=>{
- assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-35'));
- assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-36'));
+ assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-37'));
+ assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-37'));
 });
 
 test('backdrop precedes drawer in DOM and close controls are wired',()=>{
@@ -28,7 +28,7 @@ test('one controller synchronizes drawer, backdrop, inert and trigger state',()=
  assert.ok(!js.includes('installTouchRecovery'));
 });
 
-test('mobile drawer is above clickable backdrop and toggle',()=>{
+test('drawer and backdrop are moved outside main to escape page stacking contexts',()=>{\n const mainClose=html.indexOf('</main>');\n const backdrop=html.indexOf('id=\"rvNavBackdrop\"');\n const drawer=html.indexOf('id=\"mainNavMenu\"');\n assert.ok(backdrop>mainClose&&drawer>mainClose,'overlay nodes must be outside main');\n assert.ok(!html.includes('#mainNavMenu.hidden{display:flex!important}'),'desktop must not force hidden drawer visible');\n});\n\ntest('mobile drawer is above clickable backdrop and toggle',()=>{
  assert.ok(final.includes('z-index:2147483000!important'));
  assert.ok(final.includes('z-index:2147483001!important'));
  assert.ok(final.includes('z-index:2147483002!important'));
