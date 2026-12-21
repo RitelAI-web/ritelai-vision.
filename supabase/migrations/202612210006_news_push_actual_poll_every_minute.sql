@@ -20,7 +20,7 @@ begin
         url := 'https://brfssdpplapefjmxnpft.supabase.co/functions/v1/news-push',
         headers := jsonb_build_object(
           'Content-Type','application/json',
-          'apikey','sb_publishable_h4AVI-fQH6ki1Op8nxh60g_PuXiqEur',
+          'apikey','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyZnNzZHBwbGFwZWZqbXhucGZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3MDA1MjMsImV4cCI6MjExMDI3NjUyM30.jCDxltJMX2FK7gN9Lk2uya7FGs8hAA8m583RttV3gfk',
           'x-cron-secret',(select decrypted_secret from vault.decrypted_secrets where name='ritelai_news_push_cron_secret' limit 1)
         ),
         body := '{"action":"dispatch"}'::jsonb,
