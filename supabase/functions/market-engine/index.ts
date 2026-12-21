@@ -342,7 +342,7 @@ Deno.serve(async(req)=>{
    const selectedRow=settled.find(x=>x.timeframe===selected);const selectedValid=selectedRow?.status==="ok";return reply({status:selectedValid?"ok":"stale",symbol,selected_timeframe:selected,generated_at:new Date().toISOString(),source:"BiQuote website feed",consensus,bias,decision:selectedValid?(selectedRow?.confluence?.decision||"WAIT"):"WAIT",confluence:selectedValid?selectedRow?.confluence:null,confidence_pct:null,confidence_status:"NOT_CALIBRATED",valid_timeframes:valid.length,timeframes:settled,chart_candles:selectedValid?(selectedRow?.chart_candles||[]):[],last_price:selectedValid?selectedRow?.last_price:null,last_closed_bar_at:selectedValid?selectedRow?.last_closed_bar_at:null,price_status:selectedValid?"REFERENCE_CANDLE_VALID":"NO_VALID_LIVE_CANDLE",warning:selectedValid?null:"Timeframe terpilih tidak memiliki candle terbaru yang valid. Chart harga dan proyeksi disembunyikan agar tidak menampilkan harga lama sebagai harga live.",broker_quote:brokerQuote,disclaimer:"Candle diambil otomatis dari feed website BiQuote. MT5 tidak diperlukan. Harga dapat berbeda dari broker karena sumber likuiditas dan spread."});
   }
   if(body.action==="watch_context"){
-   const tfMap:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H4:"4h",D1:"1d",W1:"1w"};
+   const tfMap:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H2:"2h",H4:"4h",H8:"8h",H12:"12h",D1:"1d",W1:"1w"};
    const interval=tfMap[String(body.timeframe||"M15").toUpperCase()]||"15m";
    let feedSource="BIQUOTE_WEB";
    let bars:Bar[]=[];
