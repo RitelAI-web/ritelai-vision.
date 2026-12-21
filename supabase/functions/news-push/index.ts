@@ -43,7 +43,7 @@ Deno.serve(async(req)=>{
    const testId=Date.now();
    for(const sub of subs){
     try{
-     await webpush.sendNotification(sub.subscription,JSON.stringify({title:"🔔 TEST NOTIFIKASI RITELAI",body:"Ini notifikasi uji layar Owner. Push news RitelAI berhasil mencapai layanan push perangkat.",url:"./?tab=news",tag:"ritelai-owner-screen-test-"+testId,priority:"high"}));
+     await webpush.sendNotification(sub.subscription,JSON.stringify({title:"🔔 TEST NOTIFIKASI RITELAI",body:"Ini notifikasi uji layar Owner. Push news RitelAI berhasil mencapai layanan push perangkat.",url:"./?tab=news",tag:"ritelai-owner-screen-test-"+testId,priority:"high"}),{TTL:300,urgency:"high"});
      delivered++;
     }catch(err:any){
      failed++;
@@ -142,7 +142,7 @@ Deno.serve(async(req)=>{
    const bodyText=["Actual: "+actual,"Forecast: "+fmt(e.forecast??e.consensus??e.estimate),"Previous: "+fmt(e.previous??e.prior),"Revisi previous: "+fmt(e.revisedPrevious??e.revised_previous),"Surprise: "+surprise,"Bias awal: "+usdBias,"Gold: "+goldBias,"Sumber: "+String(e.eventSource||e.source||payload.calendarSource||"Calendar feed"),"Konfirmasi DXY, yield, spread, dan price action sebelum entry."].join(" · ");
    let delivered=false;
    for(const sub of ownerSubs){
-    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+deliveryKey,priority:"high"}));delivered=true;}
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+deliveryKey,priority:"high"}),{TTL:300,urgency:"high"});delivered=true;}
     catch(err:any){actualFailed++;if(err?.statusCode===404||err?.statusCode===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);}
    }
    if(delivered){const {error:markError}=await admin.from("push_event_deliveries").insert({event_key:deliveryKey});if(markError&&markError.code!=="23505")throw markError;actualSent++;}
