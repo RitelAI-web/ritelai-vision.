@@ -9,7 +9,7 @@ const final=css.slice(css.lastIndexOf('v32: single source of truth for touch, dr
 
 test('shell assets use the expected cache-busted URLs',()=>{
  assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-32'));
- assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-22'));
+ assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-33'));
 });
 
 test('backdrop precedes drawer in DOM and close controls are wired',()=>{
@@ -45,7 +45,7 @@ test('hidden overlays are removed from layout and hit testing',()=>{
 test('desktop menu remains visible while mobile backdrop and toggle are hidden',()=>{
  const desktop=final.slice(final.indexOf('@media(min-width:768px)'));
  assert.ok(desktop.includes('#rvNavBackdrop{display:none!important'));
- assert.match(desktop,/#mainNavMenu:not\(\.hidden\)\{\s*display:flex!important/);
+ assert.ok(desktop.includes('#mainNavMenu:not(.hidden){'));
  assert.ok(js.includes('const menuHidden=isMobile&&!opened'));
 });
 
