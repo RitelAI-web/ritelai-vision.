@@ -9,3 +9,14 @@ test('owner live tracker rejects future-dated and stale broker quotes', async ()
   assert.match(source, /!Number\.isFinite\(quoteAge\)\|\|quoteAge<0\|\|quoteAge>300/,
     'position snapshots must retain last known P/L for invalid future/stale quotes');
 });
+
+
+test('Zero Floating FRESH is blocked by opposing higher-timeframe bias', async () => {
+  const source = await readFile(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /const higherConflictFree=higherOpposingRows\\.length===0/,
+    'higher-timeframe conflict must be evaluated explicitly');
+  assert.match(source, /inEntry&&hasHigherContext&&higherConflictFree&&/,
+    'FRESH must require no opposing higher-timeframe bias');
+  assert.match(source, /HTF berlawanan terdeteksi; FRESH diblokir/,
+    'the owner must be told why a touching setup did not become FRESH');
+});
