@@ -6,8 +6,8 @@ const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.u
 const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
 
 test('mobile shell assets are cache-busted',()=>{
- assert.match(html,/ritelai-shell-v2\.css\?v=20261221-26/);
- assert.match(html,/ritelai-shell-v2\.js\?v=20261221-20/);
+ assert.match(html,/ritelai-shell-v2\.css\?v=20261221-27/);
+ assert.match(html,/ritelai-shell-v2\.js\?v=20261221-21/);
 });
 
 test('latest inline contract keeps closed overlays out of hit testing',()=>{
