@@ -25,6 +25,12 @@ test('live quote accepts documented price aliases but requires a fresh timestamp
   assert.match(source, /status:marketState==="CLOSED"\?"CLOSED":"LIVE"/);
 });
 
+test('stale primary candles trigger a fresh fallback before marking the timeframe stale', () => {
+  assert.match(source, /const primaryStale=/);
+  assert.match(source, /const fallbackFresh=/);
+  assert.match(source, /fallbackAge<primaryAge/);
+});
+
 test('fresh multi-timeframe candles are persisted with source and fetch time', () => {
   assert.match(source, /persistMarketBars\(admin,symbol,interval,bars,feedSource\)/);
   assert.match(source, /from\("market_ohlc_bars"\)\.upsert/);
