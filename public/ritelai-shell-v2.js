@@ -18,11 +18,12 @@
    m.style.inset=next?'0 auto 0 0':'';
   }
   if(b){
-   b.classList.toggle('hidden',!next);
-   b.setAttribute('aria-hidden',String(!next));
-   b.style.pointerEvents=next?'auto':'none';
-   b.style.visibility=next?'visible':'hidden';
-   b.style.zIndex=next?'2147483000':'';
+   const backdropOpen=mobile&&next;
+   b.classList.toggle('hidden',!backdropOpen);
+   b.setAttribute('aria-hidden',String(!backdropOpen));
+   b.style.pointerEvents=backdropOpen?'auto':'none';
+   b.style.visibility=backdropOpen?'visible':'hidden';
+   b.style.zIndex=backdropOpen?'2147483000':'';
   }
   if(t){t.setAttribute('aria-expanded',String(next));t.setAttribute('aria-label',next?'Tutup menu navigasi':'Buka menu navigasi');}
   document.body.classList.remove('rv-drawer-open');
