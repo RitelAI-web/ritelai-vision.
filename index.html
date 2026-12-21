@@ -7399,3 +7399,36 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
   window.addEventListener('pageshow',e=>{if(e.persisted)start();});
 })();
 </script>
+
+
+
+<script id="ritelai-remove-separate-virtual-history-v3">
+(function(){
+ function removeSeparateHistory(){
+  const headings=Array.from(document.querySelectorAll('h1,h2,h3,h4,b,strong,summary,div,p'))
+   .filter(el=>(el.children.length<4)&&/riwayat hasil\s*[·•-]\s*virtual\s*[·•-]\s*terpisah/i.test((el.textContent||'').replace(/\s+/g,' ').trim()));
+  headings.forEach(heading=>{
+   let node=heading;
+   while(node&&node!==document.body){
+    const txt=(node.innerText||node.textContent||'').replace(/\s+/g,' ').toUpperCase();
+    const hasOutcome=txt.includes('WIN · TP3')&&txt.includes('SL VALID')&&txt.includes('VOID · INVALID');
+    const isCard=node.matches('section,article,[class*="rounded-xl"],[class*="rounded-2xl"]');
+    if(hasOutcome&&isCard){node.remove();return;}
+    node=node.parentElement;
+   }
+   if(heading.isConnected){
+    const parent=heading.parentElement;
+    if(parent&&parent!==document.body)parent.remove();
+   }
+  });
+  const legacy=document.getElementById('rvSignalOutcomeSplitV17');
+  if(legacy)legacy.remove();
+ }
+ function start(){
+  removeSeparateHistory();
+  const observer=new MutationObserver(removeSeparateHistory);
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
