@@ -5,11 +5,11 @@ import fs from 'node:fs';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../public/ritelai-shell-v2.css',import.meta.url),'utf8');
 const js=fs.readFileSync(new URL('../public/ritelai-shell-v2.js',import.meta.url),'utf8');
-const final=css.slice(css.lastIndexOf('v32: single source of truth for touch, drawer and backdrop hit-testing.'));
+const final=css.slice(css.lastIndexOf('v33: single source of truth for touch, drawer and backdrop hit-testing.'));
 
 test('shell assets use the expected cache-busted URLs',()=>{
- assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-33'));
- assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-34'));
+ assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-35'));
+ assert.ok(html.includes('ritelai-shell-v2.js?v=20261221-36'));
 });
 
 test('backdrop precedes drawer in DOM and close controls are wired',()=>{
@@ -33,7 +33,7 @@ test('mobile drawer is above clickable backdrop and toggle',()=>{
  assert.ok(final.includes('z-index:2147483001!important'));
  assert.ok(final.includes('z-index:2147483002!important'));
  const backdropRule=final.indexOf('#rvNavBackdrop:not(.hidden)');
- const drawerRule=final.indexOf('#mainNavMenu:not(.hidden)');
+ const drawerRule=final.lastIndexOf('#mainNavMenu:not(.hidden){');
  assert.ok(backdropRule>=0&&drawerRule>backdropRule);
 });
 
@@ -59,6 +59,7 @@ test('scroll remains available and drawer has independent vertical scrolling',()
  assert.ok(final.includes('overflow-y:auto!important'));
  assert.ok(final.includes('overscroll-behavior:contain!important'));
  assert.ok(!js.includes('rv-drawer-open'));
+ assert.ok(!css.includes('body.rv-drawer-open'),'no page-level scroll lock may be applied by drawer styles');
 });
 
 test('obsolete inline emergency overrides remain absent',()=>{
