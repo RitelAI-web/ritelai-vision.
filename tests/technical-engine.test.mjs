@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateCandles,marketFreshness,isSymbolEnabled,ema,atr,rsi,macd,parabolicSar,detectStructure,detectZones,analyzeMarket,bollingerBands,stochastic,adx} from '../src/market/technical-engine.mjs';
+import {validateCandles,marketFreshness,isSymbolEnabled,ema,atr,rsi,macd,parabolicSar,detectStructure,detectZones,analyzeMarket,bollingerBands,stochastic,adx,cci,ichimoku} from '../src/market/technical-engine.mjs';
 const base=Date.UTC(2026,11,18,10);
 function candles(n=80){return Array.from({length:n},(_,i)=>{const close=2000+i*0.5+Math.sin(i/2)*2;return {time:base+i*300000,open:close-.2,high:close+1,low:close-1,close};});}
 test('rejects malformed, unordered and impossible OHLC candles',()=>{assert.throws(()=>validateCandles([]));assert.throws(()=>validateCandles([{time:1,open:2,high:1,low:0.5,close:1}]));const x=candles(3);x[2].time=x[1].time;assert.throws(()=>validateCandles(x));});
@@ -40,4 +40,23 @@ test('technical engine freshness supports every timeframe exposed by market-engi
   const f=marketFreshness({symbol:'XAUUSD',timeframe,lastCandleAt:now-span,receivedAt:now,now});
   assert.equal(f.fresh,true,timeframe+' should be accepted');
  }
+});
+
+test('CCI and Ichimoku expose measured values only when enough candles exist',()=>{
+ const c=candles(100),series=cci(c,20),ichi=ichimoku(c);
+ assert.equal(series.length,100);
+ assert.ok(Number.isFinite(series.at(-1)));
+ assert.ok(ichi&&Number.isFinite(ichi.cloudTop)&&Number.isFinite(ichi.cloudBottom));
+ assert.ok(['BULLISH','BEARISH','NEUTRAL'].includes(ichi.bias));
+ assert.equal(cci(c.slice(0,10),20).at(-1),null);
+ assert.equal(ichimoku(c.slice(0,51)),null);
+});
+test('market analysis includes CCI and Ichimoku without fabricated defaults',()=>{
+ const c=candles(100),now=c.at(-1).time+60000;
+ const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now,now});
+ assert.ok(Number.isFinite(a.indicators.cci20));
+ assert.ok(a.indicators.ichimoku&&Number.isFinite(a.indicators.ichimoku.cloudTop));
+ const short=analyzeMarket({candles:c.slice(0,10),symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now,now});
+ assert.equal(short.indicators.cci20,null);
+ assert.equal(short.indicators.ichimoku,null);
 });
