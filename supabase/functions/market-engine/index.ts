@@ -37,12 +37,19 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
    if(attempt===0)await new Promise(resolve=>setTimeout(resolve,700));
   }
   if(res?.ok){
-   const q=await res.json(),mid=Number(q.mid),bid=Number(q.bid),ask=Number(q.ask),ts=Date.parse(q.timestamp||q.lastQuoteAt||"");
-   const age=Number.isFinite(Number(q.quoteAgeSeconds))?Number(q.quoteAgeSeconds):(Number.isFinite(ts)?Math.max(0,(Date.now()-ts)/1000):Infinity);
+   const q=await res.json();
+   const bid=Number(q.bid),ask=Number(q.ask);
+   const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??null;
+   const rawTime=typeof quoteTime==="number"?quoteTime:String(quoteTime??"").trim();
+   const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
+   const age=Number.isFinite(Number(q.quoteAgeSeconds))?Number(q.quoteAgeSeconds):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
+   const candidates=[q.mid,q.price,q.lastPrice,q.last,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),q.bid,q.ask];
+   const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
+   const marketState=String(q.marketState??q.market_state??"").toUpperCase();
    if(mid>0&&Number.isFinite(age)&&age<=300&&!q.stale){
-    return {status:q.marketState==="closed"?"CLOSED":"LIVE",symbol:q.symbol||symbol,bid,ask,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):ask-bid,source:q.source||"BiQuote",timestamp:q.timestamp||q.lastQuoteAt||null,quote_age_seconds:age,market_state:q.marketState||"unknown",stale:false};
+    return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||"BiQuote",timestamp:quoteTime?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
    }
-   primary={reason:"BiQuote tick tidak valid atau stale.",quote_age_seconds:age};
+   primary={reason:mid>0?"BiQuote tick stale atau timestamp tidak valid.":"BiQuote tidak mengirim mid/price/bid/ask valid.",quote_age_seconds:age};
   }else primary={reason:lastError||"BiQuote tidak mengirim respons valid."};
  }catch(e){primary={reason:e instanceof Error?e.message:"BiQuote gagal"};}
  // Independent fallback: Yahoo Finance chart feed. Accept only a timestamped, recent quote.
@@ -79,6 +86,29 @@ async function getYahooOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
   return [...groups.entries()].filter(([t])=>t+span<=Date.now()).map(([,b])=>b).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
  }
  return rows;
+}
+function normalizeProviderBars(payload:any,interval:string):Bar[]{
+ const rows=Array.isArray(payload)?payload:Array.isArray(payload?.bars)?payload.bars:Array.isArray(payload?.data?.bars)?payload.data.bars:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.result?.bars)?payload.result.bars:[];
+ const duration:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000,"1w":604800000};
+ const span=duration[interval]||60000,now=Date.now();
+ return rows.map((x:any)=>{
+  const raw=x.openTime??x.open_time??x.time??x.timestamp??x.t??x.date??"";
+  const numeric=typeof raw==="number"?raw:(/^\\d{10,13}$/.test(String(raw))?Number(raw):NaN);
+  const stamp=Number.isFinite(numeric)?(numeric<1e12?numeric*1000:numeric):Date.parse(String(raw));
+  const open=Number(x.open??x.o),high=Number(x.high??x.h),low=Number(x.low??x.l),close=Number(x.close??x.c);
+  const flag=x.isOpen??x.is_open??x.closed===false;
+  const isOpen=flag===true||String(flag).toLowerCase()==="true";
+  return {openTime:Number.isFinite(stamp)?new Date(stamp).toISOString():"",open,high,low,close,volume:Number(x.volume??x.v??0),tickVolume:Number(x.tickVolume??x.tick_volume??0),isOpen};
+ }).filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&!b.isOpen&&Date.parse(b.openTime)+span<=now)
+ .sort((a:Bar,b:Bar)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+}
+async function persistMarketBars(admin:any,symbol:string,interval:string,bars:Bar[],source:string){
+ if(!bars.length)return {stored:0};
+ const fetchedAt=new Date().toISOString();
+ const rows=bars.slice(-300).map(b=>({symbol,timeframe:interval,open_time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close,volume:Number.isFinite(Number(b.volume))?Number(b.volume):null,tick_volume:Number.isFinite(Number(b.tickVolume))?Number(b.tickVolume):null,source,fetched_at:fetchedAt}));
+ const {error}=await admin.from("market_ohlc_bars").upsert(rows,{onConflict:"symbol,timeframe,open_time",ignoreDuplicates:false});
+ if(error)throw error;
+ return {stored:rows.length,fetched_at:fetchedAt};
 }
 function ema(v:number[],p:number){if(v.length<p)return null;const k=2/(p+1);let x=v.slice(0,p).reduce((a,b)=>a+b,0)/p;for(let i=p;i<v.length;i++)x=v[i]*k+x*(1-k);return x}
 function rsi(values:number[],period=14){if(values.length<period+1)return null;let gain=0,loss=0;for(let i=values.length-period;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d;}if(loss===0)return 100;return 100-100/(1+(gain/period)/(loss/period));}
@@ -185,14 +215,15 @@ Deno.serve(async(req)=>{
    if(!privileged&&!["pro","elite"].includes(planCode))return reply({error:"SMC multi-timeframe hanya tersedia untuk paket Pro dan Elite aktif. Silakan upgrade paket."},403);
    const tasks=Object.entries(tfMap).map(async([label,interval])=>{
     try{
-    const feedSource="BIQUOTE_WEB";
+    let feedSource="BIQUOTE_WEB";
     const syntheticHours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
     const aggregateHours=syntheticHours[label]||0;
     const requestInterval=aggregateHours?"1h":interval;
     const u=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");
-    u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1200":"180");
+    u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1200":"300");
     let bars:Bar[]=[];
-    try{const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});if(res.ok){const payload=await res.json(),raw=Array.isArray(payload?.bars)?payload.bars:Array.isArray(payload)?payload:[];bars=(raw as Bar[]).filter(b=>!b.isOpen&&Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(Number(v))&&Number(v)>0)).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));}}catch(_){}
+    let biquoteError:string|null=null;
+    try{const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error("BiQuote OHLC HTTP "+res.status);bars=normalizeProviderBars(await res.json(),requestInterval);if(!bars.length)throw Error("BiQuote tidak mengirim candle tertutup dengan format/waktu valid");}catch(e){biquoteError=e instanceof Error?e.message:"BiQuote OHLC gagal";}
     if(aggregateHours&&bars.length){
      const grouped=new Map<number,Bar>();
      for(const h of bars){const t=Date.parse(h.openTime),bucket=Math.floor(t/(aggregateHours*3600000))*aggregateHours*3600000,old=grouped.get(bucket);if(!old)grouped.set(bucket,{openTime:new Date(bucket).toISOString(),open:Number(h.open),high:Number(h.high),low:Number(h.low),close:Number(h.close)});else{old.high=Math.max(old.high,Number(h.high));old.low=Math.min(old.low,Number(h.low));old.close=Number(h.close);}}
@@ -201,15 +232,17 @@ Deno.serve(async(req)=>{
     if(label==="W1"&&bars.length<30){
      const du=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");du.searchParams.set("interval","1d");du.searchParams.set("limit","1200");
      const dr=await fetch(du,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(20000)});if(!dr.ok)throw Error("Weekly and daily fallback unavailable: HTTP "+dr.status);
-     const dp=await dr.json(),raw=Array.isArray(dp?.bars)?dp.bars:Array.isArray(dp)?dp:[],daily=(raw as Bar[]).filter(b=>!b.isOpen&&Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(Number(v))&&Number(v)>0)).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+     const daily=normalizeProviderBars(await dr.json(),"1d");
      const weeks=new Map<string,Bar>();for(const d of daily){const dt=new Date(d.openTime),day=(dt.getUTCDay()+6)%7,key=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()-day)).toISOString(),prev=weeks.get(key);if(!prev)weeks.set(key,{openTime:key,open:Number(d.open),high:Number(d.high),low:Number(d.low),close:Number(d.close)});else{prev.high=Math.max(prev.high,Number(d.high));prev.low=Math.min(prev.low,Number(d.low));prev.close=Number(d.close);}}
      bars=Array.from(weeks.values()).filter(w=>Date.parse(w.openTime)+604800000<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
     }
     let yahooFallbackError:string|null=null;
     if(bars.length<30){
-     try{const fallback=await getYahooOhlc(symbol,label);if(fallback.length>bars.length)bars=fallback;}catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
+     try{const fallback=await getYahooOhlc(symbol,label);if(fallback.length>bars.length){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}}catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
     }
-    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",fallback:"Yahoo Finance",fallback_error:yahooFallbackError,reason:"Kedua feed tidak menyediakan minimal 30 candle valid."}};
+    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance",fallback_error:yahooFallbackError,reason:"Kedua feed tidak menyediakan minimal 30 candle valid."}};
+    let persistence:any=null;
+    try{persistence=await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){persistence={stored:0,error:e instanceof Error?e.message:"Database candle write failed"};console.error("market-engine candle persistence failed",{symbol,timeframe:label,error:persistence.error});}
     const last=bars[bars.length-1],closes=bars.map(b=>b.close),e20=ema(closes,20),e50=ema(closes,50);
     const trend=e20===null||e50===null?"UNCLEAR":last.close>e20&&e20>e50?"BULLISH":last.close<e20&&e20<e50?"BEARISH":"SIDEWAYS";
     const priorCloses=closes.slice(0,-1),priorE20=ema(priorCloses,20),priorE50=ema(priorCloses,50);
@@ -271,7 +304,7 @@ Deno.serve(async(req)=>{
     const confluence=buildConfluence(look,trend,structure,sweepHigh,sweepLow,activeFvg,demandZone,supplyZone,atr);
     const orderBlock=demandZone||supplyZone;
     const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
-    return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
+    return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
     }catch(err){return {timeframe:label,status:"feed_unavailable",candle_count:0,error:err instanceof Error?err.message:"Feed timeframe tidak tersedia"};}
    });
    const settled=await Promise.all(tasks);
