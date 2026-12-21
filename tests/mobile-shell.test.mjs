@@ -104,5 +104,5 @@ test('drawer backdrop is below the drawer and header trigger on mobile',()=>{
 });
 test('desktop hidden state cannot be forced visible by the previous v14 rule',()=>{
  assert.match(html,/#mainNavMenu\.hidden\{display:none!important\}/);
- assert.match(css,/@media\(min-width:768px\)[^}]*#mainNavMenu:not\(\.hidden\)\{display:flex!important/);
+ assert.match(css,/html body #mainNavMenu:not\(\.hidden\)\{display:flex!important/);
 });
