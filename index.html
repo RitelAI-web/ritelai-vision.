@@ -7432,3 +7432,62 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+
+
+<script id="ritelai-owner-exclusive-access-v23">
+(function(){
+ if(window.__ritelaiOwnerExclusiveV23)return;
+ window.__ritelaiOwnerExclusiveV23=true;
+ const OWNER_TABS=new Set(['zero-floating','signals','bias','smc','methods']);
+ const OWNER_IDS=['ownerZeroFloatingPanel','ownerAutoBiasPanel','ownerRlmFramework','xauMethodLibrary','ownerNewsIntelligence','ownerZeroPushQuick','ozfLiveWorkbenchV18','rvOutcomeDashboard'];
+ const isOwner=()=>!!window.currentUser&&typeof window.isOwnerRole==='function'&&window.isOwnerRole(window.currentRole);
+ function gate(){
+  const allowed=isOwner();
+  OWNER_TABS.forEach(key=>{
+   const panel=document.getElementById('tab-'+key);
+   if(panel){panel.classList.toggle('hidden',!allowed);panel.setAttribute('aria-hidden',String(!allowed));}
+   document.querySelectorAll('[data-tab="'+key+'"],[data-rv-nav="'+key+'"]').forEach(el=>{
+    el.classList.toggle('hidden',!allowed);el.hidden=!allowed;el.setAttribute('aria-hidden',String(!allowed));
+   });
+  });
+  OWNER_IDS.forEach(id=>{
+   const el=document.getElementById(id);
+   if(el)el.classList.toggle('hidden',!allowed);
+  });
+  const launcher=document.getElementById('workspaceLauncher');
+  if(launcher)launcher.querySelectorAll('[data-tab="zero-floating"],[data-tab="signals"],[data-tab="bias"],[data-tab="smc"],[data-tab="methods"],[data-workspace="zero-floating"],[data-workspace="signals"],[data-workspace="bias"],[data-workspace="smc"],[data-workspace="methods"]').forEach(el=>{el.classList.toggle('hidden',!allowed);el.hidden=!allowed;});
+  const ownerNav=document.getElementById('ownerZeroFloatingNavBtn');
+  if(ownerNav){ownerNav.classList.toggle('hidden',!allowed);ownerNav.hidden=!allowed;}
+  const adminNav=document.getElementById('adminTopBtn');
+  if(adminNav)adminNav.classList.toggle('hidden',!allowed);
+ }
+ const original=window.showTab;
+ if(typeof original==='function'&&!original.__ownerV23){
+  const guarded=function(name,btn){
+   const key=String(name||'').toLowerCase();
+   if(OWNER_TABS.has(key)&&!isOwner()){
+    if(typeof window.toast==='function')window.toast('Fitur ini khusus akun Owner.');
+    gate();return;
+   }
+   return original.apply(this,arguments);
+  };
+  guarded.__ownerV23=true;
+  window.showTab=guarded;
+ }
+ function start(){
+  gate();
+  const observer=new MutationObserver(gate);
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('focus',gate);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)gate();});
+  // Re-apply after the existing auth handler updates role and user state.
+  const auth=window.setAuthUI;
+  if(typeof auth==='function'&&!auth.__ownerV23){
+   const wrapped=function(){const result=auth.apply(this,arguments);gate();return result;};
+   wrapped.__ownerV23=true;window.setAuthUI=wrapped;
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
