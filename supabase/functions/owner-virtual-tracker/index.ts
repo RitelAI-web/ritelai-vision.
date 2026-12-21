@@ -265,7 +265,7 @@ Deno.serve(async(req)=>{
       const trackedReason="ZERO FLOATING · SETUP TRACKED · "+tf+" "+sig.side+" "+sig.symbol+" · pips dihitung sejak setup diterbitkan; harga entry acuan mengikuti entry setup · "+String(sig.reason||"");
       const {data:tracked,error:trackError}=await db.from("owner_virtual_positions").insert({
        user_id:userId,symbol:sig.symbol,side:sig.side,timeframe:tf,entry_price:entry,current_price:entry,
-       stop_loss:sl,take_profit_1:tp1,take_profit_2:tp2,take_profit_3:tp3,current_pips:0,best_pips:0,protected_pips:0,
+       stop_loss:sl,initial_stop_loss:sl,take_profit_1:tp1,take_profit_2:tp2,take_profit_3:tp3,current_pips:0,best_pips:0,protected_pips:0,
        status:"OPEN",reason:trackedReason,confluence_score:Number(sig.confluence_score||0),
        source:"Zero Floating published setup · "+sig.symbol+" · "+tf,opened_at:sig.created_at||nowIso
       }).select("*").single();
@@ -309,7 +309,7 @@ Deno.serve(async(req)=>{
       const reason="ZERO FLOATING · ENTRY VALID LIVE · "+tf+" "+side+" "+symbol+" · harga live berada di zona entry · struktur searah terkonfirmasi · "+(qualified.fvgConfluence?"FVG searah · ":"")+(qualified.obConfluence?"Order Block searah · ":"")+"konfluensi "+score+"% (bukan win rate).";
       const {data:inserted,error:ie}=await db.from("owner_virtual_positions").insert({
        user_id:userId,symbol,side,timeframe:tf,entry_price:entry,current_price:live,
-       stop_loss:sl,take_profit_1:side==="BUY"?entry+2*risk:entry-2*risk,
+       stop_loss:sl,initial_stop_loss:sl,take_profit_1:side==="BUY"?entry+2*risk:entry-2*risk,
        take_profit_2:side==="BUY"?entry+3*risk:entry-3*risk,take_profit_3:side==="BUY"?entry+4*risk:entry-4*risk,current_pips:0,best_pips:0,
        protected_pips:0,status:"OPEN",reason,confluence_score:score,source:"BiQuote live · Zero Floating "+tf
       }).select("*").single();
@@ -399,7 +399,7 @@ Deno.serve(async(req)=>{
      }catch{}
      if(structureInvalid){
       const closedAt=new Date().toISOString();
-      const riskDistance=Math.abs(Number(p.entry_price)-Number(p.stop_loss));
+      const riskDistance=Math.abs(Number(p.entry_price)-Number(p.initial_stop_loss??p.stop_loss));
        const realizedR=riskDistance>0?((p.side==="BUY"?now-Number(p.entry_price):Number(p.entry_price)-now)/riskDistance):null;
        const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_INVALID",closed_at:closedAt,close_price:now,close_pips:+raw.toFixed(2),realized_r:realizedR===null?null:+realizedR.toFixed(3),close_reason:structureReason,last_tick_at:closedAt};
       const {error:closeError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1","TP2"]);
