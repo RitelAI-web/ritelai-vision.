@@ -64,3 +64,12 @@ test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constitu
 test('market engine normalizes owner role aliases with spaces and hyphens', () => {
   assert.match(source, /replace\(\/\[\\s-\]\+\/g,"_"\)/);
 });
+
+test('ADX14 uses Wilder-smoothed directional movement rather than a single-window DX proxy', () => {
+  const engine = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+  assert.match(engine, /trSm=trSm-trSm\/n\+tr\[i\]/);
+  assert.match(engine, /plusSm=plusSm-plusSm\/n\+plus\[i\]/);
+  assert.match(engine, /minusSm=minusSm-minusSm\/n\+minus\[i\]/);
+  assert.match(engine, /adxValue=\(\(adxValue\*\(n-1\)\)\+dx\[i\]\)\/n/);
+  assert.doesNotMatch(engine, /ADX proxy/);
+});
