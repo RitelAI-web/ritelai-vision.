@@ -1,6 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RitelAI Chart Vision">
-<rect width="512" height="512" rx="104" fill="#fff"/>
-<g fill="#111820"><path d="M78 112h270l48 48H126z"/><path d="M176 190h238l-48 48H224v190h-68V238h-28z"/><path d="M314 238h76l66 66-48 48-66-66h-28z"/><path d="M350 112h84l48 48h-84z"/></g>
-<path d="M224 238h54v190h-54z" fill="#0e6470"/><path d="M278 374l42-42 48 48-42 42z" fill="#0e6470"/>
-<rect x="13" y="13" width="486" height="486" rx="94" fill="none" stroke="#dce4e8" stroke-width="3"/>
+  <defs>
+    <linearGradient id="emerald" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#087b58"/><stop offset=".55" stop-color="#16b978"/><stop offset="1" stop-color="#b8f52d"/></linearGradient>
+    <linearGradient id="graphite" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#303943"/><stop offset="1" stop-color="#101820"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#10251c" flood-opacity=".14"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#f9fbf8"/>
+  <rect x="12" y="12" width="488" height="488" rx="100" fill="none" stroke="#e4ece5" stroke-width="3"/>
+  <g filter="url(#shadow)">
+    <path d="M104 116h194c70 0 113 39 113 101 0 47-25 80-69 94l83 91h-91l-73-83h-77v83h-80V116zm80 68v70h104c27 0 42-13 42-35s-15-35-42-35H184z" fill="url(#graphite)"/>
+    <path d="M105 340c49 48 128 70 208 42 48-17 79-48 105-91" fill="none" stroke="url(#emerald)" stroke-width="22" stroke-linecap="round"/>
+    <path d="M115 347c49 25 101 30 150 16" fill="none" stroke="#b8f52d" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+  </g>
+  <g stroke="url(#emerald)" stroke-width="9" stroke-linecap="round">
+    <path d="M184 284v42M184 298v-28"/>
+    <path d="M224 253v59M224 270v-36"/>
+    <path d="M264 236v46M264 248v-30"/>
+    <path d="M304 211v54M304 226v-36"/>
+  </g>
+  <g fill="#a9ed32"><circle cx="385" cy="123" r="8"/><path d="M385 91v64M353 123h64" stroke="#a9ed32" stroke-width="5" stroke-linecap="round"/></g>
 </svg>
