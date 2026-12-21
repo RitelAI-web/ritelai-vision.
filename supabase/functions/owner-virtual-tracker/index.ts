@@ -281,6 +281,10 @@ Deno.serve(async(req)=>{
       if(!side)continue;
       // A running position may only be opened from a fully qualified LIVE candidate.
       // All TFs are scanned, but weak / waiting-retest candidates remain candidates, not positions.
+      const ev=(row.events||[]).map((x:any)=>String(x.type||""));
+      const confirmation=side==="BUY"
+       ?ev.some((x:string)=>/BULLISH BOS|LIQUIDITY SWEEP LOW|BULLISH CHoCH/.test(x))
+       :ev.some((x:string)=>/BEARISH BOS|LIQUIDITY SWEEP HIGH|BEARISH CHoCH/.test(x));
       const qualified=candidates.find((c:any)=>c.tf===tf&&c.sideTf===side);
       if(!qualified||qualified.stageTf!=="FRESH"||!qualified.structureTf||(!qualified.fvgConfluence&&!qualified.obConfluence)||!confirmation)continue;
       const zone={low:qualified.loTf,high:qualified.hiTf};
@@ -291,10 +295,6 @@ Deno.serve(async(req)=>{
       const atr=ranges.length?ranges.reduce((a:number,b:number)=>a+b,0)/ranges.length:0;
       if(!(atr>0))continue;
       const near=quoteLive&&live>=lo-atr*.35&&live<=hi+atr*.35;
-      const ev=(row.events||[]).map((x:any)=>String(x.type||""));
-      const confirmation=side==="BUY"
-       ?ev.some((x:string)=>/BULLISH BOS|LIQUIDITY SWEEP LOW|BULLISH CHoCH/.test(x))
-       :ev.some((x:string)=>/BEARISH BOS|LIQUIDITY SWEEP HIGH|BEARISH CHoCH/.test(x));
       const livePad=Math.max((hi-lo)*.5,Math.abs(live)*.0002);
       const liveInEntry=quoteLive&&live>=lo&&live<=hi;
       if(!quoteLive||!near||!liveInEntry)continue;
