@@ -173,96 +173,49 @@ body.rv-drawer-open{
 #ritelai-startup-splash{touch-action:none!important}
 
 
-/* v24: never lock the document scroll or let the navigation scrim intercept workspace taps. */
-html,html body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important}
-html body.rv-drawer-open{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important;overscroll-behavior:auto!important}
-html body #rvNavBackdrop,html body #rvNavBackdrop:not(.hidden),html body .rv-nav-backdrop,html body .rv-nav-backdrop:not(.hidden){pointer-events:none!important;touch-action:none!important}
-html body #mainNavMenu:not(.hidden){pointer-events:auto!important;touch-action:pan-y!important;z-index:2147483001!important}
-html body #mainNavMenu:not(.hidden) *{pointer-events:auto!important}
-html body #navMenuToggle{pointer-events:auto!important;touch-action:manipulation!important;z-index:2147483002!important}
-html body #ritelai-startup-splash{display:none!important;visibility:hidden!important;pointer-events:none!important}
-
-
-/* v26: single final hit-testing contract; drawer above a clickable scrim. */
-html,body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y!important}
-body,body.rv-drawer-open{position:static!important;overflow-y:auto!important;touch-action:pan-y!important}
+/* v31: one authoritative touch/overlay contract. Earlier emergency overrides are intentionally consolidated here. */
+html,html body{
+ height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:auto!important;touch-action:pan-y!important;
+}
+html body.rv-drawer-open{position:static!important;overflow-y:auto!important;touch-action:pan-y!important}
 #rvScrollProgress,#ritelai-startup-splash,.rv-motion-orb,.rv-hero-decoration,[data-rv-decoration="true"]{pointer-events:none!important}
-#mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
-#rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
-@media(max-width:767px){
- html body #navMenuToggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:10003!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #rvNavBackdrop:not(.hidden){display:block!important;position:fixed!important;inset:0!important;z-index:10001!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #mainNavMenu:not(.hidden){display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;z-index:10002!important;pointer-events:auto!important;visibility:visible!important;opacity:1!important;touch-action:pan-y!important;overscroll-behavior:contain!important;background:#fff!important}
- html body #mainNavMenu:not(.hidden) .navbtn{display:flex!important;min-height:46px!important;width:100%!important;flex:0 0 auto!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #mainNavMenu:not(.hidden) .nav-group-label{display:block!important;width:100%!important}
- html body .rv-native-bottom{z-index:999!important;pointer-events:auto!important}
- html body main button,html body main a,html body main input,html body main select,html body main textarea{pointer-events:auto!important;touch-action:manipulation!important}
+#ritelai-startup-splash{display:none!important;visibility:hidden!important;touch-action:none!important}
+#mainNavMenu.hidden,#rvNavBackdrop.hidden{
+ display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
 }
-@media(min-width:768px){html body #navMenuToggle{display:none!important}html body #mainNavMenu.hidden{display:none!important}html body #mainNavMenu:not(.hidden){display:flex!important;position:relative!important;pointer-events:auto!important}}
-
-
-/* v27 emergency final authority: keep the page scrollable and prevent the nav scrim from covering workspace controls. */
-html,html body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y!important}
-html body,html body.rv-drawer-open{position:static!important;overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important;overscroll-behavior:auto!important}
-#rvScrollProgress,#ritelai-startup-splash,#ritelOwnerActualOverlay,.rv-motion-orb,.rv-hero-decoration,[data-rv-decoration="true"]{pointer-events:none!important}
-#rvNavBackdrop,#rvNavBackdrop:not(.hidden),.rv-nav-backdrop,.rv-nav-backdrop:not(.hidden){pointer-events:none!important;touch-action:none!important}
-#rvNavBackdrop.hidden,#mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
-#mainNavMenu:not(.hidden){visibility:visible!important;pointer-events:auto!important;touch-action:pan-y!important}
-#mainNavMenu:not(.hidden) *{pointer-events:auto!important}
+#mainNavMenu:not(.hidden){visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 @media(max-width:767px){
- html body #navMenuToggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important;z-index:2147483002!important}
- html body #mainNavMenu:not(.hidden){display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;z-index:2147483001!important;pointer-events:auto!important;visibility:visible!important;touch-action:pan-y!important;background:#fff!important}
- html body #mainNavMenu:not(.hidden) .navbtn{pointer-events:auto!important;touch-action:manipulation!important;min-height:46px!important}
+ html body #navMenuToggle{
+  display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;
+  z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important;
+ }
+ html body #rvNavBackdrop:not(.hidden){
+  display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+  z-index:2147483000!important;visibility:visible!important;opacity:1!important;
+  pointer-events:auto!important;touch-action:manipulation!important;
+ }
+ html body #mainNavMenu:not(.hidden){
+  display:flex!important;position:fixed!important;inset:0 auto 0 0!important;
+  width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  z-index:2147483001!important;visibility:visible!important;opacity:1!important;
+  pointer-events:auto!important;touch-action:pan-y!important;background:#fff!important;
+ }
+ html body #mainNavMenu:not(.hidden) .navbtn,
+ html body #mainNavMenu:not(.hidden) button,
+ html body #mainNavMenu:not(.hidden) a{
+  display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;
+ }
  html body .rv-native-bottom,html body .rv-native-bottom button{pointer-events:auto!important;touch-action:manipulation!important}
-}
-
-
-/* v28: deterministic Android document scrolling and closed-overlay hit testing. */
-html{overflow-x:hidden!important;overflow-y:auto!important;min-height:100%!important;height:auto!important;overscroll-behavior-y:auto!important}
-html body{overflow-x:hidden!important;overflow-y:auto!important;min-height:100%!important;height:auto!important;position:static!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
-html body.rv-drawer-open{overflow-y:auto!important;position:static!important;touch-action:pan-y!important;overscroll-behavior:auto!important}
-html body #rvNavBackdrop.hidden,html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #rvScrollProgress,html body #ritelai-startup-splash{pointer-events:none!important}
-html body #ritelOwnerActualOverlay{pointer-events:none!important}
-html body #ritelOwnerActualOverlay>div{pointer-events:auto!important}
-html body main,html body main *{touch-action:pan-y}
-html body button,html body a,html body input,html body select,html body textarea,[role="button"]{touch-action:manipulation}
-@media(max-width:767px){
- html body #mainNavMenu:not(.hidden){z-index:2147483001!important;pointer-events:auto!important;touch-action:pan-y!important}
- html body #navMenuToggle{z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #rvNavBackdrop:not(.hidden){z-index:2147483000!important;pointer-events:none!important}
-}
-
-
-/* v29: final deterministic mobile hit-testing and hidden-state contract. */
-html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #rvNavBackdrop{pointer-events:none!important;touch-action:none!important}
-html body #mainNavMenu:not(.hidden){visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-html body #mainNavMenu:not(.hidden) *{pointer-events:auto!important}
-html body #ritelai-startup-splash,html body #rvScrollProgress,html body .rv-motion-orb,html body .rv-hero-decoration{pointer-events:none!important}
-html body,html body.rv-drawer-open{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;position:static!important;touch-action:pan-y!important}
-@media(max-width:767px){
- html body #navMenuToggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #mainNavMenu:not(.hidden){display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;z-index:2147483001!important;background:#fff!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:pan-y!important;overscroll-behavior:contain!important}
- html body #mainNavMenu:not(.hidden) .navbtn{display:flex!important;flex:0 0 auto!important;width:100%!important;min-height:46px!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #rvNavBackdrop:not(.hidden){display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body .rv-native-bottom,html body .rv-native-bottom button{z-index:999!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body main button,html body main a,html body main input,html body main select,html body main textarea{pointer-events:auto!important;touch-action:manipulation!important}
+ html body main button,html body main a,html body main input,html body main select,html body main textarea{
+  pointer-events:auto!important;touch-action:manipulation!important;
+ }
 }
 @media(min-width:768px){
  html body #navMenuToggle{display:none!important}
- html body #mainNavMenu.hidden{display:none!important}
- html body #mainNavMenu:not(.hidden){position:relative!important;pointer-events:auto!important}
+ html body #rvNavBackdrop{display:none!important;visibility:hidden!important;pointer-events:none!important}
+ html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+ html body #mainNavMenu:not(.hidden){display:flex!important;position:relative!important;z-index:10!important;pointer-events:auto!important}
 }
-
-
-/* v30: single final navigation hit-test contract. Hidden means absent from layout and hit testing on every viewport. */
-html body #mainNavMenu.hidden,html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #mainNavMenu:not(.hidden){visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-@media(max-width:767px){
- html body #rvNavBackdrop:not(.hidden){display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #mainNavMenu:not(.hidden){display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;flex-direction:column!important;z-index:2147483001!important;pointer-events:auto!important;touch-action:pan-y!important;background:#fff!important}
- html body #navMenuToggle{z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important}
-}
-@media(min-width:768px){html body #rvNavBackdrop{display:none!important;pointer-events:none!important}html body #mainNavMenu:not(.hidden){display:flex!important;position:relative!important;z-index:10!important}}
