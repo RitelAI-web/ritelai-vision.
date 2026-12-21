@@ -61,9 +61,14 @@ Deno.serve(async(req)=>{
    const {data:profile,error:profileError}=await admin.from("profiles").select("role").eq("id",userData.user.id).maybeSingle();
    if(profileError)throw profileError;
    if(!profile||!["owner","super_admin"].includes(String(profile.role||"").toLowerCase()))return reply({error:"Tes push hanya untuk OWNER"},403);
+   const testBucket=Math.floor(Date.now()/600000);
+   const testKey="owner-push-test:"+userData.user.id+":"+testBucket;
+   const {error:claimError}=await admin.from("push_event_deliveries").insert({event_key:testKey});
+   if(claimError?.code==="23505")return reply({error:"Tes push dibatasi satu kali setiap 10 menit agar Chrome tidak menandai situs sebagai spam. Tunggu sebentar sebelum tes lagi."},429);
+   if(claimError)throw claimError;
    const {data:subs,error:subError}=await admin.from("push_subscriptions").select("id,subscription").eq("user_id",userData.user.id);
-   if(subError)throw subError;
-   if(!subs?.length)return reply({error:"Langganan push perangkat ini belum terdaftar. Aktifkan izin notifikasi terlebih dahulu."},409);
+   if(subError){await admin.from("push_event_deliveries").delete().eq("event_key",testKey);throw subError;}
+   if(!subs?.length){await admin.from("push_event_deliveries").delete().eq("event_key",testKey);return reply({error:"Langganan push perangkat ini belum terdaftar. Aktifkan izin notifikasi terlebih dahulu."},409);}
    const publicKey="BFFqStWjPiRarL3JUvF8BnmM3GWBA5Go8_REDbNi11PTe5n6-0ciBtnJY10KQubNJ69Ve3TdI28ADv398LvSvo8";
    const {data:privateKey,error:privateKeyError}=await admin.rpc("get_news_push_vapid_private_key");
    if(privateKeyError||!privateKey)return reply({error:"VAPID private key belum tersedia di Supabase Vault"},503);
@@ -71,10 +76,11 @@ Deno.serve(async(req)=>{
    webpush.setVapidDetails(subject,publicKey,String(privateKey));
    let delivered=0,failed=0;
    for(const sub of subs){
-    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"TEST MODE SIAGA RITELAI",body:"Tes push berhasil dikirim ke perangkat Owner.",url:"./?tab=news",tag:"ritelai-owner-push-test-"+Date.now()}),{TTL:300,urgency:"high"});delivered++;}
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"TEST MODE SIAGA RITELAI",body:"Tes push berhasil dikirim ke perangkat Owner.",url:"./?tab=news",tag:"ritelai-owner-push-test-"+testBucket,renotify:false}),{TTL:300,urgency:"high"});delivered++;}
     catch(err:any){failed++;if(err?.statusCode===404||err?.statusCode===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);}
    }
-   return reply({status:delivered?"sent":"failed",delivered,failed});
+   if(!delivered)await admin.from("push_event_deliveries").delete().eq("event_key",testKey);
+   return reply({status:delivered?"sent":"failed",delivered,failed,cooldown_minutes:10});
   }
   const serviceRole=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
   const isServiceCall=!!serviceRole&&req.headers.get("Authorization")===`Bearer ${serviceRole}`;
@@ -142,7 +148,7 @@ Deno.serve(async(req)=>{
    const bodyText=["Actual: "+actual,"Forecast: "+fmt(e.forecast??e.consensus??e.estimate),"Previous: "+fmt(e.previous??e.prior),"Revisi previous: "+fmt(e.revisedPrevious??e.revised_previous),"Surprise: "+surprise,"Bias awal: "+usdBias,"Gold: "+goldBias,"Sumber: "+String(e.eventSource||e.source||payload.calendarSource||"Calendar feed"),"Konfirmasi DXY, yield, spread, dan price action sebelum entry."].join(" · ");
    let delivered=false;
    for(const sub of ownerSubs){
-    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+deliveryKey,priority:"high"}),{TTL:300,urgency:"high"});delivered=true;}
+    try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-actual-"+eventId,renotify:false,priority:"high"}),{TTL:300,urgency:"high"});delivered=true;}
     catch(err:any){actualFailed++;if(err?.statusCode===404||err?.statusCode===410)await admin.from("push_subscriptions").delete().eq("id",sub.id);}
    }
    if(delivered){const {error:markError}=await admin.from("push_event_deliveries").insert({event_key:deliveryKey});if(markError&&markError.code!=="23505")throw markError;actualSent++;}
@@ -163,7 +169,7 @@ Deno.serve(async(req)=>{
    // All scheduled reminders are Owner-only. Never broadcast market alerts to customer subscriptions.
    for(const sub of ownerSubs){
     try{
-     await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-"+key,priority:"high"}),{TTL:300,urgency:"high"});
+     await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-reminder-"+key,renotify:false,priority:"high"}),{TTL:300,urgency:"high"});
      delivered=true;
     }catch(err:any){
      failed++;
