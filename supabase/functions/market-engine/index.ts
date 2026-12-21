@@ -301,7 +301,7 @@ Deno.serve(async(req)=>{
        const base=hourly.data.map((b:any)=>({openTime:new Date(b.open_time).toISOString(),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(Number.isFinite)).reverse();
        const rebuilt=aggregateClosedHourlyBars(base,aggregateHours);
        const age=rebuilt.length?Date.now()-Date.parse(rebuilt[rebuilt.length-1].openTime):Infinity;
-       if(rebuilt.length>bars.length&&Number.isFinite(age)&&age>=0&&age<=span*3){bars=rebuilt;feedSource="SUPABASE_H1_AGGREGATE";}
+       if(rebuilt.length>bars.length&&Number.isFinite(age)&&age>=0&&age<=(timeframeMs[label]||60000)*3){bars=rebuilt;feedSource="SUPABASE_H1_AGGREGATE";}
       }
      }catch(cacheError){console.error("market-engine hourly aggregate fallback failed",{symbol,timeframe:label,error:cacheError instanceof Error?cacheError.message:"hourly cache read failed"});}
     }
