@@ -345,6 +345,7 @@ Deno.serve(async(req)=>{
      }
     }catch(e){pushResult.status="error";pushResult.error=String(e).slice(0,180);}
    }
+   console.log("ZERO_FLOATING_SCAN_DIAGNOSTICS",JSON.stringify({active_symbol:scanSymbols[0],results:results.map((x:any)=>({symbol:x.symbol,valid_timeframes:x.valid_timeframes,candidate_timeframes:x.candidate_timeframes,quote_status:x.quote_status,quote_age_seconds:x.quote_age_seconds,diagnostics:x.diagnostics,error:x.error}))}));
    const telegramDispatch:any={status:"disabled_by_user",sent:0,failed:0};
    return reply({status:"ok",active_symbol:scanSymbols[0],scheduled_symbols:scanSymbols,scanned:scanSymbols.length,scan_scope:"WIB_PRIORITY",created_count:created.length,created:created.map((x:any)=>x.position),fresh_signal_count:freshCreated.length,fresh_signals_created:freshCreated,push_notification:pushResult,telegram_dispatch:telegramDispatch,results,warning:"Posisi virtual website, bukan transaksi broker."});
   }
