@@ -6488,64 +6488,7 @@ html body main .panel :where(.text-violet-100,.text-violet-200,.text-fuchsia-100
 <!-- End RitelAI workspace contrast + single navigation row v20 -->
 
 <!-- RitelAI mobile drawer trigger fix v19 -->
-<style id="ritelai-mobile-drawer-trigger-v19">
-@media(max-width:767px){
- html body #navMenuToggle{
-  display:grid!important;place-items:center!important;flex:0 0 42px!important;
-  width:42px!important;height:42px!important;min-height:42px!important;
-  padding:0!important;margin:0!important;border:1px solid #dce7e2!important;
-  border-radius:12px!important;background:#f7faf8!important;color:#0f766e!important;
-  box-shadow:0 2px 8px rgba(15,23,42,.06)!important;cursor:pointer!important;
-  position:relative!important;z-index:10003!important;pointer-events:auto!important;
- }
- html body #navMenuToggle i{font-size:17px!important;line-height:1!important}
- html body #navMenuToggle[aria-expanded="true"]{background:#ecfdf5!important;border-color:#99f6e4!important}
- html body.rv-drawer-open{overflow:hidden!important;overscroll-behavior:contain!important}
- html body #rvNavBackdrop:not(.hidden){display:block!important}
-}
-@media(min-width:768px){html body #navMenuToggle{display:none!important}}
 
-/* Mobile readability hotfix: preserve light surfaces and readable contrast on risk/analysis panels. */
-@media(max-width:760px){
-  body main [class*="bg-slate-950"], body main [class*="bg-slate-900"],
-  body main [class*="bg-[#07111f]"], body main [class*="bg-[#0b1220]"]{
-    background:#f4f8fc!important;color:#243750!important;
-  }
-  body main [class*="bg-slate-950"] *, body main [class*="bg-slate-900"] *,
-  body main [class*="bg-[#07111f]"] *, body main [class*="bg-[#0b1220]"] *{
-    color:#344960;
-  }
-  body main [class*="bg-slate-950"] .muted, body main [class*="bg-slate-900"] .muted{
-    color:#64748b!important;
-  }
-}
-
-/* Explicit mobile contrast fixes for the exact analysis/risk cards visible in production. */
-@media(max-width:760px){
- #riskBudgetCard,#riskBudgetCard *,
- #autoRiskAmount,#autoRiskDistance,
- #analysisResult,#analysisResult *,
- #analysisResult~*{
-   color:#26384d!important;
- }
- #riskBudgetCard,
- #tab-analyze #analysisResult,
- #tab-analyze #analysisResult~div{
-   background:#f3f7fb!important;
-   border-color:#d5e0ea!important;
- }
- #riskBudgetCard .muted,#riskBudgetCard p,
- #tab-analyze #analysisResult .muted{
-   color:#60748a!important;
- }
- #riskBudgetCard #riskBudgetAmount,
- #riskBudgetCard #riskBudgetStatus,
- #autoRiskAmount{color:#087f8c!important}
- #tab-analyze #analysisResult{
-   color:#26384d!important;
- }
-}
-</style>
 
 <style id="ritelai-final-light-auto-methods-v1">
 html,body{background:#f3f7fb!important;color:#172b43!important}
