@@ -60,3 +60,19 @@ test('market analysis includes CCI and Ichimoku without fabricated defaults',()=
  assert.equal(short.indicators.cci20,null);
  assert.equal(short.indicators.ichimoku,null);
 });
+
+test('ATR uses Wilder smoothing and seeds from the first full true-range window',()=>{
+ const c=[
+  {time:1,open:10,high:12,low:9,close:11},
+  {time:2,open:11,high:14,low:10,close:13},
+  {time:3,open:13,high:15,low:12,close:14},
+  {time:4,open:14,high:16,low:13,close:15},
+  {time:5,open:15,high:20,low:14,close:19},
+ ];
+ const result=atr(c,3);
+ const tr1=4,tr2=3,tr3=6;
+ assert.equal(result[2],null);
+ assert.equal(result[3],(tr1+tr2+tr3)/3);
+ assert.equal(result[4],((tr1+tr2+tr3)/3*2+6)/3);
+ assert.throws(()=>atr(c,0));
+});
