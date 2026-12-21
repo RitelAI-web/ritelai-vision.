@@ -6,8 +6,8 @@ import { spawnSync } from 'node:child_process';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('modal open/close handlers tolerate missing modal targets', () => {
-  assert.match(html, /function openModal\\(id\\)\\{const m=document\\.getElementById\\(id\\);if\\(!m\\)\\{console\\.warn\\('Modal tidak ditemukan:',id\\);return false;\\}/);
-  assert.match(html, /function closeModal\\(id\\)\\{const m=document\\.getElementById\\(id\\);if\\(!m\\)\\{console\\.warn\\('Modal tidak ditemukan:',id\\);return false;\\}/);
+  assert.match(html, /function openModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
+  assert.match(html, /function closeModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
 });
 
 test('website shell and mobile navigation remain present', () => {
@@ -106,11 +106,11 @@ test('fixed mobile navigation handlers are exported from the app closure', () =>
   assert.match(html, /window\.ritelaiQuickAccess\s*=\s*async function/);
   for (const key of ['market','journal','news','analyze']) {
     assert.match(html, new RegExp("data-rv-quick=\"" + key + "\""));
-    assert.match(html, new RegExp("ritelaiQuickAccess\\('" + key + "'\\)"));
+    assert.match(html, new RegExp("ritelaiQuickAccess\('" + key + "'\)"));
   }
   assert.match(html, /onclick="window\.ritelMobileNavigate\('analyze',event\)"/);
   for (const destination of ['home','market','analyze']) {
-    assert.match(html, new RegExp("ritelMobileNavigate\\('" + destination + "',event\\)"));
+    assert.match(html, new RegExp("ritelMobileNavigate\('" + destination + "',event\)"));
   }
   assert.doesNotMatch(html, /data-rv-nav="menu"/);
   assert.match(html, /id="navMenuToggle"[^>]*onclick="window\.toggleMainNav\(\)"/);
