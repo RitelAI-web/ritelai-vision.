@@ -13,11 +13,13 @@
   el.toggleAttribute('inert',hidden);
  };
  function applyState(open,{focus=false}={}){
-  opened=mobileQuery.matches&&!!open;
-  menu.classList.toggle('hidden',!opened);
-  setA11y(menu,!opened);
-  menu.style.pointerEvents=opened?'auto':'none';
-  menu.style.visibility=opened?'visible':'hidden';
+  const isMobile=mobileQuery.matches;
+  opened=isMobile&&!!open;
+  const menuHidden=isMobile&&!opened;
+  menu.classList.toggle('hidden',menuHidden);
+  setA11y(menu,menuHidden);
+  menu.style.pointerEvents=menuHidden?'none':'auto';
+  menu.style.visibility=menuHidden?'hidden':'visible';
   menu.style.zIndex=opened?'2147483001':'';
   menu.style.position=opened?'fixed':'';
   menu.style.inset=opened?'0 auto 0 0':'';
