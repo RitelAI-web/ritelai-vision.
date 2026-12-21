@@ -42,7 +42,8 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
    const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??null;
    const rawTime=typeof quoteTime==="number"?quoteTime:String(quoteTime??"").trim();
    const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
-   const age=Number.isFinite(Number(q.quoteAgeSeconds))?Number(q.quoteAgeSeconds):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
+   const hasAge=q.quoteAgeSeconds!==null&&q.quoteAgeSeconds!==undefined&&q.quoteAgeSeconds!==""&&Number.isFinite(Number(q.quoteAgeSeconds));
+   const age=hasAge?Number(q.quoteAgeSeconds):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
    const candidates=[q.mid,q.price,q.lastPrice,q.last,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),q.bid,q.ask];
    const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
    const marketState=String(q.marketState??q.market_state??"").toUpperCase();
