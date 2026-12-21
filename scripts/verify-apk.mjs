@@ -21,14 +21,14 @@ unzipEntry('res/mipmap-xxxhdpi-v4/ic_launcher.png');
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 if (sha(source) !== sha(packagedHtml)) throw new Error('Packaged index.html differs from repository index.html.');
 const html = packagedHtml.toString('utf8');
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-  .filter(([, attrs, code]) => !/\\bsrc\\s*=/.test(attrs) && code.trim().length > 0);
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter(([, attrs, code]) => !/\bsrc\s*=/.test(attrs) && code.trim().length > 0);
 if (inlineScripts.length === 0) throw new Error('No inline application scripts found.');
 for (let index = 0; index < inlineScripts.length; index++) {
   const check = spawnSync(process.execPath, ['--check', '-'], { input: inlineScripts[index][2], encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
   if (check.status !== 0) throw new Error(`Inline JavaScript block ${index + 1} failed syntax validation: ${check.stderr || check.stdout}`);
 }
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const uniqueIds = new Set(ids);
 if (uniqueIds.size < 300) throw new Error(`Unexpectedly low UI ID count: ${uniqueIds.size}`);
 const requiredMarkers = ['XAUUSD','BTCUSD','Supabase','FVG','CHOCH','BOS','Zero Floating','payment','history','simulator'];
