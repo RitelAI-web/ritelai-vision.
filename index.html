@@ -2949,13 +2949,16 @@ async function restoreOwnerNewsAlertMode(){
 async function testOwnerNewsPush(){
  if(!isOwnerRole(currentRole)||!supabaseClient){toast("Login OWNER diperlukan.");return;}
  const status=document.getElementById("ownerNewsAlertStatus");
- if(status)status.textContent="Mengirim notifikasi tes ke perangkat Owner...";
+ const button=document.querySelector('button[onclick="testOwnerNewsPush()"]');
+ if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent="Menunggu pengiriman tes...";}
+ if(status)status.textContent="Mengirim satu notifikasi tes. Tes berikutnya dibatasi 10 menit agar Chrome tidak menganggapnya spam.";
  try{
   const {data,error}=await supabaseClient.functions.invoke("news-push",{body:{action:"test"}});
   if(error||data?.error)throw new Error(data?.error||error.message);
-  if(status)status.textContent=data?.delivered>0?"Push tes berhasil dikirim ke "+data.delivered+" langganan perangkat. Periksa notifikasi HP.":"Push tes gagal dikirim.";
-  toast(data?.delivered>0?"Push tes berhasil dikirim.":"Push tes belum terkirim.");
- }catch(e){if(status)status.textContent="Tes push gagal: "+(e.message||"Periksa langganan notifikasi.");toast("Tes push gagal.");}
+  if(status)status.textContent=data?.delivered>0?"Push tes diterima layanan push untuk "+data.delivered+" perangkat Owner. Periksa banner Android.":"Push tes gagal dikirim.";
+  toast(data?.delivered>0?"Push tes dikirim.":"Push tes belum terkirim.");
+ }catch(e){if(status)status.textContent="Tes push: "+(e.message||"Periksa izin Chrome.");toast(e.message||"Tes push gagal.");}
+ finally{if(button){button.disabled=false;button.textContent=button.dataset.originalText||"Kirim Notifikasi Tes ke HP";}}
 }
 async function activateOwnerNewsAlertMode(){
  if(!isOwnerRole(currentRole)){toast("Mode Siaga News hanya untuk OWNER.");return;}
