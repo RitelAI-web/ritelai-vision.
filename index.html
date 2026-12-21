@@ -4794,16 +4794,16 @@ function renderAutomaticAIAnalysis(data,focus,symbol){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const fmt=v=>Number.isFinite(v)&&v>0?v.toLocaleString('en-US',{maximumFractionDigits:8}):'—';
  const cards=order.map(tf=>rows.find(x=>String(x.timeframe).toUpperCase()===tf)).filter(Boolean).map(row=>{
-  const decision=String(row?.confluence?.decision||'WAIT').toUpperCase();
+  const decision=String(row?.confluence?.decision||'WAIT').toUpperCase(),bias=String(row?.trend||'SIDEWAYS').toUpperCase();
   const swing=decision==='BUY'?Number(row?.nearest_swing_low):decision==='SELL'?Number(row?.nearest_swing_high):NaN;
   const risk=decision==='BUY'?mid-swing:swing-mid;
   const valid=row.status==='ok'&&live&&['BUY','SELL'].includes(decision)&&Number.isFinite(swing)&&swing>0&&risk>0&&risk/mid<0.05;
   const tp=valid?(decision==='BUY'?mid+2*risk:mid-2*risk):NaN;
-  const side=valid?decision:'WAIT',tone=side==='BUY'?'#087a58':side==='SELL'?'#b4234b':'#946200';
+  const side=valid?decision:'WAIT',tone=side==='BUY'?'#087a58':side==='SELL'?'#b4234b':bias==='BULLISH'?'#087a58':bias==='BEARISH'?'#b4234b':'#946200';
   const methods=Array.isArray(row?.confluence?.methods)?row.confluence.methods:[];
   const active=methods.filter(m=>m.active);
-  const reason=row.status!=='ok'?'Candle '+row.timeframe+' belum valid atau stale.':!live?'Quote broker belum LIVE atau sudah stale; entry ditahan.':!['BUY','SELL'].includes(decision)?(row.confluence?.reason||'Konfluensi metode belum memenuhi ambang BUY/SELL.'):'Sinyal '+row.timeframe+' tervalidasi dari '+active.length+' metode aktif.';
-  return '<article class="rounded-xl border p-3" style="background:#fff;border-color:#d8e3ed;color:#26384d"><div class="flex items-center justify-between gap-2 flex-wrap"><b class="text-sm">'+esc(row.timeframe)+'</b><span class="rounded-full px-3 py-1 text-xs font-extrabold" style="background:'+(side==='BUY'?'#dcfce7':side==='SELL'?'#ffe4e6':'#fef3c7')+';color:'+tone+'">'+side+(valid?' · VALID':' · WAIT')+'</span></div><div class="grid grid-cols-3 gap-2 mt-3"><div><small class="block muted">ENTRY</small><b class="text-sm">'+(valid?fmt(mid):'—')+'</b></div><div><small class="block muted">SL</small><b class="text-sm">'+(valid?fmt(swing):'—')+'</b></div><div><small class="block muted">TP · 2R</small><b class="text-sm">'+(valid?fmt(tp):'—')+'</b></div></div><p class="text-[11px] muted mt-2">'+esc(reason)+'</p><p class="text-[10px] muted mt-1">Metode aktif '+active.length+'/'+methods.length+' · candle '+esc(row.status||'unknown')+'</p></article>';
+  const reason=row.status!=='ok'?'Candle '+row.timeframe+' belum valid atau stale.':!live?'Quote broker belum LIVE atau sudah stale; entry ditahan.':!['BUY','SELL'].includes(decision)?(row.confluence?.reason||'Konfluensi entry belum memenuhi ambang BUY/SELL; arah bias tetap '+bias+'.'):'Sinyal '+row.timeframe+' tervalidasi dari '+active.length+' metode aktif.';
+  return '<article class="rounded-xl border p-3" style="background:#fff;border-color:#d8e3ed;color:#26384d"><div class="flex items-center justify-between gap-2 flex-wrap"><b class="text-sm">'+esc(row.timeframe)+'</b><span class="rounded-full px-3 py-1 text-xs font-extrabold" style="background:'+(side==='BUY'?'#dcfce7':side==='SELL'?'#ffe4e6':'#fef3c7')+';color:'+tone+'">'+'BIAS '+bias+' · ENTRY '+side+(valid?' · VALID':' · WAIT')+'</span></div><div class="grid grid-cols-3 gap-2 mt-3"><div><small class="block muted">ENTRY</small><b class="text-sm">'+(valid?fmt(mid):'—')+'</b></div><div><small class="block muted">SL</small><b class="text-sm">'+(valid?fmt(swing):'—')+'</b></div><div><small class="block muted">TP · 2R</small><b class="text-sm">'+(valid?fmt(tp):'—')+'</b></div></div><p class="text-[11px] muted mt-2">'+esc(reason)+'</p><p class="text-[10px] muted mt-1">Metode aktif '+active.length+'/'+methods.length+' · candle '+esc(row.status||'unknown')+'</p></article>';
  });
  const validRows=rows.filter(x=>x.status==='ok').length,validSignals=cards.filter(x=>x.includes(' · VALID')).length;
  const tfLabel=rows.map(x=>x.timeframe).join(' · ')||'Belum ada timeframe';
