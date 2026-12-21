@@ -73,3 +73,11 @@ test('separate virtual outcome panel is pruned after dynamically inserted headin
  assert.ok(html.includes("new MutationObserver(function(){prune();})"));
  assert.ok(!html.includes('node.dataset.ritelaiHistoryChecked'));
 });
+
+
+test('obsolete inline emergency overrides are removed; one shell controller owns drawer state',()=>{
+ for(const id of ['ritelai-v29-final-input-recovery','ritelai-v29-final-input-recovery-js','ritelai-mobile-hit-testing-v23','ritelai-v31-touch-contract','ritelai-v31-touch-contract-js']) assert.ok(!html.includes(id),id);
+ assert.ok(html.includes('ritelai-shell-v2.css?v=20261221-32'));
+ assert.ok(js.includes('window.toggleMainNav=setOpen'));
+ assert.ok(js.includes('m.toggleAttribute(\'inert\',!next)'));
+});
