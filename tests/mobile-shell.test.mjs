@@ -89,3 +89,20 @@ test('market overview mirrors actual bias and does not misread WAIT reasons as B
  assert.match(html,/const match=\/\^\(BUY\|SELL\)\(\?:\\s\|\$\)\/i\.exec\(label\)/);
  assert.doesNotMatch(html,/mirror\('rvDashBias','ownerAutoBiasPercent'/);
 });
+
+
+test('desktop navigation boots visible while mobile drawer boots closed',()=>{
+ assert.match(js,/const mobile=window\.matchMedia\('\(max-width: 767px\)'\)\.matches;\s*m\.classList\.toggle\('hidden',mobile\)/);
+ assert.match(js,/next=mobile\?\(typeof next==='boolean'\?next:m\.classList\.contains\('hidden'\)\):true/);
+ assert.match(css,/#mainNavMenu\.hidden,html body #rvNavBackdrop\.hidden\{display:none!important/);
+});
+test('drawer backdrop is below the drawer and header trigger on mobile',()=>{
+ const final=css.slice(css.lastIndexOf('v30: single final navigation hit-test contract'));
+ assert.match(final,/#rvNavBackdrop:not\(\.hidden\)[^{]*\{[^}]*z-index:2147483000!important/);
+ assert.match(final,/#mainNavMenu:not\(\.hidden\)[^{]*\{[^}]*z-index:2147483001!important/);
+ assert.match(final,/#navMenuToggle\{z-index:2147483002!important/);
+});
+test('desktop hidden state cannot be forced visible by the previous v14 rule',()=>{
+ assert.match(html,/#mainNavMenu\.hidden\{display:none!important\}/);
+ assert.match(css,/@media\(min-width:768px\)[^}]*#mainNavMenu:not\(\.hidden\)\{display:flex!important/);
+});
