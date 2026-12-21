@@ -27,7 +27,9 @@ test('shell interaction synchronizes hidden, inert, scrim and trigger states',()
 
 test('splash is non-interactive and removed within one second',()=>{
  assert.ok(js.includes('setTimeout(remove,900)'));
- assert.ok(final.includes('#ritelai-startup-splash{display:none!important'));
+ assert.ok(css.includes('@keyframes rvSplashFailsafe'));
+ assert.ok(css.includes('display:none!important'));
+ assert.ok(final.includes('#ritelai-startup-splash{pointer-events:none!important;touch-action:none!important'));
  assert.ok(final.includes('pointer-events:none!important'));
 });
 
