@@ -332,14 +332,25 @@ Deno.serve(async(req)=>{
   if(body.action==="watch_context"){
    const tfMap:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H4:"4h",D1:"1d",W1:"1w"};
    const interval=tfMap[String(body.timeframe||"M15").toUpperCase()]||"15m";
-   const feedSource="BIQUOTE_WEB";
-   const u=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");
-   u.searchParams.set("interval",interval);u.searchParams.set("limit","240");
-   const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
-   if(!res.ok)throw Error("OHLC provider HTTP "+res.status);
-   const payload=await res.json(),raw=Array.isArray(payload?.bars)?payload.bars:Array.isArray(payload)?payload:[];
-   const bars=(raw as Bar[]).filter(b=>!b.isOpen&&Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(Number(v))&&Number(v)>0)).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
-   if(bars.length<50){console.warn("market-engine: insufficient closed candles",{symbol,timeframe:interval,candle_count:bars.length});return reply({status:"insufficient_data",symbol,timeframe:interval,source:feedSource,candle_count:bars.length,last_price:bars.length?bars[bars.length-1].close:null,readiness:"WAIT_DATA",is_stale:false,warning:"Data feed baru menyediakan "+bars.length+" candle tertutup; minimal 50 diperlukan untuk membaca EMA20/EMA50. Belum ada analisis atau sinyal yang dapat dipercaya."});}
+   let feedSource="BIQUOTE_WEB";
+   let bars:Bar[]=[];
+   let primaryError:string|null=null;
+   try{
+    const u=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");
+    u.searchParams.set("interval",interval);u.searchParams.set("limit","300");
+    const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw Error("OHLC provider HTTP "+res.status);
+    bars=normalizeProviderBars(await res.json(),interval);
+    if(!bars.length)throw Error("BiQuote tidak mengirim candle tertutup dengan format/waktu valid");
+   }catch(e){primaryError=e instanceof Error?e.message:"BiQuote OHLC gagal";}
+   if(bars.length<50){
+    try{
+     const fallback=await getYahooOhlc(symbol,String(body.timeframe||"M15").toUpperCase());
+     if(fallback.length>bars.length){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}
+    }catch(e){console.warn("market-engine watch_context Yahoo fallback failed",{symbol,timeframe:interval,error:e instanceof Error?e.message:String(e)});}
+   }
+   if(bars.length<50){console.warn("market-engine: insufficient closed candles",{symbol,timeframe:interval,candle_count:bars.length,primaryError});return reply({status:"insufficient_data",symbol,timeframe:interval,source:feedSource,candle_count:bars.length,last_price:bars.length?bars[bars.length-1].close:null,readiness:"WAIT_DATA",is_stale:false,feed_diagnostics:{primary:"BiQuote",primary_error:primaryError,fallback:"Yahoo Finance",fallback_candle_count:bars.length},warning:"Feed BiQuote dan Yahoo hanya menyediakan "+bars.length+" candle tertutup; minimal 50 diperlukan untuk membaca EMA20/EMA50. Data tidak cukup untuk analisis yang dapat dipercaya."});}
+   try{await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){console.error("market-engine watch_context persistence failed",{symbol,timeframe:interval,error:e instanceof Error?e.message:String(e)});}
    const last=bars[bars.length-1],age=Date.now()-Date.parse(last.openTime),duration:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000};
    const isStale=!Number.isFinite(age)||age<0||age>duration[interval]*3;
    const recent=bars.slice(-160),ranges=recent.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-recent[i].close),Math.abs(b.low-recent[i].close)));
