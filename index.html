@@ -2658,10 +2658,10 @@ async function openWorkspaceSection(id){await showTab('analyze',document.querySe
 /* Market terminal: authenticated candle-context polling + lazy TradingView embed. */
 let ritelMarketTimer=null,ritelMarketBusy=false,ritelMarketContext=null,ritelMarketSymbol='XAUUSD',ritelMarketInterval='5',ritelMarketChartReady=false,ritelMarketChartLoading=false;
 const RITEL_TV_SYMBOLS={XAUUSD:'OANDA:XAUUSD',BTCUSD:'BINANCE:BTCUSDT',EURUSD:'FX:EURUSD',GBPUSD:'FX:GBPUSD',USDJPY:'FX:USDJPY',US30:'FOREXCOM:DJI'};
-function ritelScheduledSymbol(){
- // Instrumen utama dikunci ke XAUUSD untuk seluruh panel: chart, bias, SMC,
- // semua metode, sinyal, dan Zero Floating. BTC tidak boleh mengambil alih konteks.
- return 'XAUUSD';
+function ritelScheduledSymbol(at=new Date()){
+ // Satu sumber jadwal WIB untuk seluruh panel: XAUUSD hari kerja, BTCUSD akhir pekan.
+ const weekday=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',weekday:'short'}).format(at);
+ return weekday==='Sat'||weekday==='Sun'?'BTCUSD':'XAUUSD';
 }
 function ritelSetInstrumentEverywhere(symbol,manual=true){
  const scheduled=ritelScheduledSymbol();
