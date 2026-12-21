@@ -47,6 +47,13 @@ test('every declared workspace tab has a corresponding panel', () => {
   assert.ok(tabs.size >= 8, `Unexpectedly few workspace tabs: ${tabs.size}`);
 });
 
+test('market technical engine modules are cache-busted together after indicator fixes', () => {
+  assert.match(html, /src="\.\/src\/market\/boot\.mjs\?v=20261221-38"/);
+  const boot = fs.readFileSync(new URL('../src/market/boot.mjs', import.meta.url), 'utf8');
+  assert.match(boot, /technical-engine\.mjs\?v=20261221-38/);
+  assert.match(boot, /version:'1\.0\.1'/);
+});
+
 test('all non-empty inline JavaScript blocks parse', () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(([, attrs, code]) => !/\bsrc\s*=/.test(attrs) && code.trim().length > 0);
