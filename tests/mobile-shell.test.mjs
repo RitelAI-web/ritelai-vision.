@@ -81,3 +81,11 @@ test('cached-page recovery preserves open drawer scrim hit testing',()=>{
  assert.match(recover,/if\(closed\)\{b\.classList\.add\('hidden'\)/);
  assert.match(recover,/else\{b\.classList\.remove\('hidden'\)/);
 });
+
+test('market overview mirrors actual bias and does not misread WAIT reasons as BUY/SELL',()=>{
+ const block=html.split('<script>\\n(()=>{const $=id=>document.getElementById(id);const mirror=')[1]?.split('</script>')[0]||'';
+ assert.ok(html.includes("mirror('rvDashBias','ownerAutoBiasDirection'"));
+ assert.ok(html.includes("mirror('rvDashConfidence','ownerAutoBiasPercent'"));
+ assert.match(html,/const match=\/\^\(BUY\|SELL\)\(\?:\\s\|\$\)\/i\.exec\(label\)/);
+ assert.doesNotMatch(html,/mirror\('rvDashBias','ownerAutoBiasPercent'/);
+});
