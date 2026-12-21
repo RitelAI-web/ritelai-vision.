@@ -4734,7 +4734,7 @@ async function runSMCWorkbench(options={}){
  const {data:{session},error:se}=await supabaseClient.auth.getSession();
  if(se||!session){if(status)status.textContent=options.auto?'Login untuk mengaktifkan pembaruan SMC.':'Silakan login untuk menjalankan analisis multi-timeframe.';if(!options.auto&&typeof openModal==='function')openModal('accountModal');await refreshSMCAccess(true);return;}
  if(!(await refreshSMCAccess()))return;
- const symbol=(['XAUUSD','BTCUSD'].includes(String(ritelMarketSymbol||'').toUpperCase())?String(ritelMarketSymbol).toUpperCase():ritelScheduledSymbol()),timeframe=document.getElementById('smcTimeframe')?.value||'M15';
+ const symbol=ritelScheduledSymbol();ritelMarketSymbol=symbol;ritelSetInstrumentEverywhere(symbol,false);const timeframe=document.getElementById('smcTimeframe')?.value||'M15';
  smcAutoBusy=true;
  if(window.resetOwnerSMCCountdown)window.resetOwnerSMCCountdown(60000);
  if(btn){btn.disabled=true;btn.textContent='Membaca 7 timeframe...';}
