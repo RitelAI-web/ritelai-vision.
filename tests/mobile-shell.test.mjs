@@ -70,3 +70,14 @@ test('outcome dashboard does not observe the subtree it mutates',()=>{
  assert.doesNotMatch(block,/new MutationObserver/);
  assert.match(block,/__ritelaiOutcomeDashboardTimerV21/);
 });
+
+test('open mobile scrim remains clickable behind drawer in final CSS cascade',()=>{
+ assert.match(css,/#rvNavBackdrop:not\(\.hidden\)\{[^}]*z-index:2147483000!important;pointer-events:auto!important;touch-action:manipulation!important/);
+ assert.match(css,/#mainNavMenu:not\(\.hidden\)\{[^}]*z-index:2147483001!important;[^}]*pointer-events:auto!important/);
+});
+test('cached-page recovery preserves open drawer scrim hit testing',()=>{
+ const recover=html.split('<script id="ritelai-v29-final-input-recovery-js">')[1]?.split('</script>')[0]||'';
+ assert.match(recover,/const closed=!m\|\|m\.classList\.contains\('hidden'\);b\.style\.pointerEvents=closed\?'none':'auto'/);
+ assert.match(recover,/if\(closed\)\{b\.classList\.add\('hidden'\)/);
+ assert.match(recover,/else\{b\.classList\.remove\('hidden'\)/);
+});
