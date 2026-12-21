@@ -91,3 +91,7 @@ test('watch_context candle analysis does not wait for the independent live quote
 test('hourly OHLC fallback uses the selected timeframe duration instead of an undefined span', () => {
   assert.match(source, /age<=\(timeframeMs\[label\]\|\|60000\)\*3/);
 });
+
+test('broker_quote action returns the fetched quote variable without an undefined identifier', () => {
+  assert.match(source, /if\(body\.action==="broker_quote"\) return reply\(\{symbol,broker_quote:brokerQuote,generated_at:new Date\(\)\.toISOString\(\)\}\)/);
+});
