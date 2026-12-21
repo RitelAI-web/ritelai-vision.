@@ -51,3 +51,7 @@ test('watch context freshness has explicit durations for every supported higher 
   assert.match(source, /\"8h\":28800000/);
   assert.match(source, /\"12h\":43200000/);
 });
+test('Yahoo higher-timeframe aggregation waits for the full H2/H4/H8/H12 candle', () => {
+  assert.match(source, /H2:7200000,H4:14400000,H8:28800000,H12:43200000/);
+  assert.match(source, /filter\(\(\[t\]\)=>t\+span<=Date\.now\(\)\)/);
+});
