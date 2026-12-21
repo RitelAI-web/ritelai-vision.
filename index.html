@@ -6433,29 +6433,8 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
 </style>
 
 <!-- RitelAI v29: final override loaded after legacy inline rules; backdrop must never block the workspace. -->
-<style id="ritelai-v29-final-input-recovery">
-html,html body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
-html body{position:static!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
-html body.rv-drawer-open{overflow-y:auto!important;position:static!important;touch-action:pan-y!important}
-html body #rvNavBackdrop{pointer-events:none!important;touch-action:none!important}
-html body #rvNavBackdrop:not(.hidden){pointer-events:none!important;visibility:visible!important}
-html body #rvNavBackdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important}
-html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #ritelai-startup-splash{pointer-events:none!important;touch-action:none!important}
-html body #rvScrollProgress,html body #toast,html body .toast{pointer-events:none!important}
-html body main,html body main *{touch-action:pan-y}
-html body main button,html body main a,html body main input,html body main select,html body main textarea{touch-action:manipulation!important;pointer-events:auto!important}
-@media(max-width:767px){
- html body #mainNavMenu:not(.hidden){pointer-events:auto!important;touch-action:pan-y!important;z-index:2147483001!important}
- html body #mainNavMenu:not(.hidden) button,html body #mainNavMenu:not(.hidden) a{pointer-events:auto!important}
- html body #navMenuToggle{pointer-events:auto!important;z-index:2147483002!important}
-}
-</style>
-<script id="ritelai-v29-final-input-recovery-js">
-(()=>{function recover(){const m=document.getElementById('mainNavMenu'),b=document.getElementById('rvNavBackdrop'),s=document.getElementById('ritelai-startup-splash');if(m&&m.classList.contains('hidden')){m.setAttribute('aria-hidden','true');m.setAttribute('inert','');m.style.pointerEvents='none';m.style.visibility='hidden'}if(b){const closed=!m||m.classList.contains('hidden');b.style.pointerEvents=closed?'none':'auto';b.style.visibility=closed?'hidden':'visible';if(closed){b.classList.add('hidden');b.setAttribute('aria-hidden','true')}else{b.classList.remove('hidden');b.setAttribute('aria-hidden','false')}}if(s&&performance.now()>1800)s.remove();document.documentElement.style.removeProperty('overflow');document.body.style.removeProperty('overflow');document.body.classList.remove('rv-drawer-open')}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',recover,{once:true});else recover();window.addEventListener('pageshow',recover);})();
-</script>
-
-
+<!-- Removed obsolete conflicting touch override: ritelai-v29-final-input-recovery. -->
+<!-- Removed obsolete conflicting touch override: ritelai-v29-final-input-recovery-js. -->
 <style id="ritelai-clean-tratio-signal-v22">
 #tab-signals .rv-clean-signal{background:#fff;border:1px solid #dce5ee;border-radius:18px;padding:16px;margin-top:12px;box-shadow:0 7px 22px rgba(25,48,74,.055);color:#1d3045}
 #tab-signals .rv-clean-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #edf1f5}
@@ -7297,20 +7276,7 @@ body.rtl-booting .panel.active,body.rtl-booting header,body.rtl-booting .rv-term
 </style>
 
 <!-- RitelAI mobile hit-testing: preserve the backdrop only while the drawer is open, below the drawer. -->
-<style id="ritelai-mobile-hit-testing-v23">
-html body #rvNavBackdrop.hidden,html body .rv-nav-backdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #mainNavMenu:not(.hidden){display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-html body #mainNavMenu:not(.hidden) button,html body #mainNavMenu:not(.hidden) a{pointer-events:auto!important}
-@media(max-width:767px){
- html body #rvNavBackdrop:not(.hidden){display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:10001!important}
- html body #mainNavMenu:not(.hidden){z-index:10002!important}
- html body #navMenuToggle{z-index:10003!important;pointer-events:auto!important}
-}
-html body #navMenuToggle,html body .rv-native-bottom button,html body main button,html body main a,html body main input,html body main select,html body main textarea{pointer-events:auto!important;touch-action:manipulation!important}
-</style>
-
-
+<!-- Removed obsolete conflicting touch override: ritelai-mobile-hit-testing-v23. -->
 <!-- RitelAI owner alert non-blocking touch recovery v22 -->
 <style id="ritelai-owner-alert-nonblocking-v22">
 /* Owner news alerts must not freeze the entire trading workspace. */
@@ -7333,31 +7299,8 @@ html body #ritelOwnerActualOverlay>div{
 
 
 <!-- RitelAI v31: one consistent mobile drawer contract; clickable scrim behind the drawer, closed state cannot intercept input. -->
-<style id="ritelai-v31-touch-contract">
-html,html body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important}
-html body{position:static!important;touch-action:pan-y!important}
-html body.rv-drawer-open{overflow-x:hidden!important;overflow-y:auto!important;position:static!important;touch-action:pan-y!important;overscroll-behavior:auto!important}
-html body #rvNavBackdrop.hidden,html body .rv-nav-backdrop.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
-html body #mainNavMenu:not(.hidden){visibility:visible!important;pointer-events:auto!important;touch-action:pan-y!important}
-html body #mainNavMenu:not(.hidden) button,html body #mainNavMenu:not(.hidden) a{pointer-events:auto!important;touch-action:manipulation!important}
-html body #navMenuToggle,html body .rv-native-bottom button,html body main button,html body main a,html body main input,html body main select,html body main textarea{pointer-events:auto!important;touch-action:manipulation!important}
-html body #ritelai-startup-splash,html body #rvScrollProgress{pointer-events:none!important;touch-action:none!important}
-@media(max-width:767px){
- html body #rvNavBackdrop:not(.hidden){display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:2147483000!important;pointer-events:auto!important;touch-action:manipulation!important}
- html body #mainNavMenu:not(.hidden){display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:min(86vw,326px)!important;height:100dvh!important;max-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;z-index:2147483001!important;pointer-events:auto!important;touch-action:pan-y!important;background:#fff!important}
- html body #navMenuToggle{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2147483002!important;pointer-events:auto!important;touch-action:manipulation!important}
-}
-@media(min-width:768px){
- html body #rvNavBackdrop{display:none!important;pointer-events:none!important}
- html body #mainNavMenu.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
- html body #navMenuToggle{display:none!important}
-}
-</style>
-<script id="ritelai-v31-touch-contract-js">
-(()=>{const fix=()=>{const b=document.getElementById('rvNavBackdrop'),m=document.getElementById('mainNavMenu'),s=document.getElementById('ritelai-startup-splash');const open=!!(m&&!m.classList.contains('hidden'));if(b){b.classList.toggle('hidden',!open);b.setAttribute('aria-hidden',String(!open));b.style.setProperty('pointer-events',open?'auto':'none');b.style.setProperty('visibility',open?'visible':'hidden')}if(m){m.setAttribute('aria-hidden',String(!open));m.toggleAttribute('inert',!open)}if(s){s.style.setProperty('pointer-events','none');if(performance.now()>1800)s.remove()}document.documentElement.style.setProperty('overflow-y','auto');document.body.style.setProperty('overflow-y','auto');document.body.classList.remove('rv-drawer-open')};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix();window.addEventListener('pageshow',fix);})(); 
-</script>
-
+<!-- Removed obsolete conflicting touch override: ritelai-v31-touch-contract. -->
+<!-- Removed obsolete conflicting touch override: ritelai-v31-touch-contract-js. -->
 <!-- RitelAI v32: single lightweight startup animation; never blocks touch or scroll. -->
 <style id="ritelai-v32-startup-animation">
 @keyframes ritelaiV32Intro {
