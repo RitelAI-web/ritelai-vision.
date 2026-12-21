@@ -68,6 +68,16 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
  }
 }
 
+function aggregateClosedHourlyBars(input:Bar[],hours:number,now=Date.now()):Bar[]{
+ const span=hours*3600000,byTime=new Map<number,Bar>();
+ for(const b of input){const t=Date.parse(b.openTime);if(!Number.isFinite(t)||![b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0))continue;byTime.set(t,b);}
+ const buckets=new Map<number,Bar[]>();
+ for(const [t,b] of byTime){const bucket=Math.floor(t/span)*span;if(bucket+span>now)continue;const list=buckets.get(bucket)||[];list.push(b);buckets.set(bucket,list);}
+ const out:Bar[]=[];
+ for(const [bucket,list] of buckets){list.sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));if(list.length!==hours)continue;let contiguous=true;for(let i=0;i<hours;i++){if(Date.parse(list[i].openTime)!==bucket+i*3600000){contiguous=false;break;}}if(!contiguous)continue;out.push({openTime:new Date(bucket).toISOString(),open:list[0].open,high:Math.max(...list.map(x=>x.high)),low:Math.min(...list.map(x=>x.low)),close:list[list.length-1].close});}
+ return out.sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+}
+
 async function getYahooOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
  const ticker:Record<string,string>={BTCUSD:"BTC-USD",XAUUSD:"XAUUSD=X"};
  const intervals:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"60m",H2:"60m",H4:"60m",H8:"60m",H12:"60m",D1:"1d",W1:"1wk"};
@@ -82,11 +92,7 @@ async function getYahooOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
  const rows:Bar[]=times.map((ts:number,i:number)=>({openTime:new Date(ts*1000).toISOString(),open:Number(q.open?.[i]),high:Number(q.high?.[i]),low:Number(q.low?.[i]),close:Number(q.close?.[i])}))
   .filter(b=>[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&Date.parse(b.openTime)+(barMs[timeframe]||60000)<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
  const hours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
- if(hours[timeframe]){
-  const span=hours[timeframe]*3600000,groups=new Map<number,Bar>();
-  for(const b of rows){const bucket=Math.floor(Date.parse(b.openTime)/span)*span,old=groups.get(bucket);if(!old)groups.set(bucket,{...b,openTime:new Date(bucket).toISOString()});else{old.high=Math.max(old.high,b.high);old.low=Math.min(old.low,b.low);old.close=b.close;}}
-  return [...groups.entries()].filter(([t])=>t+span<=Date.now()).map(([,b])=>b).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
- }
+ if(hours[timeframe])return aggregateClosedHourlyBars(rows,hours[timeframe]);
  return rows;
 }
 function normalizeProviderBars(payload:any,interval:string):Bar[]{
@@ -230,9 +236,7 @@ Deno.serve(async(req)=>{
     let biquoteError:string|null=null;
     try{const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error("BiQuote OHLC HTTP "+res.status);bars=normalizeProviderBars(await res.json(),requestInterval);if(!bars.length)throw Error("BiQuote tidak mengirim candle tertutup dengan format/waktu valid");}catch(e){biquoteError=e instanceof Error?e.message:"BiQuote OHLC gagal";}
     if(aggregateHours&&bars.length){
-     const grouped=new Map<number,Bar>();
-     for(const h of bars){const t=Date.parse(h.openTime),bucket=Math.floor(t/(aggregateHours*3600000))*aggregateHours*3600000,old=grouped.get(bucket);if(!old)grouped.set(bucket,{openTime:new Date(bucket).toISOString(),open:Number(h.open),high:Number(h.high),low:Number(h.low),close:Number(h.close)});else{old.high=Math.max(old.high,Number(h.high));old.low=Math.min(old.low,Number(h.low));old.close=Number(h.close);}}
-     bars=Array.from(grouped.entries()).filter(([bucket])=>bucket+aggregateHours*3600000<=Date.now()).map(([,bar])=>bar).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+     bars=aggregateClosedHourlyBars(bars,aggregateHours);
     }
     if(label==="W1"&&bars.length<30){
      const du=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");du.searchParams.set("interval","1d");du.searchParams.set("limit","1200");
@@ -272,9 +276,7 @@ Deno.serve(async(req)=>{
       const hourly=await admin.from("market_ohlc_bars").select("open_time,open,high,low,close").eq("symbol",symbol).eq("timeframe","1h").order("open_time",{ascending:false}).limit(1500);
       if(!hourly.error&&Array.isArray(hourly.data)&&hourly.data.length){
        const base=hourly.data.map((b:any)=>({openTime:new Date(b.open_time).toISOString(),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(Number.isFinite)).reverse();
-       const grouped=new Map<number,Bar>(),span=aggregateHours*3600000;
-       for(const b of base){const ts=Date.parse(b.openTime),bucket=Math.floor(ts/span)*span,prev=grouped.get(bucket);if(!prev)grouped.set(bucket,{openTime:new Date(bucket).toISOString(),open:b.open,high:b.high,low:b.low,close:b.close});else{prev.high=Math.max(prev.high,b.high);prev.low=Math.min(prev.low,b.low);prev.close=b.close;}}
-       const rebuilt=[...grouped.entries()].filter(([bucket])=>bucket+span<=Date.now()).map(([,b])=>b).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+       const rebuilt=aggregateClosedHourlyBars(base,aggregateHours);
        const age=rebuilt.length?Date.now()-Date.parse(rebuilt[rebuilt.length-1].openTime):Infinity;
        if(rebuilt.length>bars.length&&Number.isFinite(age)&&age>=0&&age<=span*3){bars=rebuilt;feedSource="SUPABASE_H1_AGGREGATE";}
       }
