@@ -110,7 +110,7 @@ test('fixed mobile navigation handlers are exported from the app closure', () =>
   }
   assert.match(html, /onclick="window\.ritelMobileNavigate\('analyze',event\)"/);
   for (const destination of ['home','market','analyze']) {
-    assert.match(html, new RegExp("ritelMobileNavigate\('" + destination + "',event\)"));
+    assert.match(html, new RegExp("window\\.ritelMobileNavigate\\('" + destination + "',event\\)"));
   }
   assert.doesNotMatch(html, /data-rv-nav="menu"/);
   assert.match(html, /id="navMenuToggle"[^>]*onclick="window\.toggleMainNav\(\)"/);
