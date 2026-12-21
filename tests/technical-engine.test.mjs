@@ -48,7 +48,7 @@ test('CCI and Ichimoku expose measured values only when enough candles exist',()
  assert.ok(Number.isFinite(series.at(-1)));
  assert.ok(ichi&&Number.isFinite(ichi.cloudTop)&&Number.isFinite(ichi.cloudBottom));
  assert.ok(['BULLISH','BEARISH','NEUTRAL'].includes(ichi.bias));
- assert.equal(cci(c.slice(0,10),20).at(-1),null);
+ assert.equal(cci(c.slice(0,10),20).at(-1),undefined);
  assert.equal(ichimoku(c.slice(0,51)),null);
 });
 test('market analysis includes CCI and Ichimoku without fabricated defaults',()=>{
