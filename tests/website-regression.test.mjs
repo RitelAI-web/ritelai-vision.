@@ -106,7 +106,7 @@ test('fixed mobile navigation handlers are exported from the app closure', () =>
   assert.match(html, /window\.ritelaiQuickAccess\s*=\s*async function/);
   for (const key of ['market','journal','news','analyze']) {
     assert.match(html, new RegExp("data-rv-quick=\"" + key + "\""));
-    assert.match(html, new RegExp("ritelaiQuickAccess\('" + key + "'\)"));
+    assert.match(html, new RegExp("window\\.ritelaiQuickAccess\\('" + key + "'\\)"));
   }
   assert.match(html, /onclick="window\.ritelMobileNavigate\('analyze',event\)"/);
   for (const destination of ['home','market','analyze']) {
