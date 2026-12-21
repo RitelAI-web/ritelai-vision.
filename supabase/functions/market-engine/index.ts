@@ -119,7 +119,15 @@ async function persistMarketBars(admin:any,symbol:string,interval:string,bars:Ba
  return {stored:rows.length,fetched_at:fetchedAt};
 }
 function ema(v:number[],p:number){if(v.length<p)return null;const k=2/(p+1);let x=v.slice(0,p).reduce((a,b)=>a+b,0)/p;for(let i=p;i<v.length;i++)x=v[i]*k+x*(1-k);return x}
-function rsi(values:number[],period=14){if(values.length<period+1)return null;let gain=0,loss=0;for(let i=values.length-period;i<values.length;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d;}if(loss===0)return 100;return 100-100/(1+(gain/period)/(loss/period));}
+function rsi(values:number[],period=14){
+ if(!Number.isInteger(period)||period<1||values.length<period+1)return null;
+ let gain=0,loss=0;
+ for(let i=1;i<=period;i++){const d=values[i]-values[i-1];if(d>0)gain+=d;else loss-=d;}
+ let avgGain=gain/period,avgLoss=loss/period;
+ for(let i=period+1;i<values.length;i++){const d=values[i]-values[i-1];avgGain=(avgGain*(period-1)+Math.max(0,d))/period;avgLoss=(avgLoss*(period-1)+Math.max(0,-d))/period;}
+ if(avgLoss===0)return 100;
+ return 100-100/(1+avgGain/avgLoss);
+}
 function macd(values:number[]){if(values.length<35)return null;const fast=values.map((_,i)=>ema(values.slice(0,i+1),12)),slow=values.map((_,i)=>ema(values.slice(0,i+1),26));const line=values.map((_,i)=>fast[i]!==null&&slow[i]!==null?fast[i]!-slow[i]!:NaN).filter(Number.isFinite);if(line.length<9)return null;const signal=ema(line,9);return signal===null?null:{line:line[line.length-1],signal,histogram:line[line.length-1]-signal};}
 function stochastic(bars:Bar[],period=14){if(bars.length<period)return null;const w=bars.slice(-period),lo=Math.min(...w.map(b=>b.low)),hi=Math.max(...w.map(b=>b.high));return hi===lo?50:(bars[bars.length-1].close-lo)/(hi-lo)*100;}
 function parabolicSar(bars:Bar[]){if(bars.length<5)return null;let bull=bars[1].close>=bars[0].close,af=.02,ep=bull?Math.max(bars[0].high,bars[1].high):Math.min(bars[0].low,bars[1].low),sar=bull?Math.min(bars[0].low,bars[1].low):Math.max(bars[0].high,bars[1].high);for(let i=2;i<bars.length;i++){sar=sar+af*(ep-sar);if(bull){sar=Math.min(sar,bars[i-1].low,bars[i-2].low);if(bars[i].low<sar){bull=false;sar=ep;ep=bars[i].low;af=.02;}else if(bars[i].high>ep){ep=bars[i].high;af=Math.min(.2,af+.02);}}else{sar=Math.max(sar,bars[i-1].high,bars[i-2].high);if(bars[i].high>sar){bull=true;sar=ep;ep=bars[i].high;af=.02;}else if(bars[i].low<ep){ep=bars[i].low;af=Math.min(.2,af+.02);}}}return {value:sar,bias:bars[bars.length-1].close>sar?"BULLISH":"BEARISH"};}
