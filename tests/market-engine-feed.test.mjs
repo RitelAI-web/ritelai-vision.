@@ -164,3 +164,15 @@ test('Zero Floating candidates are grouped by lifecycle status and secondary lev
   assert.match(block, /bukan probabilitas menang/);
   assert.match(block, /data-signal-expiry=/);
 });
+
+test('Zero Floating groups each lifecycle status by timeframe and analysis method', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf("const signalMarkup=['FRESH','READY','WATCH']");
+  const end = page.indexOf('window.__ozfSignalTick?.();', start);
+  assert.ok(start >= 0 && end > start, 'grouped Zero Floating renderer exists');
+  const block = page.slice(start, end);
+  assert.match(block, /const buckets=new Map\(\)/);
+  assert.match(block, /s\.method\|\|s\.analysis_method\|\|s\.strategy\|\|s\.setup_method/);
+  assert.match(block, /bucket\.tf\+' · '\+escapeHtml\(bucket\.method\)/);
+  assert.match(block, /bucket\.items\.map\(s=>/);
+});
