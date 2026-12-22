@@ -269,3 +269,12 @@ test('Market bias remains WAIT only when feed is stale or no valid timeframe can
   assert.match(page, /trendWeights\.bull>trendWeights\.bear&&trendWeights\.bull>trendWeights\.neutral\?'BUY'/);
   assert.match(page, /trendWeights\.bear>trendWeights\.bull&&trendWeights\.bear>trendWeights\.neutral\?'SELL'/);
 });
+test('Owner live bias falls back to validated multi-timeframe candle trends when no method has active weight', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /const validRows=feedValid\?rows\.filter/);
+  assert.match(page, /trendBull=validRows\.filter/);
+  assert.match(page, /const useMethods=methodTotal>0,sourceTotal=useMethods\?methodTotal:trendTotal/);
+  assert.match(page, /fallback memakai tren candle tervalidasi lintas timeframe/);
+  assert.match(page, /const share=sourceTotal>0\?Math\.max\(0,Math\.min\(100/);
+  assert.match(page, /side=!feedValid\|\|sourceTotal===0\?'WAIT'/);
+});
