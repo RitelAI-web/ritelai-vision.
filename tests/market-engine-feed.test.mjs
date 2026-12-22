@@ -186,6 +186,8 @@ test('SMC snapshot reaches the Signals speedometer before optional dashboard ren
   const publish = block.indexOf('window.lastSMCChartData=data');
   const firstDashboardWrite = block.indexOf("document.getElementById('smcConsensus').textContent");
   assert.ok(publish >= 0 && firstDashboardWrite > publish, 'validated snapshot is published before dashboard DOM writes');
+  assert.match(block, /renderAutomaticAIAnalysis\(data,window\.lastSMCFocus,symbol\)/);
+  assert.match(block, /try\{renderAutomaticAIAnalysis/);
   assert.match(block, /window\.__ritelaiRenderSignals\?\.\(\)/);
   assert.match(block, /window\.__ritelaiRenderMethods\?\.\(\)/);
   assert.match(block, /if\(!rows\.length\)throw new Error/);
