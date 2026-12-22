@@ -177,6 +177,13 @@ test('Zero Floating groups each lifecycle status by timeframe and analysis metho
   assert.match(block, /bucket\.items\.map\(s=>/);
 });
 
+test('AI speedometer accepts the market-engine UPTREND and DOWNTREND vocabulary', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /'UPTREND','DOWNTREND','UNCLEAR'/);
+  assert.match(page, /\['BULLISH','UPTREND'\]\.includes\(String\(r\.trend\)\.toUpperCase\(\)\)/);
+  assert.match(page, /\['BEARISH','DOWNTREND'\]\.includes\(String\(r\.trend\)\.toUpperCase\(\)\)/);
+});
+
 test('SMC snapshot reaches the Signals speedometer before optional dashboard rendering', () => {
   const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const start = page.indexOf('async function runSMCWorkbench(options={})');
