@@ -89,6 +89,7 @@ test('watch_context candle analysis does not wait for the independent live quote
   assert.match(source, /quoteIsLive\?Number\(liveQuote\.mid\):null,live_quote:liveQuote/);
   assert.match(source, /"LIVE_QUOTE_VERIFIED"/);
   assert.match(source, /price_status:isStale\?"STALE_REFERENCE_ONLY"/);
+  assert.match(source, /broker_quote:liveQuote/);
 });
 
 test('hourly OHLC fallback uses the selected timeframe duration instead of an undefined span', () => {
