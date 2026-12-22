@@ -41,7 +41,7 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
   const timestampAge=Number.isFinite(parsedTime)?(Date.now()-parsedTime)/1000:Infinity;
   const providerAge=hasAge?Number(rawAge):null;
   // Never let a provider-supplied age make an older timestamp appear fresh.
-  const age=hasAge&&Number.isFinite(timestampAge)?Math.max(providerAge,timestampAge):timestampAge;
+  const age=hasAge&&Number.isFinite(timestampAge)?Math.max(providerAge,Math.max(0,timestampAge)):Math.max(0,timestampAge);
   const candidates=[q.mid,q.price,q.lastPrice,q.last,q.close,q.value,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),bid,ask];
   const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
   const marketState=String(q.marketState??q.market_state??payload?.marketState??payload?.market_state??"").toUpperCase();
