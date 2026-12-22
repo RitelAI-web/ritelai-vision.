@@ -7324,12 +7324,14 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const groups=[
    {key:'WIN',title:'WIN · TP3',hint:'Target akhir tercapai',match:t=>t.includes('WIN · TP3'),tone:'#078052'},
    {key:'LOSS',title:'KENA SL',hint:'Stop Loss tersentuh · hasil rugi',match:t=>t.includes('LOSS · SL')||t.includes('KENA SL'),tone:'#bd3047'},
-   {key:'VOID',title:'VOID · INVALID',hint:'Setup batal · bukan WIN, bukan KENA SL, dan tidak dihitung sebagai hasil trading',match:t=>t.includes('VOID · INVALID'),tone:'#956000'}
+   {key:'VOID',title:'VOID · INVALID',hint:'Setup batal · bukan WIN, bukan KENA SL, dan tidak dihitung sebagai hasil trading',match:t=>t.includes('VOID · INVALID'),tone:'#956000'},
+   {key:'REVIEW',title:'PERLU REVIEW',hint:'Status hasil belum dikenali; kartu dipertahankan agar tidak hilang dari riwayat atau statistik.',match:()=>false,tone:'#53677d'}
   ];
   const buckets=groups.map(g=>({g,items:[]}));
   cards.forEach(card=>{
    const t=(card.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();
-   const b=buckets.find(x=>x.g.match(t));if(b)b.items.push(card);
+   const b=buckets.find(x=>x.g.match(t));
+   if(b)b.items.push(card);else buckets.find(x=>x.g.key==='REVIEW').items.push(card);
   });
   if(!buckets.some(b=>b.items.length))return;
   const frag=document.createDocumentFragment();
