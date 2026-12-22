@@ -4,14 +4,14 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('owner live gauge includes neutral active-method weight in its denominator', () => {
-  assert.match(html, /const totalWeight=active\.reduce\(\(n,m\)=>n\+weightOf\(m\),0\)/);
-  assert.match(html, /const directionalStrength=totalWeight>0\?\(bw-sw\)\/totalWeight:0/);
-  assert.match(html, /directionalStrength>=0\.2\?'BUY':directionalStrength<=-0\.2\?'SELL':'NETRAL'/);
-  assert.match(html, /netral '\+Math\.max\(0,totalWeight-bw-sw\)/);
-  assert.match(html, /bukan probabilitas profit/);
+test('owner live gauge uses weighted active methods and validated candle-trend fallback', () => {
+  assert.match(html, /const methodTotal=active\\.reduce/);
+  assert.match(html, /const validRows=feedValid\\?rows\\.filter/);
+  assert.match(html, /trendBull=validRows\\.filter/);
+  assert.match(html, /const useMethods=methodTotal>0,sourceTotal=useMethods\\?methodTotal:trendTotal/);
+  assert.match(html, /const directionalStrength=sourceTotal>0/);
+  assert.match(html, /Bukan probabilitas profit/);
 });
-
 test('neutral methods reduce directional gauge strength instead of being ignored', () => {
   const gauge = (bull, bear, neutral) => {
     const total = bull + bear + neutral;
