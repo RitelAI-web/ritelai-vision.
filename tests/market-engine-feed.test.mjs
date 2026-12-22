@@ -253,3 +253,19 @@ test('RLM never displays an entry plan without a verified fresh live quote and c
   assert.match(page, /ready\?fmt\(sl\):'—'/);
   assert.match(page, /ready\?fmt\(targetLevel\):'—'/);
 });
+test('Market bias falls back to weighted validated timeframe trends when active method weights are unavailable', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /const trendWeights=validRows\.reduce/);
+  assert.match(page, /const side=!fresh\|\|!validRows\.length\?'WAIT':methodSide\|\|trendSide/);
+  assert.match(page, /if\(bias\)bias\.textContent=biasAvailable\?side:'WAIT'/);
+  assert.match(page, /const side=!fresh\|\|!validRows\.length\?'WAIT':tw\?/);
+  assert.match(page, /set\('ozfV18Tf',validRows\.length\)/);
+});
+
+test('Market bias remains WAIT only when feed is stale or no valid timeframe candles exist', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /const biasAvailable=fresh&&validRows\.length>0/);
+  assert.match(page, /!fresh\|\|!validRows\.length\?'WAIT'/);
+  assert.match(page, /trendWeights\.bull>trendWeights\.bear&&trendWeights\.bull>trendWeights\.neutral\?'BUY'/);
+  assert.match(page, /trendWeights\.bear>trendWeights\.bull&&trendWeights\.bear>trendWeights\.neutral\?'SELL'/);
+});
