@@ -3507,9 +3507,9 @@ function startOwnerVirtualTracker(){
  window.__ozfNextScanAt=Date.now()+10000;updateOwnerZeroFloatingTimer();
  if(window.ownerVirtualCountdownTimer)clearInterval(window.ownerVirtualCountdownTimer);window.ownerVirtualCountdownTimer=setInterval(updateOwnerZeroFloatingTimer,1000);
  refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);
- window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},5000);
+ window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},15000);
  // Faster owner scan cadence to reduce missed short-lived setups; only while page is visible.
- window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},10000);
+ window.ownerVirtualScanTimer=setInterval(()=>{if(!document.hidden)runOwnerVirtualScan(false);},30000);
  if(!window.__ozfVisibilityBound){window.__ozfVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isOwnerRole(currentRole)){refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);}});}
 }
 async function testOwnerPush(){
