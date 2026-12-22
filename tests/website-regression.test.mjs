@@ -173,6 +173,6 @@ test('owner live gauge refuses stale or cross-instrument snapshots',()=>{
   assert.match(html,/window\.lastSMCInstrument=symbol/);
   assert.match(html,/const selected=String\(window\.ritelMarketSymbol\|\|window\.lastSMCInstrument\|\|''\)\.toUpperCase\(\)/);
   assert.match(html,/dataSymbol===selected&&ageMs>=-60000&&ageMs<=300000/);
-  assert.match(html,/WAIT · Data /);
-  assert.match(html,/LIVE · '\+rows\.length\+' TF/);
+  assert.match(html,/WAIT · Snapshot /);
+  assert.match(html,/LIVE · '\+validRows\.length\+'\/'\+rows\.length\+' TF VALID/);
 });
