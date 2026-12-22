@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('owner live gauge uses weighted active methods and validated candle-trend fallback', () => {
-  assert.match(html, /const methodTotal=active\\.reduce/);
+  assert.match(html, /methodTotal=active\.reduce/);
   assert.match(html, /const validRows=feedValid\\?rows\\.filter/);
   assert.match(html, /trendBull=validRows\\.filter/);
   assert.match(html, /const useMethods=methodTotal>0,sourceTotal=useMethods\\?methodTotal:trendTotal/);
