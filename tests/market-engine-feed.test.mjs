@@ -240,7 +240,7 @@ test('Owner-only RLM computes five automatic 0-2 scoring components from validat
   assert.match(page, /const sessionScore=/);
   assert.match(page, /const triggerScore=/);
   assert.match(page, /const riskScore=/);
-  assert.match(page, /const ready=side!=='WAIT'&&live&&total>=8&&allGates&&microBreak/);
+  assert.match(page, /ready=side!=='WAIT'&&live&&total>=8&&allGates&&microBreak/);
   assert.match(page, /renderRLMFromSMC\(data,symbol\)/);
 });
 
