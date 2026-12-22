@@ -6986,19 +6986,24 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function update(){
    const data=window.lastSMCChartData,rows=Array.isArray(data?.timeframes)?data.timeframes:[];
-   const selected=String(window.ritelMarketSymbol||window.lastSMCInstrument||'').toUpperCase();
-   const symbol=String(window.lastSMCInstrument||data?.symbol||'').toUpperCase();
+   const selected=String(data?.symbol||window.ritelMarketSymbol||window.lastSMCInstrument||'').toUpperCase();
+   const symbol=String(data?.symbol||'').toUpperCase();
    const stamp=Date.parse(data?.generated_at||'');const age=Number.isFinite(stamp)?Date.now()-stamp:Infinity;
    const fresh=!!data&&!!selected&&symbol===selected&&age>=-60000&&age<=300000;
-   const all=fresh?rows.filter(r=>r&&r.status==='ok'&&Array.isArray(r.confluence?.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe}))):[];
+   const validRows=fresh?rows.filter(r=>r&&r.status==='ok'):[];
+   const all=validRows.filter(r=>Array.isArray(r.confluence?.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe})));
    const active=all.filter(m=>m.active&&Number(m.weight)>0);
    const bull=active.filter(m=>String(m.bias).toUpperCase()==='BULLISH');
    const bear=active.filter(m=>String(m.bias).toUpperCase()==='BEARISH');
    const weight=xs=>xs.reduce((n,m)=>n+Number(m.weight||0),0);
    const bw=weight(bull),sw=weight(bear),tw=weight(active);
+   const trendWeights=validRows.reduce((a,r)=>{const tf=String(r.timeframe||'').toUpperCase(),w=({M1:1,M5:2,M15:3,M30:4,H1:5,H2:5,H4:6,H8:6,H12:6,D1:8,W1:10})[tf]||1,t=String(r.trend||'').toUpperCase();if(t==='BULLISH')a.bull+=w;else if(t==='BEARISH')a.bear+=w;else a.neutral+=w;return a;},{bull:0,bear:0,neutral:0});
+   const methodSide=tw<=0?'':bw>sw?'BUY':sw>bw?'SELL':'NETRAL';
+   const trendSide=trendWeights.bull>trendWeights.bear&&trendWeights.bull>trendWeights.neutral?'BUY':trendWeights.bear>trendWeights.bull&&trendWeights.bear>trendWeights.neutral?'SELL':'NETRAL';
+   const side=!fresh||!validRows.length?'WAIT':methodSide||trendSide;
    const directional=Math.abs(bw-sw),score=tw>0?Math.round(directional/tw*100):null;
-   const side=tw<=0?'WAIT':bw>sw?'BUY':sw>bw?'SELL':'NETRAL';
    const enough=fresh&&active.length>=3&&tw>0;
+   const biasAvailable=fresh&&validRows.length>0;
    const ownerRole=String(typeof currentRole!=='undefined'?currentRole:'').toLowerCase();
    const ownerAllowed=['owner','super_admin'].includes(ownerRole);
    const tradePlan=(()=>{
@@ -7022,7 +7027,7 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
     if(sub)sub.textContent=enough?'Konfluensi arah '+side+' · '+active.length+' metode aktif · bukan probabilitas profit':!fresh?'Menunggu data market terbaru dan simbol yang cocok':'Data metode aktif belum cukup untuk menghitung skor';
     const factors=card.querySelectorAll('.rv-confidence-factor');
     const statuses=[
-     fresh?'VALID · '+rows.length+' timeframe':'WAIT · Feed tidak fresh / simbol tidak cocok',
+     biasAvailable?'VALID · '+validRows.length+' timeframe':'WAIT · Feed tidak fresh / simbol tidak cocok',
      active.length+' metode aktif dari '+all.length+' hasil',
      tw>0?bull.length+' bullish · '+bear.length+' bearish':'Belum ada bobot metode aktif',
      enough?side+' · konfluensi '+score+'%':'Belum lolos syarat skor'
@@ -7030,7 +7035,7 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
     factors.forEach((f,i)=>{
      const span=f.querySelector('span');if(span)span.textContent=statuses[i]||'Data belum tersedia';
      const wait=f.querySelector('.rv-confidence-factor-wait');
-     if(wait){wait.textContent=(i===0?fresh?'Feed tervalidasi':'Perlu feed valid':i===1?active.length>=3?'Metode terhitung':'Perlu minimal 3 metode aktif':i===2?tw>0?'Bobot metode tersedia':'Bobot belum tersedia':enough?'Skor terhitung dari konfluensi':'Skor ditahan sampai valid');wait.style.color=(i===0&&fresh)||(i===1&&active.length>=3)||(i===2&&tw>0)||(i===3&&enough)?'#08764e':'#805515';}
+     if(wait){wait.textContent=(i===0?biasAvailable?'Feed tervalidasi':'Perlu feed valid':i===1?active.length>=3?'Metode terhitung':'Perlu minimal 3 metode aktif':i===2?tw>0?'Bobot metode tersedia':'Bobot belum tersedia':enough?'Skor terhitung dari konfluensi':'Skor ditahan sampai valid');wait.style.color=(i===0&&fresh)||(i===1&&active.length>=3)||(i===2&&tw>0)||(i===3&&enough)?'#08764e':'#805515';}
     });
     let entryBox=card.querySelector('.rv-confidence-entry');
     if(ownerAllowed&&!entryBox){card.insertAdjacentHTML('beforeend',tradeMarkup);entryBox=card.querySelector('.rv-confidence-entry');}
@@ -7041,8 +7046,8 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
     if(flow)flow.textContent=enough?'Validasi berjalan dari feed hingga konfluensi. Hasil '+side+' dengan skor '+score+'% berdasarkan bobot metode aktif.':!fresh?'WAIT · Feed/simbol belum tervalidasi; skor ditahan.':'WAIT · Menunggu minimal tiga metode aktif dengan bobot valid.';
    });
    const dash=document.getElementById('rvDashConfidence');if(dash)dash.textContent=enough?score+'%':'—';
-   const bias=document.getElementById('rvDashBias');if(bias)bias.textContent=enough?side:'WAIT';
-   const reason=document.getElementById('rvDashBiasReason');if(reason)reason.textContent=enough?active.length+' metode aktif · konfluensi '+score+'% (bukan win rate)':!fresh?'Menunggu feed market fresh dan simbol cocok.':'Menunggu minimal tiga metode aktif.';
+   const bias=document.getElementById('rvDashBias');if(bias)bias.textContent=biasAvailable?side:'WAIT';
+   const reason=document.getElementById('rvDashBiasReason');if(reason)reason.textContent=!biasAvailable?'Menunggu feed market fresh dan candle valid.':enough?active.length+' metode aktif · konfluensi '+score+'% (bukan win rate)':active.length?active.length+' metode aktif; arah mengikuti mayoritas timeframe':'Arah mengikuti tren timeframe tervalidasi; metode aktif belum cukup untuk skor konfluensi.';
   }
   update();setInterval(update,2000);
  };
