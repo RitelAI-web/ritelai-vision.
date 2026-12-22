@@ -4,13 +4,14 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('owner live gauge uses weighted active methods and validated candle-trend fallback', () => {
-  assert.match(html, /methodTotal=active\.reduce/);
-  assert.match(html, /const validRows=feedValid\\?rows\\.filter/);
-  assert.match(html, /trendBull=validRows\\.filter/);
-  assert.match(html, /const useMethods=methodTotal>0,sourceTotal=useMethods\\?methodTotal:trendTotal/);
-  assert.match(html, /const directionalStrength=sourceTotal>0/);
-  assert.match(html, /Bukan probabilitas profit/);
+test('owner live gauge uses only sufficiently populated candle rows and measured bias fallback', () => {
+  assert.match(html, /validForGauge=rows\.filter/);
+  assert.match(html, /Number\(r\.candle_count\)>=30/);
+  assert.match(html, /gaugeMethods=validForGauge\.flatMap/);
+  assert.match(html, /hasMethodBias=gaugeWeight>0/);
+  assert.match(html, /trendBull=validForGauge\.filter/);
+  assert.match(html, /hasRawBias=\[rawBull,rawBear,rawNeutral\]\.every\(Number\.isFinite\)/);
+  assert.match(html, /hasGaugeData=validForGauge\.length>0/);
 });
 test('neutral methods reduce directional gauge strength instead of being ignored', () => {
   const gauge = (bull, bear, neutral) => {
