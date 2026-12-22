@@ -176,3 +176,17 @@ test('Zero Floating groups each lifecycle status by timeframe and analysis metho
   assert.match(block, /escapeHtml\(bucket\.tf\)\+' · '\+escapeHtml\(bucket\.method\)/);
   assert.match(block, /bucket\.items\.map\(s=>/);
 });
+
+test('SMC snapshot reaches the Signals speedometer before optional dashboard rendering', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf('async function runSMCWorkbench(options={})');
+  const end = page.indexOf('window.runSMCWorkbench=runSMCWorkbench;', start);
+  assert.ok(start >= 0 && end > start, 'SMC workbench function exists');
+  const block = page.slice(start, end);
+  const publish = block.indexOf('window.lastSMCChartData=data');
+  const firstDashboardWrite = block.indexOf("document.getElementById('smcConsensus').textContent");
+  assert.ok(publish >= 0 && firstDashboardWrite > publish, 'validated snapshot is published before dashboard DOM writes');
+  assert.match(block, /window\.__ritelaiRenderSignals\?\.\(\)/);
+  assert.match(block, /window\.__ritelaiRenderMethods\?\.\(\)/);
+  assert.match(block, /if\(!rows\.length\)throw new Error/);
+});
