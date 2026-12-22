@@ -231,3 +231,25 @@ test('five-gate checklist accepts a recent pre-entry liquidity sweep window, not
   assert.match(engine, /i<look\.length-8/);
   assert.match(engine, /sweepHighRecent,sweepLowRecent/);
 });
+test('Owner-only RLM computes five automatic 0-2 scoring components from validated SMC candles', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /function renderRLMFromSMC\(data,symbol\)/);
+  for (const id of ['ownerRlmScore','ownerRlmDecision','ownerRlmScoreBreakdown','ownerRlmEntry','ownerRlmSL','ownerRlmTP','ownerRlmRR']) assert.match(page, new RegExp('id="'+id+'"'));
+  assert.match(page, /const liquidityScore=/);
+  assert.match(page, /const sweepScore=/);
+  assert.match(page, /const sessionScore=/);
+  assert.match(page, /const triggerScore=/);
+  assert.match(page, /const riskScore=/);
+  assert.match(page, /const ready=side!=='WAIT'&&live&&total>=8&&allGates&&microBreak/);
+  assert.match(page, /renderRLMFromSMC\(data,symbol\)/);
+});
+
+test('RLM never displays an entry plan without a verified fresh live quote and confirmed sweep trigger', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /quote\.status==='LIVE'&&quote\.stale===false/);
+  assert.match(page, /quoteAge<=300/);
+  assert.match(page, /const sweepLow=last\.low<priorLow&&last\.close>priorLow,sweepHigh=last\.high>priorHigh&&last\.close<priorHigh/);
+  assert.match(page, /ready\?fmt\(entry\):'—'/);
+  assert.match(page, /ready\?fmt\(sl\):'—'/);
+  assert.match(page, /ready\?fmt\(targetLevel\):'—'/);
+});
