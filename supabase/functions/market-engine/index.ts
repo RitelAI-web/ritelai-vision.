@@ -42,7 +42,7 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
   const candidates=[q.mid,q.price,q.lastPrice,q.last,q.close,q.value,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),bid,ask];
   const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
   const marketState=String(q.marketState??q.market_state??payload?.marketState??payload?.market_state??"").toUpperCase();
-  if(!(mid>0)||!Number.isFinite(age)||age>300||q.stale)throw new Error(mid>0?"BiQuote tick stale atau timestamp tidak valid.":"BiQuote tidak mengirim mid/price/bid/ask valid.");
+  if(!(mid>0)||!Number.isFinite(parsedTime)||parsedTime<=0||!Number.isFinite(age)||age<0||age>300||q.stale)throw new Error(mid>0?"BiQuote tick stale atau timestamp tidak valid.":"BiQuote tidak mengirim mid/price/bid/ask valid.");
   return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||payload?.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||payload?.source||"BiQuote",timestamp:Number.isFinite(parsedTime)?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
  };
  const parseYahoo=async()=>{
