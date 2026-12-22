@@ -97,3 +97,14 @@ test('hourly OHLC fallback uses the selected timeframe duration instead of an un
 test('broker_quote action returns the fetched quote variable without an undefined identifier', () => {
   assert.match(source, /if\(body\.action==="broker_quote"\) return reply\(\{symbol,broker_quote:brokerQuote,generated_at:new Date\(\)\.toISOString\(\)\}\)/);
 });
+
+
+test('live quote normalizes nested provider envelopes and common bid/ask/time aliases', () => {
+  assert.match(source, /const payload=await res\.json\(\)/);
+  assert.match(source, /payload\?\.data&&typeof payload\.data==="object"/);
+  assert.match(source, /payload\?\.result&&typeof payload\.result==="object"/);
+  assert.match(source, /q\.bestBid\?\?q\.b/);
+  assert.match(source, /q\.bestAsk\?\?q\.a/);
+  assert.match(source, /q\.quote_age_seconds\?\?q\.ageSeconds/);
+  assert.match(source, /q\.close,q\.value/);
+});
