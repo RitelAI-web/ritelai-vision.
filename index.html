@@ -5036,6 +5036,7 @@ function updateOwnerEntryClock(){
  if(countdown){const remaining=Math.max(0,Math.ceil(((window.ownerBiasNextRefreshAt||now+60000)-now)/1000));countdown.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');countdown.classList.toggle('text-amber-300',remaining<=10);countdown.classList.toggle('text-cyan-200',remaining>10);}
 }
 function startSMCAutoRefresh(){
+ if(!window.__ritelSMCRecoveryBound){window.__ritelSMCRecoveryBound=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleSMCAutoRefresh(true);});window.addEventListener('focus',()=>scheduleSMCAutoRefresh(true));if(supabaseClient?.auth?.onAuthStateChange){supabaseClient.auth.onAuthStateChange((event,session)=>{if(session&&['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event))scheduleSMCAutoRefresh(true);});}}
  syncSMCSymbol();
  window.ownerBiasNextRefreshAt=Date.now()+60000;
  if(window.resetOwnerSMCCountdown)window.resetOwnerSMCCountdown(60000);
