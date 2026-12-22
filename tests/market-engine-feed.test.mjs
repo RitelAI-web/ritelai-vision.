@@ -20,7 +20,8 @@ test('market feed rejects open, malformed and unfinished candles', () => {
 
 test('live quote accepts documented price aliases but requires a fresh timestamp', () => {
   assert.match(source, /\[q\.mid,q\.price,q\.lastPrice,q\.last/);
-  assert.match(source, /hasAge=q\.quoteAgeSeconds!==null/);
+  assert.match(source, /const rawAge=q\.quoteAgeSeconds\?\?q\.quote_age_seconds\?\?q\.ageSeconds\?\?q\.age_seconds/);
+  assert.match(source, /hasAge=rawAge!==null&&rawAge!==undefined&&rawAge!==\"\"&&Number\.isFinite\(Number\(rawAge\)\)/);
   assert.match(source, /age<=300/);
   assert.match(source, /status:marketState==="CLOSED"\?"CLOSED":"LIVE"/);
 });
