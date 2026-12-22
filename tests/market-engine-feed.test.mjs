@@ -32,6 +32,12 @@ test('stale primary candles trigger a fresh fallback before marking the timefram
   assert.match(source, /fallbackAge<primaryAge/);
 });
 
+test('live quote cannot be marked LIVE when provider timestamp is missing even if ageSeconds exists', () => {
+  assert.match(source, /!Number\.isFinite\(parsedTime\)\|\|parsedTime<=0/);
+  assert.match(source, /age<0\|\|age>300/);
+  assert.match(source, /timestamp:Number\.isFinite\(parsedTime\)\?new Date\(parsedTime\)\.toISOString\(\):null/);
+});
+
 test('Yahoo fallback excludes the currently forming candle', () => {
   assert.match(source, /Date\.parse\(b\.openTime\)\+\(barMs\[timeframe\]\|\|60000\)<=Date\.now\(\)/);
 });
