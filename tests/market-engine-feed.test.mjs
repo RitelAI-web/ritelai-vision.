@@ -129,3 +129,11 @@ test('quote timestamps too far in the future and negative provider ages are reje
   assert.match(source, /timestampAge< -5/);
   assert.match(source, /hasAge&&providerAge<0/);
 });
+
+test('Signals speedometer falls back to backend weighted bias when timeframe rows are unavailable', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /backendBias=data&&data\.bias\|\|\{\}/);
+  assert.match(page, /backendValid=Number\(backendBias\.valid_timeframes\|\|data&&data\.valid_timeframes\|\|0\)>0/);
+  assert.match(page, /if\(total===0&&backendValid&&Number\.isFinite\(backendTotal\)&&backendTotal>0\)/);
+  assert.match(page, /if\(total===0&&backendValid\)/);
+});
