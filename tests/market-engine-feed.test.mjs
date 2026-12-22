@@ -116,3 +116,16 @@ test('live quote normalizes nested provider envelopes and common bid/ask/time al
   assert.match(source, /q\.quote_age_seconds\?\?q\.ageSeconds/);
   assert.match(source, /q\.close,q\.value/);
 });
+
+
+test('provider quote age cannot override an older timestamp', () => {
+  assert.match(source, /const timestampAge=Number\.isFinite\(parsedTime\)\?\(Date\.now\(\)-parsedTime\)\/1000:Infinity/);
+  assert.match(source, /const providerAge=hasAge\?Number\(rawAge\):null/);
+  assert.match(source, /Math\.max\(providerAge,timestampAge\)/);
+  assert.match(source, /age>300/);
+});
+
+test('quote timestamps too far in the future and negative provider ages are rejected', () => {
+  assert.match(source, /timestampAge< -5/);
+  assert.match(source, /hasAge&&providerAge<0/);
+});
