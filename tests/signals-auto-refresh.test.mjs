@@ -10,6 +10,6 @@ test('Signals navigation refresh is bound once and ignores unrelated navigation'
 });
 
 test('rapid repeated Signals taps are collapsed before forcing a market refresh', () => {
-  assert.match(html, /if\(now-\(window\.__ritelSignalsLastNavRefreshAt\|\|0\)<1500\)return;/);
+  assert.match(html, /if\(now-\(window\.__ritelSignalsLastNavRefreshAt\|\|0\)<2000\)return;/);
   assert.match(html, /window\.__ritelSignalsLastNavRefreshAt=now;\s*\/\/ Navigation should refresh the actual market data/);
 });
