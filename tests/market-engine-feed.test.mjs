@@ -199,3 +199,17 @@ test('SMC snapshot reaches the Signals speedometer before optional dashboard ren
   assert.match(block, /window\.__ritelaiRenderMethods\?\.\(\)/);
   assert.match(block, /if\(!rows\.length\)throw new Error/);
 });
+
+
+test('shared five-gate setup validation requires fresh SnD, nearby FVG, Fibonacci POI, sweep+CHoCH and RR >= 2', () => {
+  const engine = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+  assert.match(engine, /function fibonacciGoldenPocket\(bars:Bar\[\]\)/);
+  assert.match(engine, /retracement:"0\.618–0\.786"/);
+  assert.match(engine, /touches<=2/);
+  assert.match(engine, /gap<=Math\.max\(\(atr\|\|0\)\*\.5/);
+  assert.match(engine, /fib\.pocket_low<=zone\.high&&fib\.pocket_high>=zone\.low/);
+  assert.match(engine, /liquiditySweep&&structureConfirmed/);
+  assert.match(engine, /Number\.isFinite\(rr\)&&rr>=2/);
+  assert.match(engine, /setupValidation\.all_passed/);
+  assert.match(engine, /required_method_count:14/);
+});
