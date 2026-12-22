@@ -284,7 +284,7 @@ Deno.serve(async(req)=>{
        const cachedBars=cached.data.map((b:any)=>({openTime:new Date(b.open_time).toISOString(),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(Number.isFinite)).reverse();
        const cachedAge=cachedBars.length?Date.now()-Date.parse(cachedBars[cachedBars.length-1].openTime):Infinity;
        const cachedFresh=Number.isFinite(cachedAge)&&cachedAge>=0&&cachedAge<=(timeframeMs[label]||60000)*3;
-       if(cachedFresh&&cachedBars.length>bars.length){bars=cachedBars;feedSource="SUPABASE_OHLC_CACHE";}
+       if(cachedFresh&&(bars.length<30||primaryStale||cachedAge<primaryAge)){bars=cachedBars;feedSource="SUPABASE_OHLC_CACHE";}
       }
      }catch(cacheError){console.error("market-engine OHLC cache fallback failed",{symbol,timeframe:label,error:cacheError instanceof Error?cacheError.message:"cache read failed"});}
     }
