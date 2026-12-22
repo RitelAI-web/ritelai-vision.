@@ -130,7 +130,20 @@ function rsi(values:number[],period=14){
 function macd(values:number[]){if(values.length<35)return null;const fast=values.map((_,i)=>ema(values.slice(0,i+1),12)),slow=values.map((_,i)=>ema(values.slice(0,i+1),26));const line=values.map((_,i)=>fast[i]!==null&&slow[i]!==null?fast[i]!-slow[i]!:NaN).filter(Number.isFinite);if(line.length<9)return null;const signal=ema(line,9);return signal===null?null:{line:line[line.length-1],signal,histogram:line[line.length-1]-signal};}
 function stochastic(bars:Bar[],period=14){if(bars.length<period)return null;const w=bars.slice(-period),lo=Math.min(...w.map(b=>b.low)),hi=Math.max(...w.map(b=>b.high));return hi===lo?50:(bars[bars.length-1].close-lo)/(hi-lo)*100;}
 function parabolicSar(bars:Bar[]){if(bars.length<5)return null;let bull=bars[1].close>=bars[0].close,af=.02,ep=bull?Math.max(bars[0].high,bars[1].high):Math.min(bars[0].low,bars[1].low),sar=bull?Math.min(bars[0].low,bars[1].low):Math.max(bars[0].high,bars[1].high);for(let i=2;i<bars.length;i++){sar=sar+af*(ep-sar);if(bull){sar=Math.min(sar,bars[i-1].low,bars[i-2].low);if(bars[i].low<sar){bull=false;sar=ep;ep=bars[i].low;af=.02;}else if(bars[i].high>ep){ep=bars[i].high;af=Math.min(.2,af+.02);}}else{sar=Math.max(sar,bars[i-1].high,bars[i-2].high);if(bars[i].high>sar){bull=true;sar=ep;ep=bars[i].high;af=.02;}else if(bars[i].low<ep){ep=bars[i].low;af=Math.min(.2,af+.02);}}}return {value:sar,bias:bars[bars.length-1].close>sar?"BULLISH":"BEARISH"};}
-function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:boolean,sweepLow:boolean,fvgs:any[],demand:any,supply:any,atr:number|null){
+
+function fibonacciGoldenPocket(bars:Bar[]){
+ const w=bars.slice(-80);
+ if(w.length<10)return {valid:false,direction:"NEUTRAL",swing_low:null,swing_high:null,pocket_low:null,pocket_high:null,reason:"Minimal 10 candle belum tersedia."};
+ let lo=0,hi=0;
+ for(let i=1;i<w.length;i++){if(w[i].low<w[lo].low)lo=i;if(w[i].high>w[hi].high)hi=i;}
+ const low=w[lo].low,high=w[hi].high,range=high-low;
+ if(!(Number.isFinite(range)&&range>0)||lo===hi)return {valid:false,direction:"NEUTRAL",swing_low:low,swing_high:high,pocket_low:null,pocket_high:null,reason:"Swing high/low belum membentuk impulse terurut."};
+ const bullish=lo<hi,direction=bullish?"BULLISH":"BEARISH";
+ const p1=bullish?high-range*.786:low+range*.618;
+ const p2=bullish?high-range*.618:low+range*.786;
+ return {valid:true,direction,swing_low:+low.toPrecision(10),swing_high:+high.toPrecision(10),pocket_low:+Math.min(p1,p2).toPrecision(10),pocket_high:+Math.max(p1,p2).toPrecision(10),retracement:"0.618–0.786",basis:"80 candle terakhir; swing ekstrem terurut berdasarkan waktu",low_time:w[lo].openTime,high_time:w[hi].openTime};
+}
+function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:boolean,sweepLow:boolean,fvgs:any[],demand:any,supply:any,atr:number|null,chochUp:boolean,chochDown:boolean){
  const closes=bars.map(b=>b.close),last=bars[bars.length-1],r=rsi(closes),m=macd(closes),k=stochastic(bars),ps=parabolicSar(bars);
  const basis=closes.slice(-20).reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(closes.slice(-20).reduce((a,b)=>a+(b-basis)**2,0)/20),upper=basis+2*sd,lower=basis-2*sd;
  const adxCalc=()=>{
@@ -186,10 +199,32 @@ function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:bool
  add("CCI 20",cci===null?"NEUTRAL":cci< -100?"BEARISH":cci>100?"BULLISH":"NEUTRAL",cci===null?"Data belum cukup untuk CCI20.":"CCI "+cci.toFixed(1)+"; ekstrem ±100.",1,cci!==null);
  const ichiValues=[ichi?.tenkan,ichi?.kijun,ichi?.cloudBottom,ichi?.cloudTop].map(Number),ichiReady=!!ichi&&ichiValues.every(Number.isFinite);
  add("Ichimoku 9/26/52",ichiReady?(ichi?.bias||"NEUTRAL"):"NEUTRAL",!ichiReady?"Data Ichimoku belum lengkap untuk cloud 52 candle.":"Tenkan "+ichiValues[0].toPrecision(6)+" · Kijun "+ichiValues[1].toPrecision(6)+" · Cloud "+ichiValues[2].toPrecision(6)+"–"+ichiValues[3].toPrecision(6)+".",1,ichiReady);
+ const fib=fibonacciGoldenPocket(bars),fibBias=fib.valid?fib.direction:"NEUTRAL";
+ add("Fibonacci Golden Pocket 0.618–0.786",fibBias,fib.valid?"Pocket "+fib.pocket_low+"–"+fib.pocket_high+"; swing "+fib.swing_low+"–"+fib.swing_high+".":"Swing Fibonacci belum valid.",2,fib.valid);
+
  const active=methods.filter(x=>x.active),bull=active.filter(x=>x.bias==="BULLISH").reduce((a,x)=>a+x.weight,0),bear=active.filter(x=>x.bias==="BEARISH").reduce((a,x)=>a+x.weight,0),total=active.reduce((a,x)=>a+x.weight,0),score=total?Math.round(Math.max(bull,bear)/total*100):0;
- const enough=active.length>=7&&atr!==null&&total>0,decision=enough&&score>=65&&Math.abs(bull-bear)>=3?(bull>bear?"BUY":"SELL"):"WAIT";
+
+ const enough=active.length>=7&&atr!==null&&total>0,proposed=enough&&score>=65&&Math.abs(bull-bear)>=3?(bull>bear?"BUY":"SELL"):"WAIT";
+ const side=proposed==="BUY"?"BULLISH":proposed==="SELL"?"BEARISH":"NEUTRAL",zone=side==="BULLISH"?demand:side==="BEARISH"?supply:null,opposing=side==="BULLISH"?supply:side==="BEARISH"?demand:null;
+ const touches=zone&&zone.formed_at?bars.filter((b,i)=>i>bars.findIndex(x=>x.openTime===zone.formed_at)&&b.low<=zone.high&&b.high>=zone.low).length:Infinity;
+ const zoneFresh=!!zone&&touches<=2;
+ const fvgNear=!!zone&&fvgs.some(g=>{const gap=Math.max(0,Math.max(zone.low-g.high,g.low-zone.high));return gap<=Math.max((atr||0)*.5,last.close*.00005);});
+ const fibAligned=!!zone&&fib.valid&&fib.direction===side&&fib.pocket_low<=zone.high&&fib.pocket_high>=zone.low;
+ const structureConfirmed=side==="BULLISH"?chochUp:side==="BEARISH"?chochDown:false;
+ const liquiditySweep=side==="BULLISH"?sweepLow:side==="BEARISH"?sweepHigh:false;
+ const entry=last.close,stopDistance=atr&&atr>0?atr*1.5:NaN,targetDistance=side==="BULLISH"&&opposing?Number(opposing.low)-entry:side==="BEARISH"&&opposing?entry-Number(opposing.high):NaN,rr=Number.isFinite(targetDistance)&&stopDistance>0?targetDistance/stopDistance:NaN;
+ const gates=[
+  {key:"fresh_zone",label:"Zona SnD fresh",passed:zoneFresh,detail:zone?("Retest terhitung "+touches+" kali; batas maksimal 2."):"Zona searah belum tersedia."},
+  {key:"fvg_near_poi",label:"Imbalance / FVG dekat POI",passed:fvgNear,detail:fvgNear?"FVG aktif berada di dalam/dekat zona.":"FVG aktif belum ditemukan di sekitar zona."},
+  {key:"fibonacci_golden_pocket",label:"Fibonacci Golden Pocket 0.618–0.786",passed:fibAligned,detail:fib.valid?"Pocket "+fib.pocket_low+"–"+fib.pocket_high+(fibAligned?" bertemu POI.":" belum bertemu POI searah."):"Swing Fibonacci belum valid."},
+  {key:"liquidity_sweep_choch",label:"Liquidity sweep + Structure Flip / CHoCH",passed:liquiditySweep&&structureConfirmed,detail:(liquiditySweep?"Liquidity sweep terdeteksi.":"Liquidity sweep belum terkonfirmasi.")+" "+(structureConfirmed?"CHoCH searah terkonfirmasi.":"CHoCH searah belum terkonfirmasi.")},
+  {key:"risk_reward",label:"Risk:Reward minimal 1:2 ke liquidity target",passed:Number.isFinite(rr)&&rr>=2,detail:Number.isFinite(rr)?"RR "+rr.toFixed(2)+":1.":"Target liquidity lawan atau jarak risiko belum valid."}
+ ];
+ const setupValidation={side,all_passed:gates.every(g=>g.passed),passed_count:gates.filter(g=>g.passed).length,required_count:gates.length,gates,fibonacci:fib};
+ const decision=proposed!=="WAIT"&&setupValidation.all_passed?proposed:"WAIT";
+
  const setup=decision!=="WAIT"&&atr!==null&&atr>0?(()=>{const entry=last.close,stopDistance=atr*1.5,side=decision as "BUY"|"SELL",sl=side==="BUY"?entry-stopDistance:entry+stopDistance;const target=(r:number)=>side==="BUY"?entry+stopDistance*r:entry-stopDistance*r;return {symbol:null,side,timeframe:null,entry,entry_zone:{low:+(entry-atr*.15).toPrecision(10),high:+(entry+atr*.15).toPrecision(10)},sl:+sl.toPrecision(10),tp1:+target(1).toPrecision(10),tp2:+target(2).toPrecision(10),tp3:+target(3).toPrecision(10),risk_reward:{tp1:1,tp2:2,tp3:3},basis:"ATR(14) risk model; entry at last closed candle; requires quote/spread and structure validation before activation.",status:"CANDIDATE_NOT_ACTIVATED",freshness_minutes:10};})():null;
- return {decision,setup,alignment_score_pct:score,confidence_pct:null,confidence_status:"NOT_CALIBRATED",bullish_weight:bull,bearish_weight:bear,active_method_count:active.length,required_method_count:13,atr,methods,reason:!enough?"Data/metode aktif belum cukup.":decision==="WAIT"?"Confluence belum melewati ambang dan selisih bobot minimum.":"Metode aktif searah; kandidat setup ATR dihitung tetapi belum diaktifkan sebelum validasi quote, spread, dan struktur.",disclaimer:"Alignment score adalah keselarasan aturan, bukan probabilitas profit. Confidence dinonaktifkan sampai model diuji out-of-sample setelah biaya."};
+ return {decision,setup,alignment_score_pct:score,confidence_pct:null,confidence_status:"NOT_CALIBRATED",bullish_weight:bull,bearish_weight:bear,active_method_count:active.length,required_method_count:14,atr,methods,setup_validation:setupValidation,fibonacci:fib,reason:!enough?"Data/metode aktif belum cukup.":decision==="WAIT"?"Confluence belum melewati ambang dan selisih bobot minimum.":"Metode aktif searah; kandidat setup ATR dihitung tetapi belum diaktifkan sebelum validasi quote, spread, dan struktur.",disclaimer:"Alignment score adalah keselarasan aturan, bukan probabilitas profit. Confidence dinonaktifkan sampai model diuji out-of-sample setelah biaya."};
 }
 function metrics(bars:Bar[]){
  const closes=bars.map(x=>x.close),fast=closes.map((_,i)=>ema(closes.slice(0,i+1),20)),slow=closes.map((_,i)=>ema(closes.slice(0,i+1),50));
@@ -368,7 +403,7 @@ Deno.serve(async(req)=>{
     const equilibrium=(recentHigh+recentLow)/2;
     const ranges=look.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-look[i].close),Math.abs(b.low-look[i].close)));
     const atr=ranges.length>=14?ranges.slice(-14).reduce((a,b)=>a+b,0)/14:null;
-    const confluence=buildConfluence(look,trend,structure,sweepHigh,sweepLow,activeFvg,demandZone,supplyZone,atr);
+    const confluence=buildConfluence(look,trend,structure,sweepHigh,sweepLow,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown);
     const orderBlock=demandZone||supplyZone;
     const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
     return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
