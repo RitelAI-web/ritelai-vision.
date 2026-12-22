@@ -213,3 +213,14 @@ test('shared five-gate setup validation requires fresh SnD, nearby FVG, Fibonacc
   assert.match(engine, /setupValidation\.all_passed/);
   assert.match(engine, /required_method_count:14/);
 });
+
+test('SMC renders a dedicated Fibonacci golden-pocket panel and the shared five-gate checklist', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /id="smcFibStatus"/);
+  assert.match(page, /id="smcFibSwing"/);
+  assert.match(page, /id="smcFibPocket"/);
+  assert.match(page, /id="smcGateSummary"/);
+  assert.match(page, /id="smcGateList"/);
+  assert.match(page, /fibonacci_golden_pocket/);
+  assert.match(page, /CHECKLIST KONFLUENSI · 5 GERBANG/);
+});
