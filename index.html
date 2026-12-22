@@ -1975,7 +1975,20 @@ button,a,input,select,textarea{touch-action:manipulation}
    <div class="rounded-md bg-slate-950 p-2"><b>Konteks sesi · 0–2</b><p class="muted mt-1">Likuiditas wajar dan kondisi spread memadai; waspadai jam sepi.</p></div>
    <div class="rounded-md bg-slate-950 p-2"><b>Konfirmasi entry · 0–2</b><p class="muted mt-1">Ada pemicu mikro/retest yang terukur, bukan limit order buta.</p></div>
    <div class="rounded-md bg-slate-950 p-2 sm:col-span-2"><b>Asimetri risiko · 0–2</b><p class="muted mt-1">SL di balik invalidasi yang jelas dan target realistis terhadap risiko.</p></div>
-  </div><p class="muted text-[10px] mt-2">Ambang contoh 6/10 atau 3/5 hanya usulan uji mandiri, belum aturan final. Skor belum dihitung otomatis sampai kriteria punya deteksi data dan hasil backtest.</p></div>
+  </div><p class="muted text-[10px] mt-2">Skor RLM dihitung dari candle tertutup. Skor adalah kualitas checklist, bukan probabilitas menang.</p></div>
+  <div class="rounded-lg border border-fuchsia-500/25 bg-white/70 p-3 mt-3 text-slate-800">
+   <div class="flex items-center justify-between gap-2"><b class="text-xs text-fuchsia-800">RLM AUTO SCORING · 0–10</b><span id="ownerRlmScore" class="text-lg font-extrabold tabular-nums">—/10</span></div>
+   <p id="ownerRlmDecision" class="text-xs font-bold mt-1">MENUNGGU DATA CANDLE</p>
+   <div id="ownerRlmScoreBreakdown" class="grid sm:grid-cols-2 gap-2 mt-3 text-[11px]"><p>Menunggu snapshot SMC.</p></div>
+   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+    <div class="rounded-lg bg-slate-100 p-2"><span class="text-[9px] text-slate-500">ENTRY</span><b id="ownerRlmEntry" class="block text-xs mt-1">—</b></div>
+    <div class="rounded-lg bg-slate-100 p-2"><span class="text-[9px] text-slate-500">STOP LOSS</span><b id="ownerRlmSL" class="block text-xs mt-1">—</b></div>
+    <div class="rounded-lg bg-slate-100 p-2"><span class="text-[9px] text-slate-500">TARGET</span><b id="ownerRlmTP" class="block text-xs mt-1">—</b></div>
+    <div class="rounded-lg bg-slate-100 p-2"><span class="text-[9px] text-slate-500">R:R</span><b id="ownerRlmRR" class="block text-xs mt-1">—</b></div>
+   </div>
+   <p id="ownerRlmReason" class="text-[10px] text-slate-600 mt-2">Rencana entry hanya ditampilkan setelah sweep, trigger, RR, dan harga live lolos pemeriksaan.</p>
+   <p id="ownerRlmUpdated" class="text-[9px] text-slate-500 mt-2">Belum ada hasil kalkulasi.</p>
+  </div>
   <div class="rounded-lg border border-amber-500/25 bg-amber-950/15 p-2 mt-3"><b class="text-[10px] text-amber-200">HARD FILTER</b><p class="muted text-[10px] mt-1">Tandai rilis makro berdampak tinggi; skor zona tidak boleh mengesampingkan risiko news. Catat sweep gagal yang berubah menjadi breakout untuk evaluasi backtest.</p></div>
   <p class="muted text-[10px] mt-2">RLM di sini adalah kerangka eksperimental berdasarkan materi yang diberikan, bukan metode baku universal. Tidak menampilkan sinyal atau probabilitas buatan.</p>
  </section>
@@ -2695,7 +2708,7 @@ function ritelSetInstrumentEverywhere(symbol,manual=true){
  if(notice)notice.textContent='Instrumen aktif: '+symbol+'. '+(symbol==='BTCUSD'?'Prioritas BTCUSD akhir pekan.':'Prioritas XAUUSD hari kerja.')+' Bias harga, SMC, FVG, BOS/CHoCH, supply/demand dan Zero Floating mengikuti pilihan ini; setup hanya tampil setelah data live tervalidasi.';
  document.querySelectorAll('[data-ritelai-instrument-label]').forEach(el=>el.textContent=symbol);
  const rlm=document.getElementById('ownerRlmStatus'),rtl=document.getElementById('ownerRtlStatus');
- if(rlm)rlm.textContent='RLM · KERANGKA UJI · SKOR OTOMATIS BELUM AKTIF';
+ if(rlm)rlm.textContent='RLM · MENUNGGU SNAPSHOT CANDLE';
  if(rtl)rtl.textContent='RTL · KERANGKA · FILTER BELUM DIJALANKAN';
  if(typeof loadMarketTradingViewChart==='function')loadMarketTradingViewChart();
  if(typeof loadMarketIntelligence==='function')loadMarketIntelligence({silent:true});
@@ -4804,6 +4817,7 @@ async function runSMCWorkbench(options={}){
   document.getElementById('smcStructure').innerHTML=focus?'<p><b>'+safe(focus.structure||'Struktur terbentuk')+'</b></p><p class="mt-2">Swing high: '+fmt(focus.nearest_swing_high)+'<br> Swing low: '+fmt(focus.nearest_swing_low)+'</p>'+(events.length?events.map(e=>'<div class="mt-2 rounded-lg bg-slate-900 p-2"><b>'+safe(e.type)+'</b><p class="muted mt-1">'+safe(e.detail)+'</p></div>').join(''):'<p class="muted mt-2">Belum ada sweep/BOS baru yang terkonfirmasi pada candle terakhir.</p>'):'Data timeframe utama belum cukup.';
   const gaps=focus?.fvg||[];
   document.getElementById('smcFvg').innerHTML=gaps.length?gaps.map(z=>'<div class="rounded-lg bg-slate-900 p-2 mb-2"><b>'+safe(z.type)+'</b><p class="muted mt-1">'+fmt(z.low)+' – '+fmt(z.high)+'</p><small class="muted">'+safe(z.formed_at)+'</small></div>').join(''):'Belum ditemukan FVG aktif pada rentang candle yang diperiksa.';
+  if(isOwnerRole(currentRole))renderRLMFromSMC(data,symbol);
   const gates=focus?.confluence?.setup_validation, fib=focus?.confluence?.fibonacci;
   const fibStatus=document.getElementById('smcFibStatus'),fibSwing=document.getElementById('smcFibSwing'),fibPocket=document.getElementById('smcFibPocket'),fibReason=document.getElementById('smcFibReason');
   if(fibStatus)fibStatus.textContent=fib?.valid?(fib.direction+' · '+(gates?.gates?.find(g=>g.key==='fibonacci_golden_pocket')?.passed?'POI ALIGNED':'POI BELUM ALIGNED')):'SWING BELUM VALID';
@@ -4818,9 +4832,7 @@ async function runSMCWorkbench(options={}){
   document.getElementById('smcGuidance').textContent=(data.consensus==='BULLISH'?'Bias harga BULLISH. Cari konfirmasi BUY saat pullback ke demand/discount; hindari mengejar candle impulsif.':data.consensus==='BEARISH'?'Bias harga BEARISH. Cari konfirmasi SELL saat retracement ke supply/premium; hindari mengejar candle impulsif.':'Bias harga MIXED/sideways. Tunggu BOS/CHoCH dan konfirmasi struktur; jangan memaksakan entry.')+' '+alignText;
   document.getElementById('smcDisclaimer').textContent=data.disclaimer||'Analisis estimasi berbasis candle tertutup.';
   status.textContent='Diperbarui '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+valid.length+' timeframe valid · '+(rows.length-valid.length)+' menunggu data/stale.';
-  const rlmStatus=document.getElementById('ownerRlmStatus'),rtlStatus=document.getElementById('ownerRtlStatus');
-  // SMC feed health is not an RLM/RTL execution result. Keep experimental frameworks explicitly separate.
-  if(rlmStatus)rlmStatus.textContent='RLM · KERANGKA UJI · SKOR OTOMATIS BELUM AKTIF';
+  const rtlStatus=document.getElementById('ownerRtlStatus');
   if(rtlStatus)rtlStatus.textContent='RTL · KERANGKA · FILTER BELUM DIJALANKAN';
  }catch(e){
   if(status)status.textContent='Analisis gagal: '+(e.message||'kesalahan tidak diketahui');
@@ -4829,6 +4841,56 @@ async function runSMCWorkbench(options={}){
   smcAutoBusy=false;
   if(btn){btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Analisa multi-timeframe';}
  }
+}
+
+function renderRLMFromSMC(data,symbol){
+ const ids=['ownerRlmScore','ownerRlmDecision','ownerRlmScoreBreakdown','ownerRlmEntry','ownerRlmSL','ownerRlmTP','ownerRlmRR','ownerRlmReason','ownerRlmUpdated'];
+ const el=id=>document.getElementById(id),scoreEl=el(ids[0]);if(!scoreEl)return;
+ const rows=Array.isArray(data?.timeframes)?data.timeframes:[];
+ const wanted=String(document.getElementById('smcTimeframe')?.value||'M15').toUpperCase();
+ const rank=['M15','M30','H1','M5','H4','H2','H8','H12','D1','W1','M1'];
+ const candidates=[rows.find(r=>String(r.timeframe).toUpperCase()===wanted),...rank.map(tf=>rows.find(r=>String(r.timeframe).toUpperCase()===tf))].filter(Boolean);
+ const row=candidates.find(r=>r.status==='ok'&&Array.isArray(r.chart_candles)&&r.chart_candles.length>=30);
+ const quote=data?.broker_quote||{},mid=Number(quote.mid),quoteAge=Number(quote.quote_age_seconds),live=quote.status==='LIVE'&&quote.stale===false&&Number.isFinite(mid)&&mid>0&&Number.isFinite(quoteAge)&&quoteAge>=0&&quoteAge<=300;
+ const fmt=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ const set=(id,v)=>{const n=el(id);if(n)n.textContent=v;};
+ if(!row){set('ownerRlmStatus','RLM · MENUNGGU CANDLE VALID');set('ownerRlmScore','—/10');set('ownerRlmDecision','WAIT · DATA TIMEFRAME TIDAK CUKUP');set('ownerRlmReason','Tidak ada timeframe dengan minimal 30 candle tertutup yang tervalidasi.');set('ownerRlmUpdated','Snapshot '+(data?.generated_at||'—'));return;}
+ const bars=row.chart_candles.map(b=>({time:Date.parse(b.time),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter(b=>Number.isFinite(b.time)&&[b.open,b.high,b.low,b.close].every(Number.isFinite));
+ if(bars.length<30){set('ownerRlmStatus','RLM · DATA TIDAK CUKUP');set('ownerRlmScore','—/10');set('ownerRlmDecision','WAIT');set('ownerRlmReason','Candle tertutup kurang dari 30.');return;}
+ const last=bars[bars.length-1],prev=bars[bars.length-2],look=bars.slice(-60,-1),ranges=look.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-look[i].close),Math.abs(b.low-look[i].close))),atr=ranges.length?ranges.slice(-14).reduce((a,b)=>a+b,0)/Math.min(14,ranges.length):0;
+ const tolerance=Math.max(atr*.12,last.close*.00008),nearPairs=(key)=>{let n=0;for(let i=0;i<look.length;i++)for(let j=i+3;j<look.length;j++)if(Math.abs(look[i][key]-look[j][key])<=tolerance)n++;return n;};
+ const eqHigh=nearPairs('high'),eqLow=nearPairs('low');
+ const sessionBars={asia:[],london:[]};
+ const hourWIB=t=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',hourCycle:'h23'}).format(new Date(t)));
+ for(const b of bars){const h=hourWIB(b.time);if(h>=7&&h<15)sessionBars.asia.push(b);if(h>=14&&h<22)sessionBars.london.push(b);}
+ const sessionLevels=[...Object.values(sessionBars)].filter(a=>a.length>=3);
+ const liquidityScore=Math.min(2,(eqHigh>=2?1:0)+(eqLow>=2?1:0)+(sessionLevels.length?1:0));
+ const prior=bars.slice(-21,-1),priorHigh=Math.max(...prior.map(b=>b.high)),priorLow=Math.min(...prior.map(b=>b.low));
+ const sweepLow=last.low<priorLow&&last.close>priorLow,sweepHigh=last.high>priorHigh&&last.close<priorHigh;
+ const side=sweepLow&&!sweepHigh?'BUY':sweepHigh&&!sweepLow?'SELL':'WAIT';
+ const rejectionBuy=last.close>last.open&&(Math.min(last.open,last.close)-last.low)>Math.abs(last.close-last.open)*.8;
+ const rejectionSell=last.close<last.open&&(last.high-Math.max(last.open,last.close))>Math.abs(last.close-last.open)*.8;
+ const sweepScore=side==='WAIT'?0:((side==='BUY'?rejectionBuy:rejectionSell)?2:1);
+ const nowHour=hourWIB(Date.now()),londonNow=nowHour>=14&&nowHour<22,asiaNow=nowHour>=7&&nowHour<15;
+ const sessionScore=londonNow?2:asiaNow?1:0;
+ const microBreak=side==='BUY'?last.close>prev.high:side==='SELL'?last.close<prev.low:false;
+ const rejection=side==='BUY'?rejectionBuy:side==='SELL'?rejectionSell:false;
+ const triggerScore=side==='WAIT'?0:microBreak?2:rejection?1:0;
+ const entry=live?mid:last.close,sl=side==='BUY'?last.low-atr*.15:side==='SELL'?last.high+atr*.15:NaN;
+ const risk=side==='BUY'?entry-sl:side==='SELL'?sl-entry:NaN;
+ const targetLevel=side==='BUY'?Math.max(...prior.map(b=>b.high)):side==='SELL'?Math.min(...prior.map(b=>b.low)):NaN;
+ const reward=side==='BUY'?targetLevel-entry:side==='SELL'?entry-targetLevel:NaN;
+ const rr=Number.isFinite(risk)&&risk>0&&Number.isFinite(reward)&&reward>0?reward/risk:NaN;
+ const riskScore=Number.isFinite(rr)?rr>=2?2:rr>=1.5?1:0:0;
+ const parts=[{name:'Zona likuiditas',score:liquidityScore,reason:eqHigh>=2||eqLow>=2?'Equal level terdeteksi.':sessionLevels.length?'Range sesi tersedia.':'Equal level/range sesi belum cukup.'},{name:'Kualitas sweep',score:sweepScore,reason:side==='WAIT'?'Belum ada sweep ekstrem yang close kembali.':(rejection?'Sweep disertai rejection candle.':'Sweep terdeteksi; rejection belum kuat.')},{name:'Konteks sesi',score:sessionScore,reason:londonNow?'Sesi London aktif WIB.':asiaNow?'Sesi Asia aktif WIB.':'Di luar sesi Asia/London yang dipakai matriks.'},{name:'Konfirmasi entry',score:triggerScore,reason:microBreak?'Micro-structure break terkonfirmasi.':rejection?'Rejection candle terdeteksi; tunggu konfirmasi lanjutan.':'Belum ada rejection/micro break searah.'},{name:'Asimetri risiko',score:riskScore,reason:Number.isFinite(rr)?'RR '+rr.toFixed(2)+':1 terhadap ekstrem range terdekat.':'Target/invalidasi belum menghasilkan RR terukur.'}];
+ const total=parts.reduce((s,p)=>s+p.score,0),allGates=parts.every(p=>p.score>=1),ready=side!=='WAIT'&&live&&total>=8&&allGates&&microBreak&&Number.isFinite(rr)&&rr>=2;
+ set('ownerRlmScore',total+'/10');set('ownerRlmDecision',ready?'READY · '+side+' · ENTRY BERSYARAT':side!=='WAIT'?'WATCH · '+side+' · BELUM LOLOS':'WAIT · BELUM ADA SWEEP VALID');
+ set('ownerRlmStatus',ready?'RLM · READY · LIVE QUOTE VERIFIED':'RLM · '+(live?'SKOR DIHITUNG · ENTRY DITAHAN':'SKOR DIHITUNG · LIVE QUOTE BELUM VALID'));
+ const list=el('ownerRlmScoreBreakdown');if(list)list.innerHTML=parts.map(p=>'<div class="rounded-md bg-slate-100 p-2"><b>'+esc(p.name)+' · '+p.score+'/2</b><p class="text-slate-600 mt-1">'+esc(p.reason)+'</p></div>').join('');
+ set('ownerRlmEntry',ready?fmt(entry):'—');set('ownerRlmSL',ready?fmt(sl):'—');set('ownerRlmTP',ready?fmt(targetLevel):'—');set('ownerRlmRR',Number.isFinite(rr)?rr.toFixed(2)+':1':'—');
+ set('ownerRlmReason',ready?'Lima komponen lolos; entry bersyarat memakai quote live. Tetap cek kalender news dan spread broker sebelum transaksi.':(side==='WAIT'?'Tidak ada sweep yang terkonfirmasi pada candle terakhir.':(!live?'Harga live belum terverifikasi; entry ditahan.':parts.filter(p=>p.score===0).map(p=>p.name).join(', ')+' belum lolos.')));
+ set('ownerRlmUpdated','TF '+row.timeframe+' · '+bars.length+' candle · '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+(live?'quote live':'harga candle referensi'));
 }
 
 function renderAutomaticAIAnalysis(data,focus,symbol){
