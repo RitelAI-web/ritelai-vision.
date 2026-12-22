@@ -176,3 +176,9 @@ test('owner live gauge refuses stale or cross-instrument snapshots',()=>{
   assert.match(html,/WAIT · Snapshot /);
   assert.match(html,/LIVE · '\+validRows\.length\+'\/'\+rows\.length\+' TF VALID/);
 });
+test('Zero Floating history preserves unrecognized outcome cards in a review group',()=>{
+  assert.match(html,/key:'REVIEW',title:'PERLU REVIEW'/);
+  assert.match(html,/Status hasil belum dikenali; kartu dipertahankan/);
+  assert.match(html,/if\(b\)b\.items\.push\(card\);else buckets\.find\(x=>x\.g\.key==='REVIEW'\)\.items\.push\(card\)/);
+  assert.match(html,/host\.replaceChildren\(frag\);host\.dataset\.v19Arranged='1'/);
+});
