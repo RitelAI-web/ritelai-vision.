@@ -24,53 +24,43 @@ async function getBrokerBars(admin:any,userId:string,symbol:string,timeframe:str
 
 async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
  const yahoo:Record<string,string>={BTCUSD:"BTC-USD",ETHUSD:"ETH-USD",SOLUSD:"SOL-USD",XAUUSD:"XAUUSD=X",EURUSD:"EURUSD=X",GBPUSD:"GBPUSD=X",USDJPY:"JPY=X",US30:"^DJI"};
- let primary:any=null;
- try{
-  let res:Response|null=null,lastError="";
-  for(let attempt=0;attempt<2;attempt++){
-   try{
-    res=await fetch("https://biquote.io/api/"+encodeURIComponent(symbol),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-    if(res.ok)break;
-    lastError="BiQuote HTTP "+res.status;
-    if(res.status<500&&res.status!==429)break;
-   }catch(e){lastError=e instanceof Error?e.message:"BiQuote tidak dapat dihubungi";}
-   if(attempt===0)await new Promise(resolve=>setTimeout(resolve,700));
-  }
-  if(res?.ok){
-   const payload=await res.json();
-   // BiQuote may wrap quote fields in data/result/quote; normalize before validation.
-   const q=(payload?.data&&typeof payload.data==="object"&&!Array.isArray(payload.data)?payload.data:
-    payload?.result&&typeof payload.result==="object"&&!Array.isArray(payload.result)?payload.result:
-    payload?.quote&&typeof payload.quote==="object"&&!Array.isArray(payload.quote)?payload.quote:
-    Array.isArray(payload?.data)?payload.data[0]||{}:payload)||{};
-   const bid=Number(q.bid??q.bestBid??q.b),ask=Number(q.ask??q.bestAsk??q.a);
-   const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??q.ts??q.datetime??payload?.timestamp??payload?.updatedAt??null;
-   const rawTime=typeof quoteTime==="number"?quoteTime:String(quoteTime??"").trim();
-   const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
-   const rawAge=q.quoteAgeSeconds??q.quote_age_seconds??q.ageSeconds??q.age_seconds;
-   const hasAge=rawAge!==null&&rawAge!==undefined&&rawAge!==""&&Number.isFinite(Number(rawAge));
-   const age=hasAge?Number(rawAge):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
-   const candidates=[q.mid,q.price,q.lastPrice,q.last,q.close,q.value,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),bid,ask];
-   const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
-   const marketState=String(q.marketState??q.market_state??payload?.marketState??payload?.market_state??"").toUpperCase();
-   if(mid>0&&Number.isFinite(age)&&age<=300&&!q.stale){
-    return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||payload?.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||payload?.source||"BiQuote",timestamp:Number.isFinite(parsedTime)?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
-   }
-   primary={reason:mid>0?"BiQuote tick stale atau timestamp tidak valid.":"BiQuote tidak mengirim mid/price/bid/ask valid.",quote_age_seconds:age};
-  }else primary={reason:lastError||"BiQuote tidak mengirim respons valid."};
- }catch(e){primary={reason:e instanceof Error?e.message:"BiQuote gagal"};}
- // Independent fallback: Yahoo Finance chart feed. Accept only a timestamped, recent quote.
- try{
+ const parseBiQuote=async()=>{
+  const res=await fetch("https://biquote.io/api/"+encodeURIComponent(symbol),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(4500)});
+  if(!res.ok)throw new Error("BiQuote HTTP "+res.status);
+  const payload=await res.json();
+  const q=(payload?.data&&typeof payload.data==="object"&&!Array.isArray(payload.data)?payload.data:
+   payload?.result&&typeof payload.result==="object"&&!Array.isArray(payload.result)?payload.result:
+   payload?.quote&&typeof payload.quote==="object"&&!Array.isArray(payload.quote)?payload.quote:
+   Array.isArray(payload?.data)?payload.data[0]||{}:payload)||{};
+  const bid=Number(q.bid??q.bestBid??q.b),ask=Number(q.ask??q.bestAsk??q.a);
+  const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??q.ts??q.datetime??payload?.timestamp??payload?.updatedAt??null;
+  const rawTime=typeof quoteTime==="number"?quoteTime:String(quoteTime??"").trim();
+  const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
+  const rawAge=q.quoteAgeSeconds??q.quote_age_seconds??q.ageSeconds??q.age_seconds;
+  const hasAge=rawAge!==null&&rawAge!==undefined&&rawAge!==""&&Number.isFinite(Number(rawAge));
+  const age=hasAge?Number(rawAge):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
+  const candidates=[q.mid,q.price,q.lastPrice,q.last,q.close,q.value,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),bid,ask];
+  const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
+  const marketState=String(q.marketState??q.market_state??payload?.marketState??payload?.market_state??"").toUpperCase();
+  if(!(mid>0)||!Number.isFinite(age)||age>300||q.stale)throw new Error(mid>0?"BiQuote tick stale atau timestamp tidak valid.":"BiQuote tidak mengirim mid/price/bid/ask valid.");
+  return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||payload?.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||payload?.source||"BiQuote",timestamp:Number.isFinite(parsedTime)?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
+ };
+ const parseYahoo=async()=>{
   const ticker=yahoo[symbol];if(!ticker)throw new Error("Tidak ada ticker fallback untuk simbol ini.");
   const url="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ticker)+"?range=1d&interval=1m";
-  const r=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0"},signal:AbortSignal.timeout(10000)});
+  const r=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0"},signal:AbortSignal.timeout(4500)});
   if(!r.ok)throw new Error("Fallback Yahoo HTTP "+r.status);
   const j=await r.json(),meta=j?.chart?.result?.[0]?.meta;
   const price=Number(meta?.regularMarketPrice),ts=Number(meta?.regularMarketTime),age=ts>0?Math.max(0,Date.now()/1000-ts):Infinity;
   if(!(price>0)||!Number.isFinite(age)||age>300)throw new Error("Fallback Yahoo stale/tidak memiliki timestamp valid ("+(Number.isFinite(age)?Math.round(age):"n/a")+" detik).");
-  return {status:meta?.marketState==="CLOSED"?"CLOSED":"LIVE",symbol,mid:price,bid:price,ask:price,spread:0,source:"Yahoo Finance fallback",timestamp:new Date(ts*1000).toISOString(),quote_age_seconds:age,market_state:meta?.marketState||"unknown",stale:false,fallback:true,primary_reason:primary?.reason||null};
+  return {status:meta?.marketState==="CLOSED"?"CLOSED":"LIVE",symbol,mid:price,bid:price,ask:price,spread:0,source:"Yahoo Finance fallback",timestamp:new Date(ts*1000).toISOString(),quote_age_seconds:age,market_state:meta?.marketState||"unknown",stale:false,fallback:true};
+ };
+ try{
+  // Race independent providers: first fresh, valid quote wins; a slow primary no longer blocks fallback.
+  return await Promise.any([parseBiQuote(),parseYahoo()]);
  }catch(e){
-  return {status:"UNAVAILABLE",reason:"BiQuote gagal: "+String(primary?.reason||"tidak ada respons")+". Fallback Yahoo gagal: "+(e instanceof Error?e.message:"tidak tersedia"),source:"BiQuote + Yahoo fallback",quote_age_seconds:null};
+  const errors=(e instanceof AggregateError?e.errors:[e]).map(x=>x instanceof Error?x.message:String(x));
+  return {status:"UNAVAILABLE",reason:errors.join(" · "),source:"BiQuote + Yahoo fallback",quote_age_seconds:null};
  }
 }
 
