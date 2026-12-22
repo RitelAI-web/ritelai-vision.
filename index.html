@@ -4697,7 +4697,7 @@ async function refreshSMCBrokerQuote(){
  try{
   const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'broker_quote',symbol}});
   if(error||data?.error)throw new Error(data?.error||error?.message||'Status broker tidak tersedia.');
-  const q=data.broker_quote||{},status=document.getElementById('smcBrokerStatus'),price=document.getElementById('smcBrokerPrice'),meta=document.getElementById('smcBrokerMeta');if((q.status==='LIVE'||q.status==='CLOSED')&&Number.isFinite(Number(q.mid))&&Number(q.mid)>0&&window.lastSMCChartData){renderSMCAnalysisChart(window.lastSMCChartData,window.lastSMCFocus,Number(q.mid));}
+  const q=data.broker_quote||{},status=document.getElementById('smcBrokerStatus'),price=document.getElementById('smcBrokerPrice'),meta=document.getElementById('smcBrokerMeta');window.lastSMCBrokerQuote=q;window.lastSMCBrokerQuoteReceivedAt=Date.now();if((q.status==='LIVE'||q.status==='CLOSED')&&Number.isFinite(Number(q.mid))&&Number(q.mid)>0&&window.lastSMCChartData){renderSMCAnalysisChart(window.lastSMCChartData,window.lastSMCFocus,Number(q.mid));}
   if(status)status.textContent=q.status==='LIVE'?'LIVE · BIQUOTE':q.status==='CLOSED'?'MARKET TUTUP':q.status==='STALE'?'TICK TERLAMBAT':'FEED TIDAK TERSEDIA';
   if(status)status.className='pill '+(q.status==='LIVE'?'text-emerald-200': 'text-amber-200');
   if(price)price.textContent=q.status==='LIVE'||q.status==='CLOSED'?'BID '+Number(q.bid).toLocaleString('en-US',{maximumFractionDigits:8})+' · ASK '+Number(q.ask).toLocaleString('en-US',{maximumFractionDigits:8})+' · MID '+Number(q.mid).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
@@ -4709,7 +4709,7 @@ async function refreshSMCBrokerQuote(){
 function startSMCBrokerQuoteRefresh(){
  if(ritelBrokerQuoteTimer)clearInterval(ritelBrokerQuoteTimer);
  refreshSMCBrokerQuote();
- ritelBrokerQuoteTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();},5000);
+ ritelBrokerQuoteTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();},3000);if(!window.ritelQuoteVisibilityBound){window.ritelQuoteVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();});window.addEventListener('focus',()=>refreshSMCBrokerQuote());}
 }
 let smcPlanAccess=null,smcPlanAccessPromise=null;
 async function refreshSMCAccess(force=false){
@@ -4752,7 +4752,7 @@ async function runSMCWorkbench(options={}){
  if(btn){btn.disabled=true;btn.textContent='Membaca 7 timeframe...';}
  if(status)status.textContent=options.auto?'Memperbarui bias market dan SMC otomatis dari candle terbaru...':'Mengambil candle tertutup dan menghitung struktur pasar...';
  try{
-  const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});
+  const quoteRefresh=refreshSMCBrokerQuote();const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});await quoteRefresh.catch(()=>{});if(data&&window.lastSMCBrokerQuote&&Number.isFinite(Number(window.lastSMCBrokerQuote.mid))&&Date.now()-Number(window.lastSMCBrokerQuoteReceivedAt||0)<=10000)data.broker_quote=window.lastSMCBrokerQuote;
   if(error)throw new Error(data?.error||error.message||'Market engine tidak merespons.');
   if(data?.error)throw new Error(data.error);
   const fmt=v=>Number.isFinite(Number(v))?Number(v).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
