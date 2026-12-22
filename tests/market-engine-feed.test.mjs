@@ -173,6 +173,6 @@ test('Zero Floating groups each lifecycle status by timeframe and analysis metho
   const block = page.slice(start, end);
   assert.match(block, /const buckets=new Map\(\)/);
   assert.match(block, /s\.method\|\|s\.analysis_method\|\|s\.strategy\|\|s\.setup_method/);
-  assert.match(block, /bucket\.tf\+' · '\+escapeHtml\(bucket\.method\)/);
+  assert.match(block, /escapeHtml\(bucket\.tf\)\+' · '\+escapeHtml\(bucket\.method\)/);
   assert.match(block, /bucket\.items\.map\(s=>/);
 });
