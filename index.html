@@ -5035,9 +5035,22 @@ function updateOwnerEntryClock(){
  if(clock)clock.textContent=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(now));
  if(countdown){const remaining=Math.max(0,Math.ceil(((window.ownerBiasNextRefreshAt||now+60000)-now)/1000));countdown.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');countdown.classList.toggle('text-amber-300',remaining<=10);countdown.classList.toggle('text-cyan-200',remaining>10);}
 }
+function bindSignalsAutoRefresh(){
+ if(window.__ritelSignalsAutoRefreshBound)return;
+ window.__ritelSignalsAutoRefreshBound=true;
+ const refreshIfSignals=event=>{
+  const target=event.target?.closest?.('[data-tab="signals"],[data-rv-nav="signals"]');
+  if(!target)return;
+  // Navigation should refresh the actual market data, not only repaint a cached placeholder.
+  scheduleSMCAutoRefresh(true);
+ };
+ document.addEventListener('click',refreshIfSignals,true);
+ window.addEventListener('pageshow',()=>{if(document.visibilityState==='visible')scheduleSMCAutoRefresh(true);});
+}
 function startSMCAutoRefresh(){
  if(!window.__ritelSMCRecoveryBound){window.__ritelSMCRecoveryBound=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleSMCAutoRefresh(true);});window.addEventListener('focus',()=>scheduleSMCAutoRefresh(true));if(supabaseClient?.auth?.onAuthStateChange){supabaseClient.auth.onAuthStateChange((event,session)=>{if(session&&['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event))scheduleSMCAutoRefresh(true);});}}
  syncSMCSymbol();
+ bindSignalsAutoRefresh();
  window.ownerBiasNextRefreshAt=Date.now()+60000;
  if(window.resetOwnerSMCCountdown)window.resetOwnerSMCCountdown(60000);
  updateOwnerEntryClock();
