@@ -4709,7 +4709,7 @@ async function refreshSMCBrokerQuote(){
 function startSMCBrokerQuoteRefresh(){
  if(ritelBrokerQuoteTimer)clearInterval(ritelBrokerQuoteTimer);
  refreshSMCBrokerQuote();
- ritelBrokerQuoteTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();},3000);if(!window.ritelQuoteVisibilityBound){window.ritelQuoteVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();});window.addEventListener('focus',()=>refreshSMCBrokerQuote());}
+ ritelBrokerQuoteTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();},5000);if(!window.ritelQuoteVisibilityBound){window.ritelQuoteVisibilityBound=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshSMCBrokerQuote();});window.addEventListener('focus',()=>refreshSMCBrokerQuote());}
 }
 let smcPlanAccess=null,smcPlanAccessPromise=null;
 async function refreshSMCAccess(force=false){
