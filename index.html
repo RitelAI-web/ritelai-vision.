@@ -5043,7 +5043,7 @@ function bindSignalsAutoRefresh(){
   if(!target)return;
   // Collapse rapid repeated taps so one navigation causes at most one forced market refresh.
   const now=Date.now();
-  if(now-(window.__ritelSignalsLastNavRefreshAt||0)<1500)return;
+  if(now-(window.__ritelSignalsLastNavRefreshAt||0)<2000)return;
   window.__ritelSignalsLastNavRefreshAt=now;
   // Navigation should refresh the actual market data, not only repaint a cached placeholder.
   scheduleSMCAutoRefresh(true);
