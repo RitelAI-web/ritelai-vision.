@@ -278,3 +278,12 @@ test('Owner live bias falls back to validated multi-timeframe candle trends when
   assert.match(page, /const share=sourceTotal>0\?Math\.max\(0,Math\.min\(100/);
   assert.match(page, /side=!feedValid\|\|sourceTotal===0\?'WAIT'/);
 });
+test('Zero Floating uses bounded background cadence and pauses network work while page is hidden', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /ownerVirtualSnapshotTimer=setInterval\(\(\)=>\{if\(!document\.hidden\)refreshOwnerVirtualSnapshot\(\);\},15000\)/);
+  assert.match(page, /ownerVirtualScanTimer=setInterval\(\(\)=>\{if\(!document\.hidden\)runOwnerVirtualScan\(false\);\},30000\)/);
+  assert.match(page, /if\(!currentUser\?\.id\|\|!isOwnerRole\(currentRole\)\)return/);
+  assert.match(page, /if\(window\.__ozfSnapshotBusy\)return 0/);
+  assert.match(page, /if\(window\.__ozfScanBusy\)return/);
+  assert.match(page, /getOwnerZeroFloatingActiveSymbol\(\)/);
+});
