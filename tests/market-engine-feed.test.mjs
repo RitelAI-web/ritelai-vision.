@@ -224,3 +224,10 @@ test('SMC renders a dedicated Fibonacci golden-pocket panel and the shared five-
   assert.match(page, /fibonacci_golden_pocket/);
   assert.match(page, /CHECKLIST KONFLUENSI · 5 GERBANG/);
 });
+
+test('five-gate checklist accepts a recent pre-entry liquidity sweep window, not only the current candle', () => {
+  const engine = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+  assert.match(engine, /const recentSweep=\(direction:"HIGH"\|"LOW"\)=>look\.some/);
+  assert.match(engine, /i<look\.length-8/);
+  assert.match(engine, /sweepHighRecent,sweepLowRecent/);
+});
