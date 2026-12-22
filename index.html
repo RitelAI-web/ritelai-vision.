@@ -4807,11 +4807,13 @@ function renderAutomaticAIAnalysis(data,focus,symbol){
  const fmt=v=>Number.isFinite(v)&&v>0?v.toLocaleString('en-US',{maximumFractionDigits:8}):'—';
  const cards=order.map(tf=>rows.find(x=>String(x.timeframe).toUpperCase()===tf)).filter(Boolean).map(row=>{
   const decision=String(row?.confluence?.decision||'WAIT').toUpperCase(),bias=String(row?.trend||'SIDEWAYS').toUpperCase();
-  const swing=decision==='BUY'?Number(row?.nearest_swing_low):decision==='SELL'?Number(row?.nearest_swing_high):NaN;
-  const reference=Number(row?.last_price),risk=decision==='BUY'?reference-swing:swing-reference;
-  const candidate=row.status==='ok'&&['BUY','SELL'].includes(decision)&&Number.isFinite(reference)&&reference>0&&Number.isFinite(swing)&&swing>0&&risk>0&&risk/reference<0.05;
+  const setup=row?.confluence?.setup||{},setupSide=String(setup.side||decision).toUpperCase();
+  const reference=Number(setup.entry??row?.last_price),swing=Number(setup.sl??(decision==='BUY'?row?.nearest_swing_low:row?.nearest_swing_high));
+  const sideDecision=['BUY','SELL'].includes(setupSide)?setupSide:decision;
+  const risk=sideDecision==='BUY'?reference-swing:swing-reference;
+  const candidate=row.status==='ok'&&setup.status==='CANDIDATE_NOT_ACTIVATED'&&sideDecision===decision&&Number.isFinite(reference)&&reference>0&&Number.isFinite(swing)&&swing>0&&risk>0&&risk/reference<0.05;
   const valid=candidate&&live,entry=candidate?reference:NaN;
-  const tp=candidate?(decision==='BUY'?entry+2*risk:entry-2*risk):NaN;
+  const tp=candidate?Number(setup.tp2??(sideDecision==='BUY'?entry+2*risk:entry-2*risk)):NaN;
   const side=candidate?decision:'WAIT',tone=side==='BUY'?'#087a58':side==='SELL'?'#b4234b':bias==='BULLISH'?'#087a58':bias==='BEARISH'?'#b4234b':'#946200';
   const methods=Array.isArray(row?.confluence?.methods)?row.confluence.methods:[];
   const active=methods.filter(m=>m.active);
