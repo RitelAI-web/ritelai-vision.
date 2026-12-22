@@ -148,3 +148,19 @@ test('Zero Floating history grouping observes only the history host without fixe
   assert.match(block, /observer\.observe\(host,\{childList:true\}\)/);
   assert.doesNotMatch(block, /setInterval\(start,\s*1500\)/);
 });
+
+test('Zero Floating candidates are grouped by lifecycle status and secondary levels are collapsed', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf("const signalMarkup=['FRESH','READY','WATCH']");
+  const end = page.indexOf('window.__ozfSignalTick?.();', start);
+  assert.ok(start >= 0 && end > start, 'grouped Zero Floating renderer exists');
+  const block = page.slice(start, end);
+  assert.match(block, /groupItems=activeSignals\.filter/);
+  assert.match(block, /FRESH · VALIDASI LIVE/);
+  assert.match(block, /READY · MENUNGGU RETEST/);
+  assert.match(block, /WATCH · PEMETAAN AWAL/);
+  assert.match(block, /Detail zona, level, dan expiry/);
+  assert.match(block, /Harga feed/);
+  assert.match(block, /bukan probabilitas menang/);
+  assert.match(block, /data-signal-expiry=/);
+});
