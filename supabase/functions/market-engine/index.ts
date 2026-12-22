@@ -353,6 +353,8 @@ Deno.serve(async(req)=>{
     for(let i=2;i<look.length-2;i++){const b=look[i],l=look.slice(i-2,i),r=look.slice(i+1,i+3);if(l.every(x=>b.high>=x.high)&&r.every(x=>b.high>=x.high))pivotHighs.push({index:i,price:b.high,time:b.openTime});if(l.every(x=>b.low<=x.low)&&r.every(x=>b.low<=x.low))pivotLows.push({index:i,price:b.low,time:b.openTime});}
     const prev=look[look.length-2],recentHigh=Math.max(...look.slice(-21,-1).map(b=>b.high)),recentLow=Math.min(...look.slice(-21,-1).map(b=>b.low));
     const sweepHigh=last.high>recentHigh&&last.close<recentHigh,sweepLow=last.low<recentLow&&last.close>recentLow;
+     const recentSweep=(direction:"HIGH"|"LOW")=>look.some((bar,i)=>{if(i<20||i<look.length-8)return false;const prior=look.slice(i-20,i),level=direction==="HIGH"?Math.max(...prior.map(x=>x.high)):Math.min(...prior.map(x=>x.low));return direction==="HIGH"?bar.high>level&&bar.close<level:bar.low<level&&bar.close>level;});
+     const sweepHighRecent=recentSweep("HIGH"),sweepLowRecent=recentSweep("LOW");
     const lastHigh=pivotHighs[pivotHighs.length-1],lastLow=pivotLows[pivotLows.length-1];
     const priorHigh=pivotHighs[pivotHighs.length-2],priorLow=pivotLows[pivotLows.length-2];
     const bosUp=!!lastHigh&&last.close>lastHigh.price,bosDown=!!lastLow&&last.close<lastLow.price;
@@ -403,7 +405,7 @@ Deno.serve(async(req)=>{
     const equilibrium=(recentHigh+recentLow)/2;
     const ranges=look.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-look[i].close),Math.abs(b.low-look[i].close)));
     const atr=ranges.length>=14?ranges.slice(-14).reduce((a,b)=>a+b,0)/14:null;
-    const confluence=buildConfluence(look,trend,structure,sweepHigh,sweepLow,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown);
+    const confluence=buildConfluence(look,trend,structure,sweepHighRecent,sweepLowRecent,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown);
     const orderBlock=demandZone||supplyZone;
     const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
     return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
