@@ -6881,12 +6881,12 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
    const ownerAllowed=['owner','super_admin'].includes(ownerRole);
    const tradePlan=(()=>{
     const quote=data&&data.broker_quote||{},live=quote.status==='LIVE'&&!quote.stale&&Number(quote.mid)>0&&Number(quote.quote_age_seconds)<=300;
-    if(!fresh||!live||String(data?.symbol||'').toUpperCase()!==selected)return null;
+    if(!fresh||String(data?.symbol||'').toUpperCase()!==selected)return null;
     const candidates=rows.filter(r=>r&&r.status==='ok'&&r.confluence&&r.confluence.setup&&r.confluence.setup.status==='CANDIDATE_NOT_ACTIVATED'&&['BUY','SELL'].includes(String(r.confluence.setup.side||r.confluence.decision||'').toUpperCase()));
     const valid=candidates.map(r=>{
-     const setup=r.confluence.setup,side=String(setup.side||r.confluence.decision).toUpperCase(),entry=Number(quote.mid),sl=Number(setup.sl),risk=side==='BUY'?entry-sl:sl-entry,spread=Number(quote.spread);
-     const spreadOk=Number.isFinite(spread)&&spread>=0&&spread<=risk*0.2;
-     return {tf:r.timeframe,side,entry,sl,tp:side==='BUY'?entry+2*risk:entry-2*risk,score:Number(r.confluence.alignment_score_pct)||0,valid:entry>0&&Number.isFinite(sl)&&sl>0&&risk>0&&spreadOk&&risk/entry<0.05};
+     const setup=r.confluence.setup,side=String(setup.side||r.confluence.decision).toUpperCase(),entry=live?Number(quote.mid):Number(setup.entry),sl=Number(setup.sl),risk=side==='BUY'?entry-sl:sl-entry,spread=Number(quote.spread);
+     const spreadOk=!live||(Number.isFinite(spread)&&spread>=0&&spread<=risk*0.2);
+     return {tf:r.timeframe,side,entry,sl,tp:side==='BUY'?entry+2*risk:entry-2*risk,score:Number(r.confluence.alignment_score_pct)||0,quoteVerified:live,valid:entry>0&&Number.isFinite(sl)&&sl>0&&risk>0&&spreadOk&&risk/entry<0.05};
     }).filter(x=>x.valid).sort((a,b)=>b.score-a.score);
     return valid[0]||null;
    })();
@@ -6912,7 +6912,7 @@ html body button:disabled { color: #42566b !important; opacity: 1 !important; }
     });
     let entryBox=card.querySelector('.rv-confidence-entry');
     if(ownerAllowed&&!entryBox){card.insertAdjacentHTML('beforeend',tradeMarkup);entryBox=card.querySelector('.rv-confidence-entry');}
-    if(entryBox){const symbolSelect=entryBox.querySelector('[data-cf-symbol]');if(symbolSelect)symbolSelect.value=selected==='BTCUSD'?'BTCUSD':'XAUUSD';const entry=entryBox.querySelector('[data-cf-entry]'),sl=entryBox.querySelector('[data-cf-sl]'),tp=entryBox.querySelector('[data-cf-tp]'),status=entryBox.querySelector('[data-cf-status]');if(entry)entry.textContent=tradePlan?Number(tradePlan.entry).toFixed(3):'—';if(sl)sl.textContent=tradePlan?Number(tradePlan.sl).toFixed(3):'—';if(tp)tp.textContent=tradePlan?Number(tradePlan.tp).toFixed(3):'—';if(status)status.textContent=tradePlan?'SETUP '+tradePlan.side+' · '+tradePlan.tf+' · Entry/SL/TP bersyarat':'WAIT · Entry ditahan sampai quote LIVE dan SL tervalidasi';}
+    if(entryBox){const symbolSelect=entryBox.querySelector('[data-cf-symbol]');if(symbolSelect)symbolSelect.value=selected==='BTCUSD'?'BTCUSD':'XAUUSD';const entry=entryBox.querySelector('[data-cf-entry]'),sl=entryBox.querySelector('[data-cf-sl]'),tp=entryBox.querySelector('[data-cf-tp]'),status=entryBox.querySelector('[data-cf-status]');if(entry)entry.textContent=tradePlan?Number(tradePlan.entry).toFixed(3):'—';if(sl)sl.textContent=tradePlan?Number(tradePlan.sl).toFixed(3):'—';if(tp)tp.textContent=tradePlan?Number(tradePlan.tp).toFixed(3):'—';if(status)status.textContent=tradePlan?(tradePlan.quoteVerified?'SETUP '+tradePlan.side+' · '+tradePlan.tf+' · quote LIVE terverifikasi':'KANDIDAT '+tradePlan.side+' · '+tradePlan.tf+' · level referensi candle; tunggu konfirmasi quote broker'):'WAIT · Belum ada kandidat yang lolos confluence dan invalidasi SL';}
     const note=card.querySelector('.rv-confidence-note');
     if(note)note.textContent='Skor ini mengukur dominasi bobot arah metode aktif, bukan win rate atau probabilitas profit. Skor hanya ditampilkan jika feed cocok dan fresh serta minimal tiga metode aktif tersedia.';
     const flow=root.querySelector('.rv-flow .rv-flow-foot');
