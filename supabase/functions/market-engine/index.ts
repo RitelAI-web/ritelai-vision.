@@ -35,7 +35,7 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
   const bid=Number(q.bid??q.bestBid??q.b),ask=Number(q.ask??q.bestAsk??q.a);
   const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??q.ts??q.datetime??payload?.timestamp??payload?.updatedAt??null;
   const rawTime=typeof quoteTime==="number"?quoteTime:String(quoteTime??"").trim();
-  const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
+  const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
   const rawAge=q.quoteAgeSeconds??q.quote_age_seconds??q.ageSeconds??q.age_seconds;
   const hasAge=rawAge!==null&&rawAge!==undefined&&rawAge!==""&&Number.isFinite(Number(rawAge));
   const age=hasAge?Number(rawAge):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
