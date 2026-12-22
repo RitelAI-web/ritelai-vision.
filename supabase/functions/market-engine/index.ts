@@ -37,18 +37,24 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
    if(attempt===0)await new Promise(resolve=>setTimeout(resolve,700));
   }
   if(res?.ok){
-   const q=await res.json();
-   const bid=Number(q.bid),ask=Number(q.ask);
-   const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??null;
+   const payload=await res.json();
+   // BiQuote may wrap quote fields in data/result/quote; normalize before validation.
+   const q=(payload?.data&&typeof payload.data==="object"&&!Array.isArray(payload.data)?payload.data:
+    payload?.result&&typeof payload.result==="object"&&!Array.isArray(payload.result)?payload.result:
+    payload?.quote&&typeof payload.quote==="object"&&!Array.isArray(payload.quote)?payload.quote:
+    Array.isArray(payload?.data)?payload.data[0]||{}:payload)||{};
+   const bid=Number(q.bid??q.bestBid??q.b),ask=Number(q.ask??q.bestAsk??q.a);
+   const quoteTime=q.timestamp??q.lastQuoteAt??q.time??q.updatedAt??q.updated_at??q.ts??q.datetime??payload?.timestamp??payload?.updatedAt??null;
    const rawTime=typeof quoteTime==="number"?quoteTime:String(quoteTime??"").trim();
    const parsedTime=typeof rawTime==="number"?(rawTime<1e12?rawTime*1000:rawTime):(/^\d{10,13}$/.test(rawTime)?(rawTime.length<=10?Number(rawTime)*1000:Number(rawTime)):Date.parse(rawTime));
-   const hasAge=q.quoteAgeSeconds!==null&&q.quoteAgeSeconds!==undefined&&q.quoteAgeSeconds!==""&&Number.isFinite(Number(q.quoteAgeSeconds));
-   const age=hasAge?Number(q.quoteAgeSeconds):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
-   const candidates=[q.mid,q.price,q.lastPrice,q.last,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),q.bid,q.ask];
+   const rawAge=q.quoteAgeSeconds??q.quote_age_seconds??q.ageSeconds??q.age_seconds;
+   const hasAge=rawAge!==null&&rawAge!==undefined&&rawAge!==""&&Number.isFinite(Number(rawAge));
+   const age=hasAge?Number(rawAge):(Number.isFinite(parsedTime)?Math.max(0,(Date.now()-parsedTime)/1000):Infinity);
+   const candidates=[q.mid,q.price,q.lastPrice,q.last,q.close,q.value,(Number.isFinite(bid)&&bid>0&&Number.isFinite(ask)&&ask>0?(bid+ask)/2:null),bid,ask];
    const mid=candidates.map(Number).find(v=>Number.isFinite(v)&&v>0)??NaN;
-   const marketState=String(q.marketState??q.market_state??"").toUpperCase();
+   const marketState=String(q.marketState??q.market_state??payload?.marketState??payload?.market_state??"").toUpperCase();
    if(mid>0&&Number.isFinite(age)&&age<=300&&!q.stale){
-    return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||"BiQuote",timestamp:Number.isFinite(parsedTime)?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
+    return {status:marketState==="CLOSED"?"CLOSED":"LIVE",symbol:q.symbol||payload?.symbol||symbol,bid:Number.isFinite(bid)&&bid>0?bid:mid,ask:Number.isFinite(ask)&&ask>0?ask:mid,mid,spread:Number.isFinite(Number(q.spread))?Number(q.spread):(ask>0&&bid>0?ask-bid:0),source:q.source||payload?.source||"BiQuote",timestamp:Number.isFinite(parsedTime)?new Date(parsedTime).toISOString():null,quote_age_seconds:age,market_state:marketState||"unknown",stale:false};
    }
    primary={reason:mid>0?"BiQuote tick stale atau timestamp tidak valid.":"BiQuote tidak mengirim mid/price/bid/ask valid.",quote_age_seconds:age};
   }else primary={reason:lastError||"BiQuote tidak mengirim respons valid."};
