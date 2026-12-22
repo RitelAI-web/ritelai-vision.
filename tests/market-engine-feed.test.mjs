@@ -137,3 +137,14 @@ test('Signals speedometer falls back to backend weighted bias when timeframe row
   assert.match(page, /if\(total===0&&backendValid&&Number\.isFinite\(backendTotal\)&&backendTotal>0\)/);
   assert.match(page, /if\(total===0&&backendValid\)/);
 });
+
+test('Zero Floating history grouping observes only the history host without fixed polling', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf('<script id="ritelai-signal-desk-v19">');
+  const end = page.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'history grouping script exists');
+  const block = page.slice(start, end);
+  assert.match(block, /host\.dataset\.v19Observer='1'/);
+  assert.match(block, /observer\.observe\(host,\{childList:true\}\)/);
+  assert.doesNotMatch(block, /setInterval\(start,\s*1500\)/);
+});
