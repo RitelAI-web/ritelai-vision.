@@ -22,7 +22,7 @@ test('live quote accepts documented price aliases but requires a fresh timestamp
   assert.match(source, /\[q\.mid,q\.price,q\.lastPrice,q\.last/);
   assert.match(source, /const rawAge=q\.quoteAgeSeconds\?\?q\.quote_age_seconds\?\?q\.ageSeconds\?\?q\.age_seconds/);
   assert.match(source, /hasAge=rawAge!==null&&rawAge!==undefined&&rawAge!==\"\"&&Number\.isFinite\(Number\(rawAge\)\)/);
-  assert.match(source, /age<=300/);
+  assert.match(source, /age>300/);
   assert.match(source, /status:marketState==="CLOSED"\?"CLOSED":"LIVE"/);
 });
 
@@ -89,7 +89,7 @@ test('RSI14 uses Wilder-smoothed average gains and losses across the full series
 });
 
 test('watch_context candle analysis does not wait for the independent live quote provider', () => {
-  assert.match(source, /const brokerQuote=body\.action==="broker_quote"\?await getBrokerQuote\(admin,userId,symbol\):null/);
+  assert.match(source, /const brokerQuote=\(body\.action==="broker_quote"\|\|body\.action==="smc_multi_timeframe"\)\?await getBrokerQuote\(admin,userId,symbol\):null/);
   assert.match(source, /if\(body\.action==="broker_quote"\) return reply\(\{symbol,broker_quote:brokerQuote,generated_at:new Date\(\)\.toISOString\(\)\}\)/);
   assert.match(source, /let liveQuote:any=null;[\s\S]*?getBrokerQuote\(admin,userId,symbol\)/);
   assert.match(source, /quoteIsLive\?Number\(liveQuote\.mid\):null,live_quote:liveQuote/);
