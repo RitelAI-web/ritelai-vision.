@@ -7199,19 +7199,21 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
    window.__ozfV18LastRefreshAt=Date.now();window.__ozfV18RefreshBusy=true;
    Promise.resolve(window.runSMCWorkbench({auto:true})).catch(e=>console.warn('RitelAI owner speedometer refresh:',e)).finally(()=>{window.__ozfV18RefreshBusy=false;});
   }
-  const methods=fresh?rows.filter(r=>r?.status==='ok'&&Array.isArray(r.confluence?.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe}))):[];
+  const validRows=fresh?rows.filter(r=>r?.status==='ok'):[];
+  const methods=validRows.filter(r=>Array.isArray(r.confluence?.methods)).flatMap(r=>r.confluence.methods.map(m=>({...m,tf:r.timeframe})));
   const active=methods.filter(m=>m.active&&Number(m.weight)>0);
   const bull=active.filter(m=>String(m.bias).toUpperCase()==='BULLISH'),bear=active.filter(m=>String(m.bias).toUpperCase()==='BEARISH');
   const weight=xs=>xs.reduce((n,m)=>n+Number(m.weight||0),0);
   const bw=weight(bull),sw=weight(bear),tw=weight(active),net=tw?(bw-sw)/tw:0;
-  const side=!fresh||!tw?'WAIT':net>=.2?'BUY':net<=-.2?'SELL':'NETRAL';
+  const trendWeights=validRows.reduce((a,r)=>{const tf=String(r.timeframe||'').toUpperCase(),w=({M1:1,M5:2,M15:3,M30:4,H1:5,H2:5,H4:6,H8:6,H12:6,D1:8,W1:10})[tf]||1,t=String(r.trend||'').toUpperCase();if(t==='BULLISH')a.bull+=w;else if(t==='BEARISH')a.bear+=w;else a.neutral+=w;return a;},{bull:0,bear:0,neutral:0});
+  const side=!fresh||!validRows.length?'WAIT':tw?(net>=.2?'BUY':net<=-.2?'SELL':'NETRAL'):(trendWeights.bull>trendWeights.bear&&trendWeights.bull>trendWeights.neutral?'BUY':trendWeights.bear>trendWeights.bull&&trendWeights.bear>trendWeights.neutral?'SELL':'NETRAL');
   const score=tw?Math.round(50+50*net):null;
   const set=(id,v)=>{if($(id))$(id).textContent=String(v)};
   set('ozfV18Side',side);set('ozfV18Score',score===null?'—':score+'%');
-  set('ozfV18Tf',fresh?rows.filter(r=>r?.status==='ok').length:0);
+  set('ozfV18Tf',validRows.length);
   set('ozfV18Methods',active.length);set('ozfV18Bull',bull.length);set('ozfV18Bear',bear.length);
-  set('ozfV18State',fresh?'SNAPSHOT FRESH':'MEMPERBARUI FEED');
-  set('ozfV18Reason',!fresh?'Mengambil ulang candle multi-timeframe '+(selected||'instrumen aktif')+'. Jarum ditahan sampai data tervalidasi.':!tw?'Candle fresh tersedia, tetapi belum ada bobot metode aktif.':'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · netral '+Math.max(0,tw-bw-sw).toFixed(1)+' · arah '+(net*100).toFixed(1)+'% (bukan probabilitas profit).');
+  set('ozfV18State',fresh&&validRows.length?'SNAPSHOT FRESH':'MEMPERBARUI FEED');
+  set('ozfV18Reason',!fresh||!validRows.length?'Mengambil ulang candle multi-timeframe '+(selected||'instrumen aktif')+'. Jarum ditahan sampai data tervalidasi.':!tw?'Bias dihitung dari tren timeframe tervalidasi; metode aktif belum cukup untuk skor konfluensi.':'Bobot bullish '+bw.toFixed(1)+' · bearish '+sw.toFixed(1)+' · netral '+Math.max(0,tw-bw-sw).toFixed(1)+' · arah '+(net*100).toFixed(1)+'% (bukan probabilitas profit).');
   set('ozfV18Freshness',Number.isFinite(stamp)?'Snapshot '+Math.max(0,Math.round(age/1000))+' detik lalu · '+new Date(stamp).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Snapshot belum tersedia.');
   const needle=$('ozfV18Needle');if(needle)needle.style.transform='rotate('+(-90+(score??50)*1.8)+'deg)';
   const host=$('ozfV18MethodList');
