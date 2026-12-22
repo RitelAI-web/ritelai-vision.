@@ -121,7 +121,7 @@ test('live quote normalizes nested provider envelopes and common bid/ask/time al
 test('provider quote age cannot override an older timestamp', () => {
   assert.match(source, /const timestampAge=Number\.isFinite\(parsedTime\)\?\(Date\.now\(\)-parsedTime\)\/1000:Infinity/);
   assert.match(source, /const providerAge=hasAge\?Number\(rawAge\):null/);
-  assert.match(source, /Math\.max\(providerAge,timestampAge\)/);
+  assert.match(source, /Math\.max\(providerAge,Math\.max\(0,timestampAge\)\)/);
   assert.match(source, /age>300/);
 });
 
