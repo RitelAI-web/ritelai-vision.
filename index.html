@@ -7335,7 +7335,10 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
     const details=group&&group.querySelector('details');
     if(details){details.open=!details.open;btn.setAttribute('aria-expanded',String(details.open));group.scrollIntoView({behavior:'smooth',block:'start'});}
    });
-   host.parentNode.insertBefore(dash,host);
+   const historyDetails=host.closest('details');
+   const dashboardParent=historyDetails?.parentElement||host.parentNode;
+   if(historyDetails&&dashboardParent)dashboardParent.insertBefore(dash,historyDetails);
+   else host.parentNode.insertBefore(dash,host);
   }
   const groups=Array.from(host.querySelectorAll('.ozf-outcome-group'));
   let wins=0,losses=0,voids=0;
