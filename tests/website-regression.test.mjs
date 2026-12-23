@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const quickService = fs.readFileSync(new URL('../supabase/functions/quick-service/index.ts', import.meta.url), 'utf8');
+const newsPush = fs.readFileSync(new URL('../supabase/functions/news-push/index.ts', import.meta.url), 'utf8');
+const supabaseDeploy = fs.readFileSync(new URL('../.github/workflows/supabase-deploy.yml', import.meta.url), 'utf8');
 
 test('modal open/close handlers tolerate missing modal targets', () => {
   assert.match(html, /function openModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
@@ -288,4 +291,23 @@ test('news actual refresh is visibility-gated and rate-limited to five minutes',
   assert.match(html,/__ritelNewsActualRefreshTimer=setInterval\([\s\S]*?if\(document\.hidden\)return/);
   assert.match(html,/newsVisible\|\|ownerNewsVisible\)loadEconomicCalendar\(true\)/);
   assert.match(html,/\},300000\)/);
+});
+
+test('calendar backend preserves alternate official actual fields through event and archive normalization',()=>{
+  assert.match(quickService,/event\.actual_result/);
+  assert.match(quickService,/event\.actualResult/);
+  assert.match(quickService,/event\.result/);
+  assert.match(quickService,/old\.actual_result/);
+  assert.match(quickService,/preferred\.actual_result/);
+});
+test('Owner actual push accepts late feed updates for 48 hours and alternate actual aliases',()=>{
+  assert.match(newsPush,/t>=now-48\*60\*60\*1000/);
+  assert.match(newsPush,/e\.actual_result/);
+  assert.match(newsPush,/e\.actualResult/);
+  assert.match(newsPush,/e\.actual_value_formatted/);
+  assert.match(newsPush,/ownerSubs/);
+});
+test('Supabase deployment workflow deploys quick-service on calendar changes',()=>{
+  assert.match(supabaseDeploy,/supabase\/functions\/quick-service\/\*\*/);
+  assert.match(supabaseDeploy,/supabase functions deploy quick-service/);
 });
