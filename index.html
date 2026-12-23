@@ -7328,12 +7328,12 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
     const btn=e.target.closest('[data-open-outcome]');if(!btn)return;
     const key=btn.dataset.openOutcome;
     if(key==='VALID'){
-     const d=validHost.closest('details');if(d)d.open=!d.open;
+     const d=validHost.closest('details');if(d){d.open=!d.open;btn.setAttribute('aria-expanded',String(d.open));}
      validHost.scrollIntoView({behavior:'smooth',block:'start'});return;
     }
     const group=host.querySelector('.ozf-outcome-group[data-outcome="'+key+'"]');
     const details=group&&group.querySelector('details');
-    if(details){details.open=!details.open;group.scrollIntoView({behavior:'smooth',block:'start'});}
+    if(details){details.open=!details.open;btn.setAttribute('aria-expanded',String(details.open));group.scrollIntoView({behavior:'smooth',block:'start'});}
    });
    host.parentNode.insertBefore(dash,host);
   }
@@ -7354,7 +7354,15 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(losses);$('rvCountValid').textContent=String(valid);
   dash.querySelectorAll('[data-open-outcome]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.openOutcome==='VALID'?!!validHost.closest('details')?.open:!!host.querySelector('.ozf-outcome-group[data-outcome="'+b.dataset.openOutcome+'"] details')?.open)));
  }
- function start(){mount();if(!window.__ritelaiOutcomeDashboardTimerV21)window.__ritelaiOutcomeDashboardTimerV21=setInterval(mount,2500);}
+ function start(){
+  mount();
+  const host=$('ozfClosedPositionsList'),validHost=$('ozfPositionsList');
+  if(!host||!validHost||window.__ritelaiOutcomeDashboardObserverV21)return;
+  const observer=new MutationObserver(()=>mount());
+  observer.observe(host,{childList:true,subtree:true,characterData:true});
+  observer.observe(validHost,{childList:true,subtree:true,characterData:true});
+  window.__ritelaiOutcomeDashboardObserverV21=observer;
+ }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
