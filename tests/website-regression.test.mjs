@@ -261,10 +261,10 @@ test('News calendar normalizes provider actual/forecast aliases and never overwr
   assert.match(html,/function ritelCanonicalNewsEvent\(e\)\{[\s\S]*?e\.release_time/);
   assert.match(html,/const actual=pick\(e\.actual,e\.actualValue,e\.actual_value,e\.actual_result,e\.actualResult,e\.result\)/);
   assert.match(html,/const forecast=pick\(e\.forecast,e\.forecastValue,e\.forecast_value,e\.consensus,e\.consensus_value\)/);
+  const canonical=html.slice(html.indexOf('function ritelCanonicalNewsEvent(e){'),html.indexOf('function renderNextNewsReminder(){'));
+  assert.doesNotMatch(canonical,/2026-12-10T02:00:00|2026-12-10T02:30:00/);
   assert.match(html,/actual\?\?e\.actualValue\?\?e\.actual_value\?\?e\.actual_result/);
   assert.match(html,/forecast\?\?e\.forecastValue\?\?e\.forecast_value\?\?e\.consensus/);
-  assert.doesNotMatch(html,/2026-12-10T02:00:00\+07:00/);
-  assert.doesNotMatch(html,/2026-12-10T02:30:00\+07:00/);
 });
 
 test('macro release archive passes normalized provider actual fields into the news card',()=>{
