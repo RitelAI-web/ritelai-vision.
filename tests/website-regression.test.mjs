@@ -271,3 +271,15 @@ test('macro release archive passes normalized provider actual fields into the ne
   assert.match(html,/const normalized=ritelCanonicalNewsEvent\(\{\.\.\.r,time:r\.date\|\|r\.time\|\|r\.event_time\}\)/);
   assert.match(html,/const actualRaw=event\?\.actual\?\?event\?\.actualValue\?\?event\?\.actual_value\?\?event\?\.actual_result/);
 });
+
+test('NFP actual panel uses verified calendar history and does not inject fixed sample outcomes',()=>{
+  const start=html.indexOf('function ritelRenderNfpDecision(){');
+  const end=html.indexOf('function ritelRenderMacroPrepDecisions(){',start);
+  assert.ok(start>=0&&end>start,'NFP decision panel remains available');
+  const fn=html.slice(start,end);
+  assert.match(fn,/\.\.\.\(Array\.isArray\(ritelMacroPastReleases\)\?ritelMacroPastReleases:\[\]\)/);
+  assert.match(fn,/const hasActual=actual!==null&&actual!==undefined/);
+  assert.match(fn,/RILIS LEWAT · ACTUAL BELUM DITERIMA/);
+  assert.doesNotMatch(fn,/\+86K–90K|\+165K|Bullish bersyarat/);
+  assert.match(html,/renderEconomicCalendar\(\);ritelRenderNfpDecision\(\);ritelRenderMacroPrepDecisions\(\)/);
+});
