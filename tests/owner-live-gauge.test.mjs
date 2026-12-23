@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('owner live gauge uses only sufficiently populated candle rows and measured bias fallback', () => {
-  assert.match(html, /validForGauge=rows\.filter/);
+  assert.match(html, /validForGauge=gaugeRows\.filter/);
   assert.match(html, /Number\(r\.candle_count\)>=30/);
   assert.match(html, /gaugeMethods=validForGauge\.flatMap/);
   assert.match(html, /hasMethodBias=gaugeWeight>0/);
