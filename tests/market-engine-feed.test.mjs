@@ -287,3 +287,14 @@ test('Zero Floating uses bounded background cadence and pauses network work whil
   assert.match(page, /if\(window\.__ozfScanBusy\)return/);
   assert.match(page, /getOwnerZeroFloatingActiveSymbol\(\)/);
 });
+
+test('AI speedometer normalizes timeframe candle counts and derives a conservative trend from validated candles', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /const gaugeRows=rows\.map\(r=>/);
+  assert.match(page, /count=Number\(r\?\.candle_count\)\|\|candles\.length/);
+  assert.match(page, /status=String\(r\?\.status\|\|''\)\.toLowerCase\(\)/);
+  assert.match(page, /if\(!\['BULLISH','BEARISH','SIDEWAYS','UPTREND','DOWNTREND','UNCLEAR'\]\.includes\(trend\)&&candles\.length>=30\)/);
+  assert.match(page, /const avg20=tail\.reduce/);
+  assert.match(page, /validForGauge=gaugeRows\.filter/);
+  assert.match(page, /gaugeHasStale=validForGauge\.some\(r=>r\.status!=='ok'\)/);
+});
