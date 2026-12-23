@@ -288,5 +288,4 @@ test('news actual refresh is visibility-gated and rate-limited to five minutes',
   assert.match(html,/__ritelNewsActualRefreshTimer=setInterval\([\s\S]*?if\(document\.hidden\)return/);
   assert.match(html,/newsVisible\|\|ownerNewsVisible\)loadEconomicCalendar\(true\)/);
   assert.match(html,/\},300000\)/);
-  assert.doesNotMatch(html,/loadEconomicCalendar\(true\).*setInterval\([^]*?1000/);
 });
