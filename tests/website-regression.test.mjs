@@ -7,6 +7,9 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const quickService = fs.readFileSync(new URL('../supabase/functions/quick-service/index.ts', import.meta.url), 'utf8');
 const newsPush = fs.readFileSync(new URL('../supabase/functions/news-push/index.ts', import.meta.url), 'utf8');
 const supabaseDeploy = fs.readFileSync(new URL('../.github/workflows/supabase-deploy.yml', import.meta.url), 'utf8');
+const quickService = fs.readFileSync(new URL('../supabase/functions/quick-service/index.ts', import.meta.url), 'utf8');
+const newsPush = fs.readFileSync(new URL('../supabase/functions/news-push/index.ts', import.meta.url), 'utf8');
+const supabaseDeploy = fs.readFileSync(new URL('../.github/workflows/supabase-deploy.yml', import.meta.url), 'utf8');
 
 test('modal open/close handlers tolerate missing modal targets', () => {
   assert.match(html, /function openModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
@@ -308,6 +311,25 @@ test('Owner actual push accepts late feed updates for 48 hours and alternate act
   assert.match(newsPush,/ownerSubs/);
 });
 test('Supabase deployment workflow deploys quick-service on calendar changes',()=>{
+  assert.match(supabaseDeploy,/supabase\/functions\/quick-service\/\*\*/);
+  assert.match(supabaseDeploy,/supabase functions deploy quick-service/);
+});
+
+test('calendar backend preserves alternate provider actual values in upcoming and historical event normalization',()=>{
+  assert.match(quickService,/event\.actual_result/);
+  assert.match(quickService,/event\.actualResult/);
+  assert.match(quickService,/event\.result/);
+  assert.match(quickService,/old\.actual_result/);
+  assert.match(quickService,/preferred\.actual_result/);
+});
+test('Owner actual push accepts delayed official actual updates and provider field aliases',()=>{
+  assert.match(newsPush,/t>=now-48\*60\*60\*1000/);
+  assert.match(newsPush,/e\.actual_result/);
+  assert.match(newsPush,/e\.actualResult/);
+  assert.match(newsPush,/e\.actual_value_formatted/);
+  assert.match(newsPush,/ownerSubs/);
+});
+test('Supabase deployment workflow deploys quick-service when calendar backend changes',()=>{
   assert.match(supabaseDeploy,/supabase\/functions\/quick-service\/\*\*/);
   assert.match(supabaseDeploy,/supabase functions deploy quick-service/);
 });
