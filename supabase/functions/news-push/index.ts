@@ -102,11 +102,11 @@ Deno.serve(async(req)=>{
   if(payload.calendarError)throw new Error("Feed kalender gagal: "+String(payload.calendarError).slice(0,180));
   const now=Date.now();
   // Cron runs every minute. Reminder windows and release notifications are deduplicated by event key.
-  const stages=[{name:"1 jam",min:55,max:60},{name:"15 menit",min:10,max:15},{name:"5 menit",min:0,max:5}];
+  const stages=[{name:"tepat waktu",min:-0.99,max:0.01},{name:"1 menit",min:0.01,max:1},{name:"5 menit",min:1,max:5},{name:"15 menit",min:10,max:15},{name:"1 jam",min:55,max:60}];
   const allEvents=Array.isArray(payload.events)?payload.events:[];
   const events=allEvents.filter((e:any)=>{
    const t=Date.parse(e.time),impact=String(e.importance||"").toLowerCase();
-   return Number.isFinite(t)&&t>now&&impact==="high"&&String(e.name||"").trim().length>0;
+   return Number.isFinite(t)&&t>now-60000&&impact==="high"&&String(e.name||"").trim().length>0;
   });
   let sent=0,skipped=0,failed=0;
   const {data:subs,error:subsError}=await admin.from("push_subscriptions").select("id,user_id,subscription");
