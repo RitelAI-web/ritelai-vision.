@@ -156,7 +156,7 @@ test('Tratio-inspired trading tools use explicit broker inputs and verified jour
 });
 
 test('journal statistics date ranges exclude invalid and future close timestamps', () => {
-  assert.match(html, /const timestamp=Date\.parse\\(date\\);if\\(!Number\\.isFinite\\(timestamp\\)\\)return false/);
+  assert.match(html, /const timestamp=Date\.parse\(date\);if\(!Number\.isFinite\(timestamp\)\)return false/);
   assert.match(html, /const age=now-timestamp;return age>=0&&age<=Number\(range\)\\*86400000/);
 });
 
