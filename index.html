@@ -7546,10 +7546,9 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
     if(hasOutcome&&isCard){node.remove();return;}
     node=node.parentElement;
    }
-   if(heading.isConnected){
-    const parent=heading.parentElement;
-    if(parent&&parent!==document.body)parent.remove();
-   }
+   // If the legacy heading is not inside a positively identified duplicate outcome card,
+   // preserve it. A heuristic parent removal can delete unrelated history content.
+   return;
   });
   const legacy=document.getElementById('rvSignalOutcomeSplitV17');
   if(legacy)legacy.remove();
