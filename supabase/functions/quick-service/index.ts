@@ -345,8 +345,8 @@ async function getCalendar(pushOnly = false) {
     if (!Number.isFinite(stamp)) continue;
     const bucket=historyByCategory.get(category)||[];
     bucket.push({date:new Date(stamp).toISOString(),name:old.name??old.title??old.event??category,
-      actual:old.actual??old.actualValue??old.actual_value??old.actual_value_formatted??null,
-      forecast:old.forecast??old.consensus??old.estimate??old.forecastValue??old.forecast_value??old.consensus_value??null,
+      actual:old.actual??old.actualValue??old.actual_value??old.actual_value_formatted??old.actual_result??old.actualResult??old.result??null,
+      forecast:old.forecast??old.consensus??old.estimate??old.forecastValue??old.forecast_value??old.consensus_value??old.forecast_result??null,
       previous:old.previous??old.previousValue??old.previous_value??null,
       revisedPrevious:old.revisedPrevious??old.revised_previous??old.revisedFrom??old.revised_from??null,
       unit:old.unit??old.measureUnit??old.measure_unit??"",importance:old.importance??old.impact??"unknown",
@@ -385,8 +385,8 @@ async function getCalendar(pushOnly = false) {
       })(),
       countryCode: event.countryCode ?? event.country ?? "",
       currency: event.currency ?? "",
-      actual: event.actual ?? event.actualValue ?? event.actual_value ?? event.actual_value_formatted ?? null,
-      forecast: event.forecast ?? event.consensus ?? event.estimate ?? event.forecastValue ?? event.forecast_value ?? event.consensus_value ?? null,
+      actual: event.actual ?? event.actualValue ?? event.actual_value ?? event.actual_value_formatted ?? event.actual_result ?? event.actualResult ?? event.result ?? null,
+      forecast: event.forecast ?? event.consensus ?? event.estimate ?? event.forecastValue ?? event.forecast_value ?? event.consensus_value ?? event.forecast_result ?? null,
       previous: event.previous ?? event.previousValue ?? event.previous_value ?? null,
       revisedPrevious: event.revisedPrevious ?? event.revised_previous ?? event.revisedFrom ?? event.revised_from ?? null,
       unit: event.unit ?? event.measureUnit ?? event.measure_unit ?? event.units ?? "",
@@ -516,7 +516,7 @@ function compareCalendarValues(event: AnyRecord): AnyRecord {
     }
     return value;
   };
-  const actual = unwrapValue(pickValue(event.actual, event.actualValue, event.actual_value, event.actual_value_formatted));
+  const actual = unwrapValue(pickValue(event.actual, event.actualValue, event.actual_value, event.actual_value_formatted, event.actual_result, event.actualResult, event.result));
   const forecast = unwrapValue(pickValue(event.forecast, event.consensus, event.estimate, event.forecastValue, event.forecast_value, event.consensus_value));
   const previous = unwrapValue(pickValue(event.previous, event.previousValue, event.previous_value));
   const revisedPrevious = unwrapValue(pickValue(event.revisedPrevious, event.revised_previous, event.revisedFrom, event.revised_from));
@@ -563,7 +563,7 @@ function mergeCalendarEvents(providerEvents: AnyRecord[], officialEvents: AnyRec
     const combined: AnyRecord = {
       ...other,
       ...preferred,
-      actual: preferred.actual ?? preferred.actualValue ?? preferred.actual_value ?? other.actual ?? other.actualValue ?? other.actual_value ?? null,
+      actual: preferred.actual ?? preferred.actualValue ?? preferred.actual_value ?? preferred.actual_value_formatted ?? preferred.actual_result ?? preferred.actualResult ?? preferred.result ?? other.actual ?? other.actualValue ?? other.actual_value ?? other.actual_value_formatted ?? other.actual_result ?? other.actualResult ?? other.result ?? null,
       forecast: preferred.forecast ?? preferred.consensus ?? preferred.estimate ?? preferred.forecastValue ?? preferred.forecast_value ?? other.forecast ?? other.consensus ?? other.estimate ?? other.forecastValue ?? other.forecast_value ?? null,
       previous: preferred.previous ?? preferred.previousValue ?? preferred.previous_value ?? other.previous ?? other.previousValue ?? other.previous_value ?? null,
       revisedPrevious: preferred.revisedPrevious ?? preferred.revised_previous ?? other.revisedPrevious ?? other.revised_previous ?? null,
