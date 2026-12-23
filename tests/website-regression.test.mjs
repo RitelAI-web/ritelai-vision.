@@ -168,6 +168,15 @@ test('all workspace panels receive readable light surfaces without altering char
   assert.match(html, /prefers-reduced-motion:reduce/);
 });
 
+
+test('legacy history cleanup never deletes an unverified parent container',()=>{
+  const cleanup=html.match(/<script id="ritelai-remove-separate-virtual-history-v3">([\\s\\S]*?)<\\/script>/);
+  assert.ok(cleanup,'Legacy history cleanup script remains available');
+  assert.match(cleanup[1],/hasOutcome&&isCard/);
+  assert.match(cleanup[1],/preserve it/);
+  assert.doesNotMatch(cleanup[1],/if\(parent&&parent!==document\.body\)parent\.remove\(\)/);
+});
+
 test('owner entry plan enforces the configured 50-pip stop distance instead of only a percentage cap',()=>{assert.match(html,/const maxStopDistance=\(symbol\)=>\{const p=pipSizeForSymbol\(symbol\);return p\?50\*p:null;\}/);assert.match(html,/if\(!maxRisk\|\|risk>maxRisk\|\|risk\/Math\.max\(entryMid,Number\.EPSILON\)>\.02\)/);assert.match(html,/jarak SL '\+\(risk\/pip\)\.toFixed\(1\)\+' pip melebihi batas 50 pip/);});
 
 test('Zero Floating FRESH entries reject missing, stale, and future-dated live validations',()=>{assert.match(html,/freshValidatedAt=Date\.parse\(s\.validated_at\|\|s\.fresh_at\|\|''\)/);assert.match(html,/freshAge>=0&&freshAge<600000/);assert.match(html,/fresh_feed_status\|\|''\)\.toUpperCase\(\)==='LIVE'/);});
