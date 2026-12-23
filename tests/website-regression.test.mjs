@@ -234,3 +234,15 @@ test('owner-exclusive feature gates refresh on the shared auth role-change event
   assert.match(gate,/window\.addEventListener\('ritelai:role-change',gate\)/);
   assert.match(html,/window\.dispatchEvent\(new Event\('ritelai:role-change'\)\)/);
 });
+
+test('Zero Floating outcome dashboard exposes separate WIN, LOSS, VOID and OPEN counts',()=>{
+  const start=html.indexOf('<script id="ritelai-outcome-dashboard-v21">');
+  const end=html.indexOf('</script>',start);
+  assert.ok(start>=0&&end>start,'Outcome dashboard script remains present');
+  const script=html.slice(start,end);
+  for(const marker of ['data-open-outcome="WIN"','data-open-outcome="LOSS"','data-open-outcome="VOID"','data-open-outcome="VALID"','rvCountVoid']) assert.ok(script.includes(marker),'Missing outcome dashboard marker: '+marker);
+  assert.match(script,/if\(key==='VOID'\)voids=count/);
+  assert.match(script,/voids=cards\.filter/);
+  assert.match(script,/\$\('rvCountVoid'\)\.textContent=String\(voids\)/);
+  assert.match(html,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+});
