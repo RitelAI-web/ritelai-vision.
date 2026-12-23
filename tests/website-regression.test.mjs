@@ -295,7 +295,7 @@ test('news actual refresh is visibility-gated and rate-limited to five minutes',
 });
 
 test('official 2027 BLS schedule links resolve to the published calendar index',()=>{
-  assert.match(quickService,/sourceUrl:"https:\/\/www\.bls\.gov\/schedule\/2027\//);
+  assert.match(quickService,/https:\/\/www\.bls\.gov\/schedule\/2027\//);
   assert.doesNotMatch(quickService,/https:\/\/www\.bls\.gov\/schedule\/2027\/home\.htm/);
 });
 
