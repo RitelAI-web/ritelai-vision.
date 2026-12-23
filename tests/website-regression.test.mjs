@@ -356,5 +356,10 @@ test('official 2027 BLS macro schedule keeps verified release dates and DST-awar
     assert.ok(quickService.includes(id),`Missing official BLS event: ${id}`);
     assert.ok(quickService.includes(time),`Incorrect UTC release time for ${id}`);
   }
-  assert.match(quickService,/actual:null,forecast:null,previous:null,revisedPrevious:null/);
+  const officialRows=quickService.split("\n").filter(line=>/id":"official-(?:nfp|cpi|ppi)-2027-/.test(line));
+  assert.ok(officialRows.length>=5,"Official 2027 BLS release rows remain present");
+  for(const row of officialRows){
+    assert.doesNotMatch(row,/"(?:actual|forecast|previous|revisedPrevious)"\s*:/,
+      "Official schedule rows must not fabricate release results or consensus values");
+  }
 });
