@@ -258,7 +258,9 @@ test('Zero Floating outcome summary stays visible when the history accordion is 
 });
 
 test('News calendar normalizes provider actual/forecast aliases and never overwrites provider release timestamps',()=>{
-  assert.match(html,/function ritelCanonicalNewsEvent\(e\)\{[\s\S]*?e\.actual_value[\s\S]*?e\.actual_result[\s\S]*?e\.consensus_value[\s\S]*?e\.release_time/);
+  assert.match(html,/function ritelCanonicalNewsEvent\(e\)\{[\s\S]*?e\.release_time/);
+  assert.match(html,/const actual=pick\(e\.actual,e\.actualValue,e\.actual_value,e\.actual_result,e\.actualResult,e\.result\)/);
+  assert.match(html,/const forecast=pick\(e\.forecast,e\.forecastValue,e\.forecast_value,e\.consensus,e\.consensus_value\)/);
   assert.match(html,/actual\?\?e\.actualValue\?\?e\.actual_value\?\?e\.actual_result/);
   assert.match(html,/forecast\?\?e\.forecastValue\?\?e\.forecast_value\?\?e\.consensus/);
   assert.doesNotMatch(html,/2026-12-10T02:00:00\+07:00/);
