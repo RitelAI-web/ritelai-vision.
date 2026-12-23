@@ -3545,7 +3545,7 @@ function startOwnerVirtualTracker(){
  if(window.ownerVirtualSnapshotTimer)clearInterval(window.ownerVirtualSnapshotTimer);
  if(window.ownerVirtualScanTimer)clearInterval(window.ownerVirtualScanTimer);
  if(!isOwnerRole(currentRole)||!currentUser?.id)return;
- window.__ozfNextScanAt=Date.now()+10000;updateOwnerZeroFloatingTimer();
+ window.__ozfNextScanAt=Date.now()+30000;updateOwnerZeroFloatingTimer();
  if(window.ownerVirtualCountdownTimer)clearInterval(window.ownerVirtualCountdownTimer);window.ownerVirtualCountdownTimer=setInterval(updateOwnerZeroFloatingTimer,1000);
  refreshOwnerVirtualSnapshot();runOwnerVirtualScan(false);
  window.ownerVirtualSnapshotTimer=setInterval(()=>{if(!document.hidden)refreshOwnerVirtualSnapshot();},15000);
@@ -3574,7 +3574,7 @@ async function runOwnerVirtualScan(manual=false){
   const activeFresh=await refreshOwnerVirtualSnapshot();
   if(status){const failed=results.filter(x=>x.error),reasons=[...new Set(results.flatMap(x=>Array.isArray(x.diagnostics?.reasons)?x.diagnostics.reasons:[]))].slice(0,3);status.textContent='Scan '+activeSymbol+' selesai · '+activeFresh+' fresh entry · '+created+' posisi virtual · '+failed.length+' error'+(failed.length?' · '+failed.map(x=>x.symbol+': '+x.error).join(' | '):reasons.length?' · WAIT: '+reasons.join(' / '):' · feed dan filter diperiksa');}
  }catch(e){if(status)status.textContent='Scan: '+(e.message||'feed belum tersedia');}
- finally{window.__ozfNextScanAt=Date.now()+10000;updateOwnerZeroFloatingTimer();if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
+ finally{window.__ozfNextScanAt=Date.now()+30000;updateOwnerZeroFloatingTimer();if(btn&&manual)btn.disabled=false;window.__ozfScanBusy=false;}
 }
 function updateOwnerZeroFloatingTimer(){
  const left=Math.max(0,Math.ceil(((window.__ozfNextScanAt||Date.now()+60000)-Date.now())/1000));
