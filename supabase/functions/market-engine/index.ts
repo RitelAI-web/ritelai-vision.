@@ -134,14 +134,19 @@ function parabolicSar(bars:Bar[]){if(bars.length<5)return null;let bull=bars[1].
 function fibonacciGoldenPocket(bars:Bar[]){
  const w=bars.slice(-80);
  if(w.length<10)return {valid:false,direction:"NEUTRAL",swing_low:null,swing_high:null,pocket_low:null,pocket_high:null,reason:"Minimal 10 candle belum tersedia."};
- let lo=0,hi=0;
- for(let i=1;i<w.length;i++){if(w[i].low<w[lo].low)lo=i;if(w[i].high>w[hi].high)hi=i;}
- const low=w[lo].low,high=w[hi].high,range=high-low;
- if(!(Number.isFinite(range)&&range>0)||lo===hi)return {valid:false,direction:"NEUTRAL",swing_low:low,swing_high:high,pocket_low:null,pocket_high:null,reason:"Swing high/low belum membentuk impulse terurut."};
- const bullish=lo<hi,direction=bullish?"BULLISH":"BEARISH";
+ let lo=-1,hi=-1,bestRange=0,bestRecent=-1;
+ for(let i=0;i<w.length;i++)for(let j=0;j<w.length;j++){
+  if(i===j)continue;
+  const range=w[j].high-w[i].low,recent=Math.max(i,j);
+  if(Number.isFinite(range)&&range>bestRange&&(range>0)||Number.isFinite(range)&&range===bestRange&&recent>bestRecent){
+   if(range>0){lo=i;hi=j;bestRange=range;bestRecent=recent;}
+  }
+ }
+ if(lo<0||hi<0)return {valid:false,direction:"NEUTRAL",swing_low:null,swing_high:null,pocket_low:null,pocket_high:null,reason:"Belum ditemukan pasangan swing low/high yang terurut."};
+ const low=w[lo].low,high=w[hi].high,range=bestRange,bullish=lo<hi,direction=bullish?"BULLISH":"BEARISH";
  const p1=bullish?high-range*.786:low+range*.618;
  const p2=bullish?high-range*.618:low+range*.786;
- return {valid:true,direction,swing_low:+low.toPrecision(10),swing_high:+high.toPrecision(10),pocket_low:+Math.min(p1,p2).toPrecision(10),pocket_high:+Math.max(p1,p2).toPrecision(10),retracement:"0.618–0.786",basis:"80 candle terakhir; swing ekstrem terurut berdasarkan waktu",low_time:w[lo].openTime,high_time:w[hi].openTime};
+ return {valid:true,direction,swing_low:+low.toPrecision(10),swing_high:+high.toPrecision(10),pocket_low:+Math.min(p1,p2).toPrecision(10),pocket_high:+Math.max(p1,p2).toPrecision(10),retracement:"0.618–0.786",basis:"80 candle terakhir; pasangan swing low/high berbeda candle dan terurut",low_time:w[lo].openTime,high_time:w[hi].openTime};
 }
 function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:boolean,sweepLow:boolean,fvgs:any[],demand:any,supply:any,atr:number|null,chochUp:boolean,chochDown:boolean){
  const closes=bars.map(b=>b.close),last=bars[bars.length-1],r=rsi(closes),m=macd(closes),k=stochastic(bars),ps=parabolicSar(bars);
