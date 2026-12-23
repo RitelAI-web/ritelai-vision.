@@ -7616,6 +7616,7 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
   gate();
   const observer=new MutationObserver(gate);
   observer.observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('ritelai:role-change',gate);
   window.addEventListener('focus',gate);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)gate();});
   // Re-apply after the existing auth handler updates role and user state.
