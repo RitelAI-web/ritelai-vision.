@@ -298,3 +298,13 @@ test('AI speedometer normalizes timeframe candle counts and derives a conservati
   assert.match(page, /validForGauge=gaugeRows\.filter/);
   assert.match(page, /gaugeHasStale=validForGauge\.some\(r=>r\.status!=='ok'\)/);
 });
+
+test('Fibonacci golden pocket selects an ordered swing pair from distinct candles', () => {
+  const engine = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+  assert.match(engine, /function fibonacciGoldenPocket\(bars:Bar\[\]\)/);
+  assert.match(engine, /for\(let i=0;i<w\.length;i\+\+\)for\(let j=0;j<w\.length;j\+\+\)/);
+  assert.match(engine, /if\(i===j\)continue/);
+  assert.match(engine, /pasangan swing low\/high berbeda candle dan terurut/);
+  assert.match(engine, /const p1=bullish\?high-range\*\.786:low\+range\*\.618/);
+  assert.match(engine, /const p2=bullish\?high-range\*\.618:low\+range\*\.786/);
+});
