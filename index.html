@@ -5660,8 +5660,9 @@ main{background:transparent!important}
    const range=$('rtStatsRange')?.value||'all',now=Date.now(),today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
    const filtered=closed.filter(x=>{
     const date=x.closed_at||x.opened_at;if(!date)return false;
-    if(range==='today')return new Date(date).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})===today;
-    if(range!=='all')return now-Date.parse(date)<=Number(range)*86400000;
+    const timestamp=Date.parse(date);if(!Number.isFinite(timestamp))return false;
+    if(range==='today')return new Date(timestamp).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})===today;
+    if(range!=='all'){const age=now-timestamp;return age>=0&&age<=Number(range)*86400000;}
     return true;
    });
    const decided=filtered.filter(x=>Number(x.pnl_amount)!==0),wins=decided.filter(x=>Number(x.pnl_amount)>0),losses=decided.filter(x=>Number(x.pnl_amount)<0),net=filtered.reduce((s,x)=>s+Number(x.pnl_amount),0),grossWin=wins.reduce((s,x)=>s+Number(x.pnl_amount),0),grossLoss=Math.abs(losses.reduce((s,x)=>s+Number(x.pnl_amount),0));
