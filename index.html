@@ -3263,6 +3263,15 @@ async function loadEconomicCalendar(force=false){
  }catch(e){host.innerHTML='<div class="rounded-xl border border-amber-800/50 bg-amber-950/20 p-4 text-xs text-amber-100">Kalender belum dapat dimuat: '+ritelEscape(e.message||'Kesalahan koneksi')+'. Tekan Muat ulang untuk mencoba lagi.</div>';if(status)status.textContent='Gagal memuat';}
  finally{ritelCalendarLoading=false;}
 }
+// Refresh actual/previous/forecast from the provider at a restrained cadence while the news workspace is visible.
+if(!window.__ritelNewsActualRefreshTimer){
+ window.__ritelNewsActualRefreshTimer=setInterval(()=>{
+  if(document.hidden)return;
+  const newsVisible=!!document.getElementById('tab-news')?.classList.contains('active');
+  const ownerNewsVisible=!!(isOwnerRole(currentRole)&&document.getElementById('ownerNewsIntelligence')&&!document.getElementById('ownerNewsIntelligence').classList.contains('hidden'));
+  if(newsVisible||ownerNewsVisible)loadEconomicCalendar(true);
+ },300000);
+}
 
 window.ritelOpenAnalysisFromPlus = async function(event){
  if(event){event.preventDefault();event.stopPropagation();}
