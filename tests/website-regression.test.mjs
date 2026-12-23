@@ -224,3 +224,13 @@ test('Zero Floating outcome dashboard updates without recurring DOM polling',()=
   assert.doesNotMatch(script,/setInterval\(mount,2500\)/);
   assert.match(script,/btn\.setAttribute\('aria-expanded',String\(details\.open\)\)/);
 });
+
+
+test('owner-exclusive feature gates refresh on the shared auth role-change event',()=>{
+  const start=html.indexOf('<script id="ritelai-owner-exclusive-access-v23">');
+  const end=html.indexOf('</script>',start);
+  assert.ok(start>=0&&end>start,'Owner-exclusive access controller remains present');
+  const gate=html.slice(start,end);
+  assert.match(gate,/window\.addEventListener\('ritelai:role-change',gate\)/);
+  assert.match(html,/window\.dispatchEvent\(new Event\('ritelai:role-change'\)\)/);
+});
