@@ -2933,7 +2933,7 @@ function ritelMergeOfficialReleases(items=[]){
   else{
    const current=unique.get(key)||{};
    const merged={...current,...item,date:current.date||dateIso,name:current.name||name};
-   for(const field of ['actual','forecast','previous','revisedPrevious','revised_previous','sourceUrl','source_url','unit','importance','currency','countryCode','category']){
+   for(const field of ['actual','actualValue','actual_value','actual_result','actualResult','result','forecast','forecastValue','forecast_value','consensus','consensus_value','previous','previousValue','previous_value','revisedPrevious','revised_previous','revisedPreviousValue','revised_previous_value','sourceUrl','source_url','unit','importance','currency','countryCode','category']){
     merged[field]=current[field]!==null&&current[field]!==undefined&&current[field]!==''?current[field]:(item[field]??current[field]??null);
    }
    const sources=[...new Set([current.source,item.source].filter(Boolean))];
@@ -3149,7 +3149,7 @@ function ritelNewsImpactRows(ai,event={}){
 }
 function ritelNewsValues(e){
  const val=v=>v===null||v===undefined||v===''?'Belum tersedia':ritelEscape(v);
- return '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3"><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Actual</span><b class="block text-sm mt-1 break-words">'+val(e.actual??e.actualValue)+'</b></div><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Forecast</span><b class="block text-sm mt-1 break-words">'+val(e.forecast??e.forecastValue)+'</b></div><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Previous</span><b class="block text-sm mt-1 break-words">'+val(e.previous??e.previousValue)+'</b></div><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Revised Previous</span><b class="block text-sm mt-1 break-words">'+val(e.revisedPrevious??e.revised_previous)+'</b></div></div>';
+ return '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3"><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Actual</span><b class="block text-sm mt-1 break-words">'+val(e.actual??e.actualValue??e.actual_value??e.actual_result??e.actualResult??e.result)+'</b></div><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Forecast</span><b class="block text-sm mt-1 break-words">'+val(e.forecast??e.forecastValue??e.forecast_value??e.consensus??e.consensus_value)+'</b></div><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Previous</span><b class="block text-sm mt-1 break-words">'+val(e.previous??e.previousValue??e.previous_value)+'</b></div><div class="rounded-lg bg-slate-900/90 p-3 min-w-0"><span class="muted text-[10px]">Revised Previous</span><b class="block text-sm mt-1 break-words">'+val(e.revisedPrevious??e.revised_previous??e.revisedPreviousValue??e.revised_previous_value)+'</b></div></div>';
 }
 function ritelNewsCard(e,opts={}){
  const time=e.time||e.event_time||e.date||null,parsed=time&&Number.isFinite(Date.parse(time))?new Date(time):null;
@@ -3161,12 +3161,14 @@ function ritelNewsCard(e,opts={}){
  return '<article class="rounded-xl border border-slate-700 bg-slate-950/65 p-3 sm:p-4 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-2"><span class="pill">'+ritelEscape(String(e.importance||'HIGH').toUpperCase())+' · '+ritelEscape(currency)+'</span><span class="text-[10px] muted">'+ritelEscape(status)+(opts.checkpoint?' · T+'+Number(opts.checkpoint)+' menit':'')+'</span></div><h3 class="font-bold text-sm mt-2">'+ritelEscape(name)+'</h3><div class="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-2 mt-2">'+stamp+'</div>'+ritelNewsValues(e)+'<div class="mt-3 border-t border-slate-700/70 pt-3"><div class="font-extrabold text-xs">KEPUTUSAN AI · ARAH USD & DAMPAK ASET</div>'+ritelNewsImpactRows(ai,e)+'</div><p class="muted text-[9px] mt-2">Sumber: '+ritelEscape(e.source||e.eventSource||'Kalender ekonomi')+((e.sourceUrl||e.source_url)&&/^https?:\/\//i.test(String(e.sourceUrl||e.source_url))?' · <a class="text-cyan-300 underline" href="'+ritelEscape(e.sourceUrl||e.source_url)+'" target="_blank" rel="noopener noreferrer">Buka sumber resmi</a>':'')+(opts.validation?' · Status: '+ritelEscape(opts.validation):'')+'</p></article>';
 }
 function ritelCanonicalNewsEvent(e){
- const name=String(e?.name||e?.title||e?.event||'').toLowerCase();
- if(/fomc|federal funds rate|fed interest rate|interest rate decision/.test(name)){
-  const isPress=/press conference|powell/.test(name);
-  return {...e,time:isPress?'2026-12-10T02:30:00+07:00':'2026-12-10T02:00:00+07:00'};
- }
- return e;
+ if(!e||typeof e!=='object')return e;
+ const pick=(...values)=>values.find(v=>v!==null&&v!==undefined&&String(v).trim()!=='')??null;
+ const time=pick(e.time,e.event_time,e.date,e.release_time,e.releaseTime);
+ const actual=pick(e.actual,e.actualValue,e.actual_value,e.actual_result,e.actualResult,e.result);
+ const forecast=pick(e.forecast,e.forecastValue,e.forecast_value,e.consensus,e.consensus_value);
+ const previous=pick(e.previous,e.previousValue,e.previous_value);
+ const revisedPrevious=pick(e.revisedPrevious,e.revised_previous,e.revisedPreviousValue,e.revised_previous_value);
+ return {...e,...(time?{time}:{}),actual,forecast,previous,revisedPrevious};
 }
 function renderNextNewsReminder(){
  ritelCheckScheduledNewsReleases();
