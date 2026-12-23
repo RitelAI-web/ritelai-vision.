@@ -2951,7 +2951,7 @@ function renderMacroReleaseArchive(items=[]){
  const merged=ritelMergeOfficialReleases(items);
  const rows=merged.filter(r=>historyMonthMatch(r.date)&&ritelIsPriorityHighImpact(r)).slice().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
  if(!rows.length){host.innerHTML='<p class="muted text-xs">Belum ada data arsip HIGH IMPACT dari penyedia kalender pada periode ini.</p>';return;}
- host.innerHTML=rows.map(r=>{const upcoming=Date.parse(r.date)>Date.now();return ritelNewsCard({name:r.name||r.category||'Rilis ekonomi',time:r.date,actual:r.actual,forecast:r.forecast,previous:r.previous,revisedPrevious:r.revisedPrevious,currency:r.currency||'USD',importance:r.importance||'HIGH',source:r.source||r.eventSource,sourceUrl:r.sourceUrl||r.source_url,source_url:r.source_url},{status:upcoming?'Agenda mendatang':'Arsip rilis',ai:{reason:r.raw_event?.reason||r.reason||''}})}).join('');
+ host.innerHTML=rows.map(r=>{const normalized=ritelCanonicalNewsEvent({...r,time:r.date||r.time||r.event_time});const upcoming=Date.parse(normalized.time)>Date.now();return ritelNewsCard({...normalized,name:normalized.name||normalized.category||'Rilis ekonomi',time:normalized.time,currency:normalized.currency||normalized.countryCode||'USD',importance:normalized.importance||'HIGH',source:normalized.source||normalized.eventSource,sourceUrl:normalized.sourceUrl||normalized.source_url,source_url:normalized.source_url},{status:upcoming?'Agenda mendatang':'Arsip rilis',ai:{reason:normalized.raw_event?.reason||normalized.reason||''}})}).join('');
 }
 async function loadNewsHistory(){
  const host=document.getElementById('newsHistoryItems'),status=document.getElementById('newsHistoryStatus');
@@ -3101,7 +3101,7 @@ if("serviceWorker"in navigator){
 }
 function ritelDerivedNewsDecision(event){
  const name=String(event?.name||event?.title||event?.category||'').toLowerCase();
- const actualRaw=event?.actual??event?.actualValue,forecastRaw=event?.forecast??event?.forecastValue;
+ const actualRaw=event?.actual??event?.actualValue??event?.actual_value??event?.actual_result??event?.actualResult??event?.result,forecastRaw=event?.forecast??event?.forecastValue??event?.forecast_value??event?.consensus??event?.consensus_value;
  const parse=v=>{
   if(v===null||v===undefined||v==='')return NaN;
   const s=String(v).replace(/,/g,'').trim(),m=s.match(/[-+]?\d*\.?\d+/);
