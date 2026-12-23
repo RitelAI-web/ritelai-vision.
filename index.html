@@ -3192,21 +3192,21 @@ function ritelIsPriorityHighImpact(e){
 function ritelRenderNfpDecision(){
  const host=document.getElementById('ritelNfpDecisionBody'),badge=document.getElementById('ritelNfpDecisionStatus');
  if(!host)return;
- const events=Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[];
- const nfp=events.filter(e=>e.id==='official-nfp-2026-12-04'||/non.?farm|nonfarm payroll|\\bnfp\\b/i.test(String(e.name||e.title||e.event||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>Math.abs(a._stamp-Date.now())-Math.abs(b._stamp-Date.now()))[0];
- const stamp=nfp? nfp._stamp : Date.parse('2026-12-04T13:30:00Z');
- const released=stamp<=Date.now(),remain=Math.max(0,stamp-Date.now());
- const countdown=[Math.floor(remain/3600000),Math.floor(remain%3600000/60000),Math.floor(remain%60000/1000)].map((x,i)=>String(x).padStart(i?2:1,'0')).join(':');
- const dateLabel=new Date(stamp).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'short'});
- const sourceUrl='https://www.almfirst.com/resources/beyond-the-headlines/december-3-2026-headlines';
- const rows=[['NFP','+86K–90K','+165K'],['Unemployment','4,1%','4,1%'],['Average Hourly Earnings','+0,3%','+0,4%'],['ADP Employment','+76K aktual','+88K forecast']];
- const table='<div class="overflow-x-auto mt-3"><table class="w-full text-xs"><thead><tr class="border-b border-slate-700 text-left"><th class="py-2 pr-3">Indikator</th><th class="py-2 px-2 text-right">Prakiraan</th><th class="py-2 pl-2 text-right">Sebelumnya</th></tr></thead><tbody>'+rows.map(r=>'<tr class="border-b border-slate-800"><td class="py-2 pr-3">'+r[0]+'</td><td class="py-2 px-2 text-right">'+r[1]+'</td><td class="py-2 pl-2 text-right">'+r[2]+'</td></tr>').join('')+'</tbody></table></div>';
- const scenarios='<div class="mt-4 border-t border-slate-700 pt-3"><b class="text-sm">Skenario keputusan</b><ul class="list-disc pl-5 mt-2 space-y-2 text-sm"><li>NFP di bawah 70K dan upah melemah: mendukung <b class="text-emerald-300">BUY GOLD</b>.</li><li>NFP 70K–110K: <b>tunggu konfirmasi</b> upah dan reaksi USD.</li><li>NFP di atas 120K disertai upah kuat: mendukung <b class="text-rose-300">SELL GOLD</b>.</li><li>Angka campuran atau reaksi harga berlawanan: <b>WAIT</b>, jangan paksa entry.</li></ul></div>';
- const status=released?'PRA-RILIS SELESAI · CEK ACTUAL':'PRA-RILIS · COUNTDOWN';
- if(badge)badge.textContent=status;
- host.innerHTML='<div class="flex flex-wrap items-center justify-between gap-2"><div><span class="muted text-[10px]">KEPUTUSAN AWAL NFP · 4 DESEMBER</span><b class="block text-sm text-cyan-200">'+dateLabel+' WIB</b></div><div class="text-right"><span class="muted text-[10px]">'+(released?'STATUS':'HITUNG MUNDUR')+'</span><b class="block text-sm tabular-nums">'+(released?'Menunggu evaluasi actual':countdown)+'</b></div></div><div class="rounded-xl border border-slate-700 bg-slate-950/70 p-3 mt-3"><div class="flex flex-wrap items-center justify-between gap-2"><b class="text-sm">Bias awal XAUUSD</b><span class="rounded-full bg-emerald-900/60 px-3 py-1 text-xs font-semibold text-emerald-300">Bullish bersyarat</span></div><b class="block text-2xl font-bold text-emerald-400 mt-3">USD cenderung melemah</b><p class="muted text-xs mt-2">Prakiraan sebelum rilis, bukan sinyal entry terkonfirmasi.</p>'+table+'<p class="muted text-[10px] mt-3">Sumber prakiraan NFP: <a class="text-cyan-300 underline" href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">ALM First</a> · Data ADP sesuai ringkasan pra-rilis.</p>'+scenarios+'<div class="rounded-lg border border-slate-700 p-3 mt-4"><b class="text-xs">VALIDASI ENTRY XAUUSD</b><p class="muted text-[10px] mt-1">Gunakan skenario ini sebagai bias fundamental. Entry tetap menunggu konfirmasi candle, struktur M5/M15, spread, dan harga broker terkini. Tidak ada jaminan arah atau profit.</p></div></div>';
+ const source=[...(Array.isArray(ritelCalendarEvents)?ritelCalendarEvents:[]),...(Array.isArray(ritelMacroPastReleases)?ritelMacroPastReleases:[])];
+ const merged=ritelMergeOfficialReleases(source);
+ const nfp=merged.map(ritelCanonicalNewsEvent).filter(e=>/non.?farm|nonfarm payroll|employment situation|\bnfp\b/i.test(String(e.name||e.title||e.event||e.category||''))).map(e=>({...e,_stamp:Date.parse(e.time||e.event_time||e.date||'')})).filter(e=>Number.isFinite(e._stamp)).sort((a,b)=>b._stamp-a._stamp)[0];
+ if(!nfp){
+  if(badge)badge.textContent='MENUNGGU DATA KALENDER';
+  host.innerHTML='<p class="muted text-xs">Belum ada rilis NFP terverifikasi dari penyedia kalender. Prakiraan dan actual tidak dibuat dari angka contoh.</p>';
+  return;
+ }
+ const released=nfp._stamp<=Date.now();
+ const actual=nfp.actual??nfp.actualValue??nfp.actual_value??nfp.actual_result??nfp.actualResult??nfp.result;
+ const hasActual=actual!==null&&actual!==undefined&&String(actual).trim()!=='';
+ if(badge)badge.textContent=hasActual?'ACTUAL DITERIMA · SUMBER KALENDER':released?'RILIS LEWAT · ACTUAL BELUM DITERIMA':'PRA-RILIS · MENUNGGU JADWAL';
+ const status=hasActual?'Actual resmi tersedia':released?'Waktu rilis lewat · feed actual belum tersedia':'Agenda mendatang';
+ host.innerHTML=ritelNewsCard(nfp,{status,validation:hasActual?'Actual berasal dari data kalender yang diterima':released?'Belum ada nilai actual pada feed; tidak menyimpulkan arah':'Belum ada hasil rilis',ai:nfp.ai||nfp.ai_snapshot||{}});
 }
-
 function ritelRenderMacroPrepDecisions(){
  const host=document.getElementById('ritelMacroPrepDecisions');if(!host)return;
  const d={key:'PPI',re:/producer price index|\\bppi\\b|producer prices/i,fallbackTime:'2026-12-15T20:30:00+07:00',fallbackName:'US PPI · November 2026'};
@@ -3259,7 +3259,7 @@ async function loadEconomicCalendar(force=false){
   // Keep provider diagnostics out of the customer-facing calendar UI.
   // Calendar events, archive, reminders and sync flow remain unchanged.
   if(status)status.textContent=(data.events.length||0)+' agenda tersedia';
-  renderEconomicCalendar();
+  renderEconomicCalendar();ritelRenderNfpDecision();ritelRenderMacroPrepDecisions();
  }catch(e){host.innerHTML='<div class="rounded-xl border border-amber-800/50 bg-amber-950/20 p-4 text-xs text-amber-100">Kalender belum dapat dimuat: '+ritelEscape(e.message||'Kesalahan koneksi')+'. Tekan Muat ulang untuk mencoba lagi.</div>';if(status)status.textContent='Gagal memuat';}
  finally{ritelCalendarLoading=false;}
 }
