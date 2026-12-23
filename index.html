@@ -3979,7 +3979,7 @@ async function cancelPasswordRecovery(){
 }
 function isOwnerRole(role=currentRole){return ['owner','super_admin'].includes(String(role||'').toLowerCase().trim().replace(/[\\s-]+/g,'_'));}
 function setAuthUI(user, role='customer'){
- currentUser=user||null; currentRole=role||'customer';
+ currentUser=user||null; currentRole=role||'customer';window.dispatchEvent(new Event('ritelai:role-change'));
  setTimeout(()=>loadOwnerZeroFloatingSettings(),250);
  const ownerAccess=!!user&&isOwnerRole(currentRole);const ownerPanel=document.getElementById('ownerAutoBiasPanel');if(ownerPanel)ownerPanel.classList.toggle('hidden',!ownerAccess);['ownerRlmFramework','xauMethodLibrary','ownerNewsIntelligence'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',!ownerAccess);});const ownerPushPanel=document.getElementById('ownerZeroPushQuick');if(ownerPushPanel)ownerPushPanel.classList.toggle('hidden',!ownerAccess);const ownerZeroNav=document.getElementById('ownerZeroFloatingNavBtn');if(ownerZeroNav)ownerZeroNav.classList.toggle('hidden',!ownerAccess);
  const compactLabel=document.getElementById('smcCompactBiasLabel');if(compactLabel)compactLabel.textContent=isOwnerRole(currentRole)?'OWNER AUTO BIAS':'BIAS SMC';
@@ -7215,7 +7215,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const bottom=document.querySelector('.rv-native-bottom [data-rv-nav="signals"]');
   if(bottom)bottom.hidden=!allowed;
  };
- apply();setInterval(apply,1500);
+ apply();window.addEventListener('ritelai:role-change',apply);
 })();
 </script>
 
