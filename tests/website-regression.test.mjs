@@ -331,3 +331,10 @@ test('Supabase deployment workflow deploys quick-service when calendar backend c
   assert.match(supabaseDeploy,/supabase\/functions\/quick-service\/\*\*/);
   assert.match(supabaseDeploy,/supabase functions deploy quick-service/);
 });
+
+test('Owner macro reminders include one-minute and on-time windows without requiring future-only events',()=>{
+  assert.match(newsPush,/\{name:"tepat waktu",min:-0\.99,max:0\.01\}/);
+  assert.match(newsPush,/\{name:"1 menit",min:0\.01,max:1\}/);
+  assert.match(newsPush,/t>now-60000&&impact==="high"/);
+  assert.match(newsPush,/All scheduled reminders are Owner-only/);
+});
