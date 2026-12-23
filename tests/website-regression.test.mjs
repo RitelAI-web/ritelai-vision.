@@ -7,9 +7,7 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const quickService = fs.readFileSync(new URL('../supabase/functions/quick-service/index.ts', import.meta.url), 'utf8');
 const newsPush = fs.readFileSync(new URL('../supabase/functions/news-push/index.ts', import.meta.url), 'utf8');
 const supabaseDeploy = fs.readFileSync(new URL('../.github/workflows/supabase-deploy.yml', import.meta.url), 'utf8');
-const quickService = fs.readFileSync(new URL('../supabase/functions/quick-service/index.ts', import.meta.url), 'utf8');
-const newsPush = fs.readFileSync(new URL('../supabase/functions/news-push/index.ts', import.meta.url), 'utf8');
-const supabaseDeploy = fs.readFileSync(new URL('../.github/workflows/supabase-deploy.yml', import.meta.url), 'utf8');
+
 
 test('modal open/close handlers tolerate missing modal targets', () => {
   assert.match(html, /function openModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
