@@ -205,3 +205,9 @@ test('owner-only visibility refreshes on auth role changes without recurring DOM
   assert.match(html,/window\.dispatchEvent\(new Event\('ritelai:role-change'\)\)/);
   assert.doesNotMatch(html,/setInterval\(apply,1500\)/);
 });
+
+test('Zero Floating countdown matches the actual automatic scan cadence',()=>{
+  assert.match(html,/window\\.__ozfNextScanAt=Date\\.now\\(\\)\\+30000/);
+  assert.match(html,/ownerVirtualScanTimer=setInterval\\(\\(\\)=>\\{if\\(!document\\.hidden\\)runOwnerVirtualScan\\(false\\);\\},30000\\)/);
+  assert.doesNotMatch(html,/window\\.__ozfNextScanAt=Date\\.now\\(\\)\\+10000/);
+});
