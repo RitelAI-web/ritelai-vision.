@@ -7303,7 +7303,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 
 <!-- RitelAI outcome dashboard V20: live counters for WIN, SL and VALID; no loss/void detail list -->
 <style id="ritelai-outcome-dashboard-v20">
-#tab-zero-floating .rv-outcome-dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+#tab-zero-floating .rv-outcome-dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 16px}
 #tab-zero-floating .rv-outcome-tile{display:block;text-align:left;border:1px solid #dce6f0;border-radius:15px;background:#fff;padding:13px;box-shadow:0 5px 16px rgba(26,52,80,.05);min-width:0}
 #tab-zero-floating .rv-outcome-tile .rv-k{font-size:11px;font-weight:800;color:#60748a}
 #tab-zero-floating .rv-outcome-tile .rv-v{font-size:27px;font-weight:900;line-height:1.2;margin-top:6px;color:#20364d;font-variant-numeric:tabular-nums}
@@ -7312,7 +7312,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 #tab-zero-floating .rv-outcome-tile.sl .rv-v{color:#bd3047}
 #tab-zero-floating .rv-outcome-tile.valid .rv-v{color:#087e9d}
 
-@media(max-width:430px){#tab-zero-floating .rv-outcome-dashboard{gap:7px}#tab-zero-floating .rv-outcome-tile{padding:10px}#tab-zero-floating .rv-outcome-tile .rv-v{font-size:23px}#tab-zero-floating .rv-outcome-tile .rv-k{font-size:10px}}
+@media(max-width:600px){#tab-zero-floating .rv-outcome-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){#tab-zero-floating .rv-outcome-dashboard{gap:7px}#tab-zero-floating .rv-outcome-tile{padding:10px}#tab-zero-floating .rv-outcome-tile .rv-v{font-size:23px}#tab-zero-floating .rv-outcome-tile .rv-k{font-size:10px}}
 </style>
 <script id="ritelai-outcome-dashboard-v21">
 (function(){
@@ -7323,7 +7323,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   let dash=$('rvOutcomeDashboard');
   if(!dash){
    dash=document.createElement('div');dash.id='rvOutcomeDashboard';dash.className='rv-outcome-dashboard';
-   dash.innerHTML='<button type="button" class="rv-outcome-tile win" data-open-outcome="WIN"><div class="rv-k">WIN · TP3</div><div class="rv-v" id="rvCountWin">0</div><div class="rv-h">Ketuk untuk buka / tutup hasil TP</div></button><button type="button" class="rv-outcome-tile sl" data-open-outcome="LOSS"><div class="rv-k">LOST · SL</div><div class="rv-v" id="rvCountSL">0</div><div class="rv-h">Ketuk untuk buka / tutup hasil SL</div></button><button type="button" class="rv-outcome-tile valid" data-open-outcome="VALID"><div class="rv-k">VALID</div><div class="rv-v" id="rvCountValid">0</div><div class="rv-h">Ketuk untuk buka / tutup setup aktif</div></button>';
+   dash.innerHTML='<button type="button" class="rv-outcome-tile win" data-open-outcome="WIN"><div class="rv-k">WIN · TP3</div><div class="rv-v" id="rvCountWin">0</div><div class="rv-h">Buka / tutup hasil TP</div></button><button type="button" class="rv-outcome-tile sl" data-open-outcome="LOSS"><div class="rv-k">LOSS · SL</div><div class="rv-v" id="rvCountSL">0</div><div class="rv-h">Buka / tutup hasil SL</div></button><button type="button" class="rv-outcome-tile void" data-open-outcome="VOID"><div class="rv-k">VOID</div><div class="rv-v" id="rvCountVoid">0</div><div class="rv-h">Buka / tutup setup batal</div></button><button type="button" class="rv-outcome-tile valid" data-open-outcome="VALID"><div class="rv-k">OPEN</div><div class="rv-v" id="rvCountValid">0</div><div class="rv-h">Buka / tutup posisi aktif</div></button>';
    dash.addEventListener('click',function(e){
     const btn=e.target.closest('[data-open-outcome]');if(!btn)return;
     const key=btn.dataset.openOutcome;
@@ -7338,20 +7338,22 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
    host.parentNode.insertBefore(dash,host);
   }
   const groups=Array.from(host.querySelectorAll('.ozf-outcome-group'));
-  let wins=0,losses=0;
+  let wins=0,losses=0,voids=0;
   groups.forEach(g=>{
    const key=(g.dataset.outcome||'').toUpperCase();
    const count=g.querySelectorAll('.ozf-outcome-items > article').length;
    if(key==='WIN')wins=count;
    if(key==='LOSS')losses=count;
+   if(key==='VOID')voids=count;
   });
   if(!groups.length){
    const cards=Array.from(host.querySelectorAll('article'));
    wins=cards.filter(c=>(c.textContent||'').toUpperCase().includes('WIN · TP3')).length;
    losses=cards.filter(c=>/LOSS · SL|KENA SL/i.test(c.textContent||'')).length;
+   voids=cards.filter(c=>(c.textContent||'').toUpperCase().includes('VOID · INVALID')).length;
   }
   const valid=Array.from(validHost.querySelectorAll(':scope > article')).length;
-  $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(losses);$('rvCountValid').textContent=String(valid);
+  $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(losses);$('rvCountVoid').textContent=String(voids);$('rvCountValid').textContent=String(valid);
   dash.querySelectorAll('[data-open-outcome]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.openOutcome==='VALID'?!!validHost.closest('details')?.open:!!host.querySelector('.ozf-outcome-group[data-outcome="'+b.dataset.openOutcome+'"] details')?.open)));
  }
  function start(){
