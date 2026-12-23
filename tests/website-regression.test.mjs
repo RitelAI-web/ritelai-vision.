@@ -283,3 +283,10 @@ test('NFP actual panel uses verified calendar history and does not inject fixed 
   assert.doesNotMatch(fn,/\+86K–90K|\+165K|Bullish bersyarat/);
   assert.match(html,/renderEconomicCalendar\(\);ritelRenderNfpDecision\(\);ritelRenderMacroPrepDecisions\(\)/);
 });
+
+test('news actual refresh is visibility-gated and rate-limited to five minutes',()=>{
+  assert.match(html,/__ritelNewsActualRefreshTimer=setInterval\([\s\S]*?if\(document\.hidden\)return/);
+  assert.match(html,/newsVisible\|\|ownerNewsVisible\)loadEconomicCalendar\(true\)/);
+  assert.match(html,/\},300000\)/);
+  assert.doesNotMatch(html,/loadEconomicCalendar\(true\).*setInterval\([^]*?1000/);
+});
