@@ -246,3 +246,13 @@ test('Zero Floating outcome dashboard exposes separate WIN, LOSS, VOID and OPEN 
   assert.match(script,/\$\('rvCountVoid'\)\.textContent=String\(voids\)/);
   assert.match(html,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
+
+test('Zero Floating outcome summary stays visible when the history accordion is collapsed',()=>{
+  const start=html.indexOf('<script id="ritelai-outcome-dashboard-v21">');
+  const end=html.indexOf('</script>',start);
+  assert.ok(start>=0&&end>start,'Outcome dashboard script remains present');
+  const script=html.slice(start,end);
+  assert.match(script,/const historyDetails=host\.closest\('details'\)/);
+  assert.match(script,/const dashboardParent=historyDetails\?\.parentElement\|\|host\.parentNode/);
+  assert.match(script,/dashboardParent\.insertBefore\(dash,historyDetails\)/);
+});
