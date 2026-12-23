@@ -294,6 +294,11 @@ test('news actual refresh is visibility-gated and rate-limited to five minutes',
   assert.match(html,/\},300000\)/);
 });
 
+test('official 2027 BLS schedule links resolve to the published calendar index',()=>{
+  assert.match(quickService,/sourceUrl:"https:\/\/www\.bls\.gov\/schedule\/2027\//);
+  assert.doesNotMatch(quickService,/https:\/\/www\.bls\.gov\/schedule\/2027\/home\.htm/);
+});
+
 test('calendar backend preserves alternate official actual fields through event and archive normalization',()=>{
   assert.match(quickService,/event\.actual_result/);
   assert.match(quickService,/event\.actualResult/);
