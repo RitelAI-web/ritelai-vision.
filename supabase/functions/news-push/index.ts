@@ -121,21 +121,21 @@ Deno.serve(async(req)=>{
    const currency=String(e.currency||"").toUpperCase(),country=String(e.countryCode||e.country_code||"").toUpperCase();
    const impact=String(e.importance||e.impact||"").toLowerCase();
    const high=impact==="high"||impact==="3"||/\b(cpi|ppi|pce|non.?farm|payroll|retail sales|fomc|federal reserve|interest rate decision|gdp|jobless claims|unemployment rate|average hourly earnings|ism|pmi)\b/.test(name);
-   const actual=e.actual??e.actualValue??e.actual_value??null;
-   return Number.isFinite(t)&&t<=now+120000&&t>=now-20*60000&&high&&(currency==="USD"||country==="US"||/^us\b/.test(name))&&actual!=null&&String(actual).trim()!=="";
+   const actual=e.actual??e.actualValue??e.actual_value??e.actual_value_formatted??e.actual_result??e.actualResult??e.result??null;
+   return Number.isFinite(t)&&t<=now+120000&&t>=now-48*60*60*1000&&high&&(currency==="USD"||country==="US"||/^us\b/.test(name))&&actual!=null&&String(actual).trim()!=="";
   });
   let actualSent=0,actualSkipped=0,actualFailed=0;
-  const numeric=(v:any)=>{if(v==null||String(v).trim()==="")return null;const n=Number(String(v).replace(/,/g,"").replace(/%/g,"").replace(/[^0-9.+-]/g,""));return Number.isFinite(n)?n:null;};
+  const numeric=(v:any)=>{if(v==null||String(v).trim()==="")return null;let s=String(v).trim().replace(/\s/g,"").replace(/%/g,"").replace(/[^0-9.,+-]/g,"");if(s.includes(",")&&s.includes(".")){s=s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");}else if(s.includes(",")){const decimals=s.split(",").pop()?.length||0;s=decimals>0&&decimals<=2?s.replace(",","."):s.replace(/,/g,"");}const n=Number(s);return Number.isFinite(n)?n:null;};
   const fmt=(v:any)=>v===null||v===undefined||String(v).trim()===""?"Belum tersedia":String(v);
   for(const e of releasedEvents){
    const eventId=String(e.id||e.name||e.title)+":"+String(e.time);
-   const actual=fmt(e.actual??e.actualValue??e.actual_value);
+   const actual=fmt(e.actual??e.actualValue??e.actual_value??e.actual_value_formatted??e.actual_result??e.actualResult??e.result);
    const deliveryKey="actual:"+eventId+":"+actual;
    const {data:already,error:alreadyError}=await admin.from("push_event_deliveries").select("id").eq("event_key",deliveryKey).maybeSingle();
    if(alreadyError)throw alreadyError;
    if(already){actualSkipped++;continue;}
    if(!ownerSubs.length){actualSkipped++;continue;}
-   const a=numeric(actual),f=numeric(e.forecast??e.consensus??e.estimate);
+   const a=numeric(actual),f=numeric(e.forecast??e.consensus??e.estimate??e.forecastValue??e.forecast_value??e.consensus_value);
    const name=String(e.name||e.title||e.event||"Rilis USD").toLowerCase();
    const inverse=/unemployment rate|jobless claims|initial claims|continuing claims|unemployment claims/.test(name);
    const fed=/fomc|federal reserve|fed funds|interest rate decision/.test(name);
@@ -145,7 +145,7 @@ Deno.serve(async(req)=>{
    const goldBias=usdBias.includes("BULLISH USD")?"POTENSI BEARISH GOLD":usdBias.includes("BEARISH USD")?"POTENSI BULLISH GOLD":"BELUM ADA ARAH GOLD YANG TERKONFIRMASI";
    const surprise=a===null||f===null?"Belum dapat dihitung":(a-f>0?"+":"")+(a-f).toFixed(4)+(a>f?" (di atas forecast)":a<f?" (di bawah forecast)":" (sesuai forecast)");
    const title="🚨 RITELAI ACTUAL · "+String(e.name||e.title||"USD NEWS");
-   const bodyText=["Actual: "+actual,"Forecast: "+fmt(e.forecast??e.consensus??e.estimate),"Previous: "+fmt(e.previous??e.prior),"Revisi previous: "+fmt(e.revisedPrevious??e.revised_previous),"Surprise: "+surprise,"Bias awal: "+usdBias,"Gold: "+goldBias,"Sumber: "+String(e.eventSource||e.source||payload.calendarSource||"Calendar feed"),"Konfirmasi DXY, yield, spread, dan price action sebelum entry."].join(" · ");
+   const bodyText=["Actual: "+actual,"Forecast: "+fmt(e.forecast??e.consensus??e.estimate??e.forecastValue??e.forecast_value??e.consensus_value),"Previous: "+fmt(e.previous??e.prior??e.previousValue??e.previous_value),"Revisi previous: "+fmt(e.revisedPrevious??e.revised_previous??e.revisedFrom??e.revised_from),"Surprise: "+surprise,"Bias awal: "+usdBias,"Gold: "+goldBias,"Sumber: "+String(e.eventSource||e.source||payload.calendarSource||"Calendar feed"),"Konfirmasi DXY, yield, spread, dan price action sebelum entry."].join(" · ");
    let delivered=false;
    for(const sub of ownerSubs){
     try{await webpush.sendNotification(sub.subscription,JSON.stringify({title,body:bodyText,url:"./?tab=news",tag:"ritelai-actual-"+eventId,renotify:false,priority:"high"}),{TTL:300,urgency:"high"});delivered=true;}
