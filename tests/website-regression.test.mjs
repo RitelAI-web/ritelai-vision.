@@ -211,3 +211,16 @@ test('Zero Floating countdown matches the actual automatic scan cadence',()=>{
   assert.match(html,/ownerVirtualScanTimer=setInterval\(\(\)=>\{if\(!document\.hidden\)runOwnerVirtualScan\(false\);\},30000\)/);
   assert.doesNotMatch(html,/window\.__ozfNextScanAt=Date\.now\(\)\+10000/);
 });
+
+test('Zero Floating outcome dashboard updates without recurring DOM polling',()=>{
+  const start=html.indexOf('<script id="ritelai-outcome-dashboard-v21">');
+  const end=html.indexOf('</script>',start);
+  assert.ok(start>=0&&end>start,'Outcome dashboard script remains present');
+  const script=html.slice(start,end);
+  assert.match(script,/new MutationObserver\(\(\)=>mount\(\)\)/);
+  assert.match(script,/observer\.observe\(host,\{childList:true,subtree:true,characterData:true\}\)/);
+  assert.match(script,/observer\.observe\(validHost,\{childList:true,subtree:true,characterData:true\}\)/);
+  assert.match(script,/__ritelaiOutcomeDashboardObserverV21/);
+  assert.doesNotMatch(script,/setInterval\(mount,2500\)/);
+  assert.match(script,/btn\.setAttribute\('aria-expanded',String\(details\.open\)\)/);
+});
