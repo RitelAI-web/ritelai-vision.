@@ -201,7 +201,7 @@ test('Zero Floating history preserves unrecognized outcome cards in a review gro
 
 
 test('owner-only visibility refreshes on auth role changes without recurring DOM polling',()=>{
-  assert.match(html,/window\\.addEventListener\\('ritelai:role-change',apply\\)/);
-  assert.match(html,/window\\.dispatchEvent\\(new Event\\('ritelai:role-change'\\)\\)/);
-  assert.doesNotMatch(html,/setInterval\\(apply,1500\\)/);
+  assert.match(html,/window\.addEventListener\('ritelai:role-change',apply\)/);
+  assert.match(html,/window\.dispatchEvent\(new Event\('ritelai:role-change'\)\)/);
+  assert.doesNotMatch(html,/setInterval\(apply,1500\)/);
 });
