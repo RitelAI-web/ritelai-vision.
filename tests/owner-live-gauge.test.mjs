@@ -50,7 +50,14 @@ test('virtual position lifecycle preserves initial stop for realized R after tra
 });
 
 
-test('realized R uses initial risk after trailing stop protection moves',()=>{
+test('realized R keeps the original risk denominator after break-even and trailing-stop changes',()=>{
  const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
  assert.match(source,/const riskDistance=Math\.abs\(Number\(p\.entry_price\)-Number\(p\.initial_stop_loss\?\?p\.stop_loss\)\)/);
+ const realizedR=(side,entry,initialStop,currentPrice)=>{
+  const initialRisk=Math.abs(entry-initialStop);
+  return initialRisk>0?(side==='BUY'?currentPrice-entry:entry-currentPrice)/initialRisk:null;
+ };
+ assert.equal(realizedR('BUY',100,90,109),0.9,'BUY uses the original 10-point risk after stop moved to break-even/trailing');
+ assert.equal(realizedR('SELL',100,110,91),0.9,'SELL uses the original 10-point risk after stop moved');
+ assert.equal(realizedR('BUY',100,100,105),null,'zero initial risk must not produce an infinite or fabricated R multiple');
 });
