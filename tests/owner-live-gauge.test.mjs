@@ -67,7 +67,7 @@ test('Zero Floating history maps only terminal outcomes to WIN LOSS or VOID',()=
  const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
  assert.match(source,/\.in\("status",\["SL","TP3","CLOSED_INVALID"\]\)/);
  assert.match(source,/outcome:p\.status==="TP3"\?"WIN":p\.status==="SL"\?"LOSS":"VOID"/);
- assert.match(source,/status==="CLOSED_INVALID"/);
+ assert.match(source,/const closed=\["SL","TP3","CLOSED_INVALID"\]\.includes\(status\)/);
  const outcome=(status)=>status==="TP3"?"WIN":status==="SL"?"LOSS":"VOID";
  assert.equal(outcome("TP3"),"WIN");
  assert.equal(outcome("SL"),"LOSS");
