@@ -94,7 +94,9 @@ test('structure-invalid close uses compare-and-set and reloads the winner state 
 
 test('target lifecycle compare-and-set conflict returns persisted state and emits no duplicate target alert',()=>{
  const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
- const block=source.slice(source.indexOf('const best=Math.max'),source.indexOf('}catch(e){'));
+ const snapshot=source.slice(source.indexOf('if(action==="snapshot")'));
+ const block=snapshot.slice(snapshot.indexOf('const best=Math.max'),snapshot.indexOf('}catch(e){'));
+ assert.notEqual(block,'','snapshot target-transition block must be located');
  assert.match(block,/if\(transitioned\)[\s\S]*targetAlerts\.push[\s\S]*updated\.push/);
  assert.match(block,/else\{[\s\S]*const \{data:latest,error:latestError\}=await db\.from\("owner_virtual_positions"\)\.select\("\*"\)/);
  assert.doesNotMatch(block,/\}\s*updated\.push\(\{\.\.\.p,\.\.\.patch/);
