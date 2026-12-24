@@ -396,7 +396,8 @@ test('calendar merge recognizes common provider NFP employment-change aliases wi
 
 
 test('calendar events without release timestamps do not collapse into a shared invalid-time bucket',()=>{
-  assert.match(quickService,/const stableId = event\.id \?\? event\.event_id \?\? event\.release_id \?\? event\.series_code \?\? null/);
+  assert.match(quickService,/const stableId = event\\.id \\?\\? event\\.event_id \\?\\? event\\.release_id \\?\\? null/);
+  assert.doesNotMatch(quickService,/const stableId = [^;]*series_code/);
   assert.match(quickService,/unkeyed:" \+ merged\.size/);
   assert.doesNotMatch(quickService,/timestamp : "invalid"/);
 });
