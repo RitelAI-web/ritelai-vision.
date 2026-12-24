@@ -380,7 +380,10 @@ test('calendar merge canonicalizes provider aliases while keeping distinct core 
   assert.match(quickService,/family = "fomc"/);
   assert.match(quickService,/family = "nfp"/);
   assert.match(quickService,/\["cpi", "ppi", "pce"\]\.includes\(family\)/);
-  assert.match(quickService,/const key = identity \+ "\\|" \+ \(Number\.isFinite\(timestamp\) \? timestamp : "invalid"\)/);
+  assert.match(quickService,/const releaseKey = Number\.isFinite\(timestamp\)/);
+  assert.match(quickService,/stableId != null && String\(stableId\)\.trim\(\)/);
+  assert.match(quickService,/unkeyed:" \+ merged\.size/);
+  assert.match(quickService,/const key = identity \+ "\\\|" \+ releaseKey/);
   assert.match(quickService,/actual: preferred\.actual \?\?/);
   assert.match(quickService,/forecast: preferred\.forecast \?\?/);
 });
@@ -389,4 +392,11 @@ test('calendar merge recognizes common provider NFP employment-change aliases wi
   assert.match(quickService,/employment situation\|non\.\?farm employment change\|change in non\.\?farm payrolls/);
   assert.match(quickService,/else family = name/);
   assert.match(quickService,/exact release instant/);
+});
+
+
+test('calendar events without release timestamps do not collapse into a shared invalid-time bucket',()=>{
+  assert.match(quickService,/const stableId = event\.id \?\? event\.event_id \?\? event\.release_id \?\? event\.series_code \?\? null/);
+  assert.match(quickService,/unkeyed:" \+ merged\.size/);
+  assert.doesNotMatch(quickService,/timestamp : "invalid"/);
 });
