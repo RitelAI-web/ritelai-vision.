@@ -61,3 +61,22 @@ test('realized R keeps the original risk denominator after break-even and traili
  assert.equal(realizedR('SELL',100,110,91),0.9,'SELL uses the original 10-point risk after stop moved');
  assert.equal(realizedR('BUY',100,100,105),null,'zero initial risk must not produce an infinite or fabricated R multiple');
 });
+
+
+test('Zero Floating history maps only terminal outcomes to WIN LOSS or VOID',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ assert.match(source,/\.in\("status",\["SL","TP3","CLOSED_INVALID"\]\)/);
+ assert.match(source,/outcome:p\.status==="TP3"\?"WIN":p\.status==="SL"\?"LOSS":"VOID"/);
+ assert.match(source,/status==="CLOSED_INVALID"/);
+ const outcome=(status)=>status==="TP3"?"WIN":status==="SL"?"LOSS":"VOID";
+ assert.equal(outcome("TP3"),"WIN");
+ assert.equal(outcome("SL"),"LOSS");
+ assert.equal(outcome("CLOSED_INVALID"),"VOID");
+});
+
+test('Zero Floating intermediate TP1 and TP2 remain active and are not counted as closed results',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ assert.match(source,/\.in\("status",\["OPEN","TP1","TP2"\]\)/);
+ assert.match(source,/const closed=\["SL","TP3","CLOSED_INVALID"\]\.includes\(status\)/);
+ assert.doesNotMatch(source,/\.in\("status",\["OPEN","TP1","TP2","TP3"\]\)/);
+});
