@@ -80,3 +80,13 @@ test('Zero Floating intermediate TP1 and TP2 remain active and are not counted a
  assert.match(source,/const closed=\["SL","TP3","CLOSED_INVALID"\]\.includes\(status\)/);
  assert.doesNotMatch(source,/\.in\("status",\["OPEN","TP1","TP2","TP3"\]\)/);
 });
+
+
+test('structure-invalid close uses compare-and-set and reloads the winner state on conflict',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ const block=source.slice(source.indexOf('if(structureInvalid){'),source.indexOf('const best=Math.max'));
+ assert.match(block,/\.eq\("status",String\(p\.status\)\)\.select\("id"\)\.maybeSingle\(\)/);
+ assert.match(block,/if\(transitioned\)/);
+ assert.match(block,/select\("\*"\).*maybeSingle\(\)/);
+ assert.doesNotMatch(block,/\.in\("status",\["OPEN","TP1","TP2"\]\)/);
+});
