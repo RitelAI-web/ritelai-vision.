@@ -370,3 +370,17 @@ test('official 2027 BLS macro schedule keeps verified release dates and DST-awar
       "Official schedule rows must not fabricate release results or consensus values");
   }
 });
+
+test('calendar merge canonicalizes provider aliases while keeping distinct core releases separate',()=>{
+  assert.match(quickService,/function calendarEventIdentity\(event: AnyRecord\): string/);
+  assert.match(quickService,/family = "gdp"/);
+  assert.match(quickService,/family = "cpi"/);
+  assert.match(quickService,/family = "ppi"/);
+  assert.match(quickService,/family = "pce"/);
+  assert.match(quickService,/family = "fomc"/);
+  assert.match(quickService,/family = "nfp"/);
+  assert.match(quickService,/\["cpi", "ppi", "pce"\]\.includes\(family\)/);
+  assert.match(quickService,/const key = identity \+ "\\|" \+ \(Number\.isFinite\(timestamp\) \? timestamp : "invalid"\)/);
+  assert.match(quickService,/actual: preferred\.actual \?\?/);
+  assert.match(quickService,/forecast: preferred\.forecast \?\?/);
+});
