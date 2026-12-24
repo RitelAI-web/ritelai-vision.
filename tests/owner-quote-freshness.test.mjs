@@ -26,3 +26,15 @@ test('Zero Floating candidate carries its stop-loss target into the persistence 
   assert.match(source, /candidates\.push\(\{tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,slTarget,tp1Target/);
   assert.match(source, /const \{tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,slTarget,tp1Target/);
 });
+
+test('concurrent owner snapshots use a compare-and-set status transition before emitting TP alerts', async () => {
+  const source = await readFile(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  const start = source.indexOf('const {data:transitioned,error:up}=await db.from("owner_virtual_positions").update(patch)');
+  const end = source.indexOf('updated.push({...p,...patch,feed_status:quote.status', start);
+  assert.ok(start >= 0 && end > start, 'position lifecycle update must use the guarded transition');
+  const transition = source.slice(start, end);
+  assert.match(transition, /\.eq\("status",String\(p\.status\)\)\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(transition, /if\(transitioned\)\{/);
+  assert.ok(transition.indexOf('if(transitioned)') < transition.indexOf('targetAlerts.push'),
+    'target notifications must only be queued after a successful status transition');
+});
