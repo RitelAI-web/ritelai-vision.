@@ -452,8 +452,13 @@ Deno.serve(async(req)=>{
       if(status==="TP1"&&String(p.status)==="OPEN")targetAlerts.push({position:p,target:"TP1",price:now});
       if(status==="TP2"&&String(p.status)!=="TP2")targetAlerts.push({position:p,target:"TP2",price:now});
       if(status==="TP3"&&String(p.status)!=="TP3")targetAlerts.push({position:p,target:"TP3",price:now});
+      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
+     }else{
+      // Another snapshot won the status transition; return persisted state, never the losing snapshot's proposed patch.
+      const {data:latest,error:latestError}=await db.from("owner_virtual_positions").select("*").eq("id",p.id).eq("user_id",userId).maybeSingle();
+      if(latestError)throw latestError;
+      if(latest)updated.push({...latest,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
      }
-     updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
     }catch(e){
      // Snapshot errors do not close a running virtual position; retain its last pips.
      updated.push({...p,feed_status:"OFFLINE",feed_reason:String(e)});
