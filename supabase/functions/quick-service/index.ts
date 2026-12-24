@@ -557,7 +557,7 @@ function calendarEventIdentity(event: AnyRecord): string {
   else if (/\b(ppi|producer price index)\b|producer prices/.test(name)) family = "ppi";
   else if (/\b(pce|personal consumption expenditures)\b/.test(name)) family = "pce";
   else if (/\bfomc\b|federal reserve.*(rate decision|policy decision)|fed funds rate decision/.test(name)) family = "fomc";
-  else if (/\b(nonfarm|non farm) payrolls?\b|employment situation/.test(name)) family = "nfp";
+  else if (/\b(nonfarm|non farm) payrolls?\b|employment situation|non.?farm employment change|change in non.?farm payrolls/.test(name)) family = "nfp";
   else family = name;
   return family + (["cpi", "ppi", "pce"].includes(family) ? (core ? "|core" : "|headline") : "");
 }
