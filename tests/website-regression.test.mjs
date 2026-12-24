@@ -384,3 +384,9 @@ test('calendar merge canonicalizes provider aliases while keeping distinct core 
   assert.match(quickService,/actual: preferred\.actual \?\?/);
   assert.match(quickService,/forecast: preferred\.forecast \?\?/);
 });
+
+test('calendar merge recognizes common provider NFP employment-change aliases without broadening unemployment or wage events',()=>{
+  assert.match(quickService,/employment situation\|non\.\?farm employment change\|change in non\.\?farm payrolls/);
+  assert.match(quickService,/else family = name/);
+  assert.match(quickService,/exact release instant/);
+});
