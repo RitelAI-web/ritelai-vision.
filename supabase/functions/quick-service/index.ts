@@ -569,7 +569,14 @@ function mergeCalendarEvents(providerEvents: AnyRecord[], officialEvents: AnyRec
     const identity = calendarEventIdentity(event);
     // Use canonical release family + exact release instant. Unknown event names
     // remain name-scoped; no date-only merge that could erase distinct indicators.
-    const key = identity + "|" + (Number.isFinite(timestamp) ? timestamp : "invalid");
+    const stableId = event.id ?? event.event_id ?? event.release_id ?? event.series_code ?? null;
+    // Missing timestamps must not collapse unrelated events into one invalid-time bucket.
+    const releaseKey = Number.isFinite(timestamp)
+      ? String(timestamp)
+      : stableId != null && String(stableId).trim()
+        ? "id:" + String(stableId).trim()
+        : "unkeyed:" + merged.size;
+    const key = identity + "|" + releaseKey;
     const prior = merged.get(key);
     if (!prior) {
       merged.set(key, compareCalendarValues(event));
