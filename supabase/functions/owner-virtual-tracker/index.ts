@@ -405,9 +405,17 @@ Deno.serve(async(req)=>{
       const riskDistance=Math.abs(Number(p.entry_price)-Number(p.initial_stop_loss??p.stop_loss));
        const realizedR=riskDistance>0?((p.side==="BUY"?now-Number(p.entry_price):Number(p.entry_price)-now)/riskDistance):null;
        const patch={current_price:now,current_pips:+raw.toFixed(2),status:"CLOSED_INVALID",closed_at:closedAt,close_price:now,close_pips:+raw.toFixed(2),realized_r:realizedR===null?null:+realizedR.toFixed(3),close_reason:structureReason,last_tick_at:closedAt};
-      const {error:closeError}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId).in("status",["OPEN","TP1","TP2"]);
+      // Compare-and-set the observed active status: a concurrent snapshot may already have closed this position.
+      const {data:transitioned,error:closeError}=await db.from("owner_virtual_positions").update(patch)
+       .eq("id",p.id).eq("user_id",userId).eq("status",String(p.status)).select("id").maybeSingle();
       if(closeError)throw closeError;
-      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
+      if(transitioned){
+       updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
+      }else{
+       const {data:latest,error:latestError}=await db.from("owner_virtual_positions").select("*").eq("id",p.id).eq("user_id",userId).maybeSingle();
+       if(latestError)throw latestError;
+       if(latest)updated.push({...latest,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
+      }
       continue;
      }
      const best=Math.max(Number(p.best_pips||0),raw);
