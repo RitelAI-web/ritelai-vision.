@@ -431,15 +431,20 @@ Deno.serve(async(req)=>{
      else if(tp2Hit)status="TP2";
      else if(tp1Hit)status=status==="OPEN"?"TP1":status;
      const closed=["SL","TP3","CLOSED_INVALID"].includes(status);
-     if(status==="TP1"&&String(p.status)==="OPEN")targetAlerts.push({position:p,target:"TP1",price:now});
-     if(status==="TP2"&&String(p.status)!=="TP2")targetAlerts.push({position:p,target:"TP2",price:now});
-     if(status==="TP3"&&String(p.status)!=="TP3")targetAlerts.push({position:p,target:"TP3",price:now});
      const closeReason=ambiguousCross?"AMBIGUOUS · Satu sampel harga melewati SL dan TP; urutan intrabar tidak dapat diverifikasi.":status==="SL"?"SL tersentuh berdasarkan quote live.":status==="TP3"?"TP3 tercapai berdasarkan quote live.":null;
      const closedAt=closed?new Date().toISOString():null;
       const riskDistance=Math.abs(Number(p.entry_price)-Number(p.initial_stop_loss??p.stop_loss));
       const realizedR=riskDistance>0?((p.side==="BUY"?now-Number(p.entry_price):Number(p.entry_price)-now)/riskDistance):null;
       const patch={current_price:now,current_pips:+raw.toFixed(2),best_pips:+best.toFixed(2),protected_pips:+protectedPips.toFixed(2),stop_loss:protectedStop,status,last_tick_at:closedAt||new Date().toISOString(),closed_at:closedAt,close_price:closed?now:null,close_pips:closed?+raw.toFixed(2):null,realized_r:closed&&realizedR!==null?+realizedR.toFixed(3):null,close_reason:closed?closeReason:null};
-     const {error:up}=await db.from("owner_virtual_positions").update(patch).eq("id",p.id).eq("user_id",userId);if(up)throw up;
+     // Compare-and-set the observed status so concurrent snapshots cannot emit duplicate target alerts.
+     const {data:transitioned,error:up}=await db.from("owner_virtual_positions").update(patch)
+      .eq("id",p.id).eq("user_id",userId).eq("status",String(p.status)).select("id").maybeSingle();
+     if(up)throw up;
+     if(transitioned){
+      if(status==="TP1"&&String(p.status)==="OPEN")targetAlerts.push({position:p,target:"TP1",price:now});
+      if(status==="TP2"&&String(p.status)!=="TP2")targetAlerts.push({position:p,target:"TP2",price:now});
+      if(status==="TP3"&&String(p.status)!=="TP3")targetAlerts.push({position:p,target:"TP3",price:now});
+     }
      updated.push({...p,...patch,feed_status:quote.status,quote_source:quote.source,quote_age_seconds:quote.quote_age_seconds});
     }catch(e){
      // Snapshot errors do not close a running virtual position; retain its last pips.
