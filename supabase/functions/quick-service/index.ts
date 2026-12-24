@@ -545,12 +545,31 @@ function compareCalendarValues(event: AnyRecord): AnyRecord {
   };
 }
 
+function calendarEventIdentity(event: AnyRecord): string {
+  const name = String(event.name ?? event.title ?? event.series_name ?? "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const core = /\bcore\b|excluding food and energy|less food and energy/.test(name);
+  // Canonicalize only unambiguous aliases. Keep headline/core releases separate,
+  // and do not collapse unemployment or wage metrics into the payroll headline.
+  let family = "";
+  if (/\bgdp\b|gross domestic product/.test(name)) family = "gdp";
+  else if (/\b(cpi|consumer price index)\b|consumer prices/.test(name)) family = "cpi";
+  else if (/\b(ppi|producer price index)\b|producer prices/.test(name)) family = "ppi";
+  else if (/\b(pce|personal consumption expenditures)\b/.test(name)) family = "pce";
+  else if (/\bfomc\b|federal reserve.*(rate decision|policy decision)|fed funds rate decision/.test(name)) family = "fomc";
+  else if (/\b(nonfarm|non farm) payrolls?\b|employment situation/.test(name)) family = "nfp";
+  else family = name;
+  return family + (["cpi", "ppi", "pce"].includes(family) ? (core ? "|core" : "|headline") : "");
+}
+
 function mergeCalendarEvents(providerEvents: AnyRecord[], officialEvents: AnyRecord[]): AnyRecord[] {
   const merged = new Map<string, AnyRecord>();
   for (const event of [...providerEvents, ...officialEvents]) {
-    const normalizedName=String(event.name??event.title??"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
-    // Provider GDP consensus and the official BEA schedule are one event even when labels differ.
-    const key=/gdp|gross domestic product/.test(normalizedName)?`gdp|${Date.parse(event.time)}`:`${normalizedName}|${Date.parse(event.time)}`;
+    const timestamp = Date.parse(String(event.time ?? event.release_at ?? event.datetime ?? ""));
+    const identity = calendarEventIdentity(event);
+    // Use canonical release family + exact release instant. Unknown event names
+    // remain name-scoped; no date-only merge that could erase distinct indicators.
+    const key = identity + "|" + (Number.isFinite(timestamp) ? timestamp : "invalid");
     const prior = merged.get(key);
     if (!prior) {
       merged.set(key, compareCalendarValues(event));
