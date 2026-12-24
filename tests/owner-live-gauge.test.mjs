@@ -48,3 +48,9 @@ test('virtual position lifecycle preserves initial stop for realized R after tra
  assert.match(source,/Number\(p\.initial_stop_loss\?\?p\.stop_loss\)/);
  assert.equal(Math.abs(100-90),10,'original risk remains the denominator even if protected stop later moves');
 });
+
+
+test('realized R uses initial risk after trailing stop protection moves',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ assert.match(source,/const riskDistance=Math\.abs\(Number\(p\.entry_price\)-Number\(p\.initial_stop_loss\?\?p\.stop_loss\)\)/);
+});
