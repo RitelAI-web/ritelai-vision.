@@ -382,8 +382,8 @@ test('calendar merge canonicalizes provider aliases while keeping distinct core 
   assert.match(quickService,/\["cpi", "ppi", "pce"\]\.includes\(family\)/);
   assert.match(quickService,/const releaseKey = Number\.isFinite\(timestamp\)/);
   assert.match(quickService,/stableId != null && String\(stableId\)\.trim\(\)/);
-  assert.match(quickService,/unkeyed:" \+ merged\.size/);
-  assert.match(quickService,/const key = identity \+ "\\\|" \+ releaseKey/);
+  assert.ok(quickService.includes('"unkeyed:" + merged.size'));
+  assert.ok(quickService.includes('const key = identity + "|" + releaseKey'));
   assert.match(quickService,/actual: preferred\.actual \?\?/);
   assert.match(quickService,/forecast: preferred\.forecast \?\?/);
 });
