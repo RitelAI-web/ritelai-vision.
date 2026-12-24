@@ -349,15 +349,22 @@ test('official 2027 BLS macro schedule keeps verified release dates and DST-awar
     ['official-nfp-2027-01-08','2027-01-08T13:30:00.000Z'],
     ['official-cpi-2027-01-13','2027-01-13T13:30:00.000Z'],
     ['official-ppi-2027-01-14','2027-01-14T13:30:00.000Z'],
+    ['official-nfp-2027-02-05','2027-02-05T13:30:00.000Z'],
+    ['official-cpi-2027-02-11','2027-02-11T13:30:00.000Z'],
+    ['official-ppi-2027-02-12','2027-02-12T13:30:00.000Z'],
     ['official-nfp-2027-03-05','2027-03-05T13:30:00.000Z'],
-    ['official-nfp-2027-04-02','2027-04-02T12:30:00.000Z']
+    ['official-cpi-2027-03-10','2027-03-10T13:30:00.000Z'],
+    ['official-ppi-2027-03-12','2027-03-12T13:30:00.000Z'],
+    ['official-nfp-2027-04-02','2027-04-02T12:30:00.000Z'],
+    ['official-cpi-2027-04-13','2027-04-13T12:30:00.000Z'],
+    ['official-ppi-2027-04-14','2027-04-14T12:30:00.000Z']
   ];
   for(const [id,time] of expected){
     assert.ok(quickService.includes(id),`Missing official BLS event: ${id}`);
     assert.ok(quickService.includes(time),`Incorrect UTC release time for ${id}`);
   }
   const officialRows=quickService.split("\n").filter(line=>/id":"official-(?:nfp|cpi|ppi)-2027-/.test(line));
-  assert.ok(officialRows.length>=5,"Official 2027 BLS release rows remain present");
+  assert.ok(officialRows.length>=30,"Official 2027 BLS release rows remain present across the published schedule");
   for(const row of officialRows){
     assert.doesNotMatch(row,/"(?:actual|forecast|previous|revisedPrevious)"\s*:/,
       "Official schedule rows must not fabricate release results or consensus values");
