@@ -403,15 +403,13 @@ test('calendar events without release timestamps do not collapse into a shared i
 });
 
 test('appended workspace styles and scripts remain inside the single HTML document',()=>{
-  const bodyClose=[...html.matchAll(/<\\/body\\s*>/gi)];
-  const htmlClose=[...html.matchAll(/<\\/html\\s*>/gi)];
-  assert.equal(bodyClose.length,1,'The document must have exactly one body closing tag');
-  assert.equal(htmlClose.length,1,'The document must have exactly one html closing tag');
-  const bodyEnd=bodyClose[0].index;
-  const htmlEnd=htmlClose[0].index;
+  assert.equal(html.split('</body>').length-1,1,'The document must have exactly one body closing tag');
+  assert.equal(html.split('</html>').length-1,1,'The document must have exactly one html closing tag');
+  const bodyEnd=html.lastIndexOf('</body>');
+  const htmlEnd=html.lastIndexOf('</html>');
   assert.ok(bodyEnd>html.lastIndexOf('<script'),'All runtime scripts must be inside body');
   assert.ok(bodyEnd>html.lastIndexOf('<style'),'All workspace styles must be inside body');
   assert.ok(htmlEnd>bodyEnd,'html must close after body');
-  assert.equal(html.slice(htmlEnd + htmlClose[0][0].length).trim(),'','No markup may appear after the document closes');
+  assert.equal(html.slice(htmlEnd+'</html>'.length).trim(),'','No markup may appear after the document closes');
   assert.match(html.slice(0,bodyEnd),/ritelai-owner-exclusive-access-v23/,'Owner-only access guard remains inside the document');
 });
