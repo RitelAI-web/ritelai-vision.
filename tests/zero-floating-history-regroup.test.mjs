@@ -10,3 +10,9 @@ test('Zero Floating history keeps previously grouped cards when new raw cards ar
     'history regrouping must collect both newly rendered cards and cards already inside outcome groups'
   );
 });
+
+test('Zero Floating history clears stale grouped outcomes when the source list becomes empty', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /if\(!cards\.length\)\{[\s\S]*?host\.querySelector\('\.ozf-outcome-group'\)[\s\S]*?host\.replaceChildren\(\)/);
+  assert.match(html, /host\.dataset\.v19Arranged='1'/);
+});
