@@ -7408,7 +7408,8 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
 (function(){
  const arrangeHistory=function(){
   const host=document.getElementById('ozfClosedPositionsList');
-  if(!host||host.dataset.v19Arranged==='1')return;
+  if(!host)return;
+  const openStates=new Map(Array.from(host.querySelectorAll('.ozf-outcome-group')).map(section=>[section.dataset.outcome,!!section.querySelector('details')?.open]));
   const cards=Array.from(host.querySelectorAll(':scope > article, :scope > .ozf-outcome-group .ozf-outcome-items > article'));
   if(!cards.length)return;
   const groups=[
@@ -7427,7 +7428,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const frag=document.createDocumentFragment();
   buckets.forEach(({g,items})=>{
    const section=document.createElement('section');section.className='ozf-outcome-group';section.dataset.outcome=g.key;
-   const details=document.createElement('details');details.open=false;
+   const details=document.createElement('details');details.open=openStates.get(g.key)??false;
    const heading=document.createElement('summary');heading.className='cursor-pointer list-none font-extrabold text-sm';heading.style.color=g.tone;heading.textContent=g.title+' · '+items.length+'　⌄';
    const hint=document.createElement('p');hint.className='muted text-[10px] mb-2 mt-2';hint.textContent=g.hint;
    const list=document.createElement('div');list.className='ozf-outcome-items';
@@ -7440,9 +7441,15 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const host=document.getElementById('ozfClosedPositionsList');
   if(!host||host.dataset.v19Observer==='1')return;
   host.dataset.v19Observer='1';
-  const process=function(){
-   // Process only fresh raw cards from the renderer. Our own grouped sections are ignored.
-   if(Array.from(host.children).some(el=>el.tagName==='ARTICLE')){
+  const process=function(records){
+   // Re-group when the renderer inserts a raw card or changes content inside an existing card.
+   // Mutations caused by moving cards between groups are ignored, preventing observer loops.
+   const fresh=Array.from(host.children).some(el=>el.tagName==='ARTICLE');
+   const cardChanged=(records||[]).some(record=>{
+    const target=record.target.nodeType===1?record.target:record.target.parentElement;
+    return !!target?.closest?.('#ozfClosedPositionsList article');
+   });
+   if(fresh||cardChanged){
     host.dataset.v19Arranged='';
     arrangeHistory();
    }
@@ -7451,7 +7458,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   // Observe only the history list; this preserves details open/closed state between renders
   // and removes the unconditional 1.5-second DOM scan from the whole page.
   const observer=new MutationObserver(process);
-  observer.observe(host,{childList:true});
+  observer.observe(host,{childList:true,subtree:true,characterData:true});
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
