@@ -7409,7 +7409,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
  const arrangeHistory=function(){
   const host=document.getElementById('ozfClosedPositionsList');
   if(!host||host.dataset.v19Arranged==='1')return;
-  const cards=Array.from(host.children).filter(el=>el.tagName==='ARTICLE');
+  const cards=Array.from(host.querySelectorAll(':scope > article, :scope > .ozf-outcome-group .ozf-outcome-items > article'));
   if(!cards.length)return;
   const groups=[
    {key:'WIN',title:'WIN · TP3',hint:'Target akhir tercapai',match:t=>t.includes('WIN · TP3'),tone:'#078052'},

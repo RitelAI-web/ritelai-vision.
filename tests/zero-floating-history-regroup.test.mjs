@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+test('Zero Floating history keeps previously grouped cards when new raw cards arrive', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(
+    html,
+    /querySelectorAll\(['"]:\s*scope\s*>\s*article,\s*:\s*scope\s*>\s*\.ozf-outcome-group\s+\.ozf-outcome-items\s*>\s*article['"]\)/,
+    'history regrouping must collect both newly rendered cards and cards already inside outcome groups'
+  );
+});
