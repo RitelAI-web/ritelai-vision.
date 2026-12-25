@@ -145,7 +145,7 @@ test('Zero Floating history grouping observes only the history host without fixe
   assert.ok(start >= 0 && end > start, 'history grouping script exists');
   const block = page.slice(start, end);
   assert.match(block, /host\.dataset\.v19Observer='1'/);
-  assert.match(block, /observer\.observe\(host,\{childList:true\}\)/);
+  assert.match(block, /observer\.observe\(host,\{childList:true,subtree:true,characterData:true\}\)/);
   assert.doesNotMatch(block, /setInterval\(start,\s*1500\)/);
 });
 
