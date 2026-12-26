@@ -58,7 +58,7 @@ Deno.serve(async(req)=>{
    // Owner's trading calendar: XAUUSD Monday–Friday, BTCUSD Saturday–Sunday.
    // Enforce this even if a caller requests a broad scan.
    const scanSymbols=[scheduledPrioritySymbol()];
-   const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440};
+   const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440,W1:10080};
    const setupLifetimeMs=(_status:string)=>10*60*1000;
    const nowIso=new Date().toISOString();
    await db.from("owner_virtual_signals").delete().eq("user_id",userId).in("status",["EXPIRED","INVALID"]);
@@ -128,10 +128,10 @@ Deno.serve(async(req)=>{
        const opposingRows=rows.filter((r:any)=>String(r.timeframe||"")!==tf&&r.status==="ok"&&tfBias(r)===(sideTf==="BUY"?"BEARISH":"BULLISH"));
        // Zero Floating needs a trigger TF plus at least one supporting higher-TF context.
        // It does NOT require every timeframe to agree; lower-TF disagreement is reported, not an automatic veto.
-       const higherTf:Record<string,string[]>={M1:["M5","M15","M30","H1","H4","D1"],M5:["M15","M30","H1","H4","D1"],M15:["M30","H1","H4","D1"],M30:["H1","H4","D1"],H1:["H4","D1"],H2:["H4","D1"],H4:["D1"],H8:["D1"],H12:["D1"],D1:[]};
+       const higherTf:Record<string,string[]>={M1:["M5","M15","M30","H1","H4","D1","W1"],M5:["M15","M30","H1","H4","D1","W1"],M15:["M30","H1","H4","D1","W1"],M30:["H1","H4","D1","W1"],H1:["H4","D1","W1"],H2:["H4","D1","W1"],H4:["D1","W1"],H8:["D1","W1"],H12:["D1","W1"],D1:["W1"],W1:[]};
        const higherAlignedRows=alignedRows.filter((r:any)=>(higherTf[tf]||[]).includes(String(r.timeframe||"")));
        const higherOpposingRows=opposingRows.filter((r:any)=>(higherTf[tf]||[]).includes(String(r.timeframe||"")));
-       const hasHigherContext=tf==="D1"||higherAlignedRows.length>0;
+       const hasHigherContext=tf==="W1"||higherAlignedRows.length>0;
        // A strong counter-trend higher timeframe invalidates an immediate FRESH entry.
        // Keep the disagreement visible in WATCH/READY diagnostics, but never promote it.
        const higherConflictFree=higherOpposingRows.length===0;
