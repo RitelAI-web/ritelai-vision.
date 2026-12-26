@@ -20,7 +20,7 @@ test('Gemini JSON parser tracks quoted strings and escaped characters', () => {
 test('Gemini chart request has a larger output budget and safely reports incomplete JSON', () => {
   assert.match(source, /maxOutputTokens:12000,temperature:0\.1/);
   assert.match(source, /finishReason/);
-  assert.match(source, /tidak ada level transaksi yang dibuat/);
+  assert.match(source, /Tidak ada level transaksi yang dibuat/);
 });
 
 test('Gemini chart analysis retries a malformed response once with compact JSON-only constraints', () => {
