@@ -310,6 +310,7 @@ test('Fibonacci golden pocket selects an ordered swing pair from distinct candle
 });
 
 
+// Keep the BTC-specific feed path covered separately from the generic BiQuote/Yahoo adapter.
 test('BTCUSD has a Binance public-market OHLC fallback for all supported timeframes and only closed candles', () => {
   assert.ok(source.includes('async function getBinanceOhlc(symbol:string,timeframe:string):Promise<Bar[]>'));
   assert.ok(source.includes('BTCUSDT'));
