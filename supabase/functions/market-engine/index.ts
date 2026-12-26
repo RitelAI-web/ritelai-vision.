@@ -126,17 +126,34 @@ async function getBinanceOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
 }
 function xDuration(interval:string){const m:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000,"1w":604800000};return m[interval]||60000;}
 function normalizeProviderBars(payload:any,interval:string):Bar[]{
- const rows=Array.isArray(payload)?payload:Array.isArray(payload?.bars)?payload.bars:Array.isArray(payload?.data?.bars)?payload.data.bars:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.result?.bars)?payload.result.bars:[];
+ const data=payload?.data, result=payload?.result;
+ const rows=Array.isArray(payload)?payload:
+  Array.isArray(payload?.bars)?payload.bars:
+  Array.isArray(payload?.candles)?payload.candles:
+  Array.isArray(payload?.ohlc)?payload.ohlc:
+  Array.isArray(data?.bars)?data.bars:
+  Array.isArray(data?.candles)?data.candles:
+  Array.isArray(data?.ohlc)?data.ohlc:
+  Array.isArray(data)?data:
+  Array.isArray(result?.bars)?result.bars:
+  Array.isArray(result?.candles)?result.candles:
+  Array.isArray(result)?result:[];
  const duration:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000,"1w":604800000};
  const span=duration[interval]||60000,now=Date.now();
  return rows.map((x:any)=>{
-  const raw=x.openTime??x.open_time??x.time??x.timestamp??x.t??x.date??"";
+  // Providers commonly return either named OHLC objects or positional rows:
+  // [openTime, open, high, low, close, volume, closeTime].
+  const positional=Array.isArray(x);
+  const raw=positional?x[0]:(x.openTime??x.open_time??x.startTime??x.start_time??x.time??x.timestamp??x.t??x.date??"");
   const numeric=typeof raw==="number"?raw:(/^\d{10,13}$/.test(String(raw))?Number(raw):NaN);
   const stamp=Number.isFinite(numeric)?(numeric<1e12?numeric*1000:numeric):Date.parse(String(raw));
-  const open=Number(x.open??x.o),high=Number(x.high??x.h),low=Number(x.low??x.l),close=Number(x.close??x.c);
-  const flag=x.isOpen??x.is_open??x.closed===false;
+  const open=Number(positional?x[1]:(x.open??x.o)),high=Number(positional?x[2]:(x.high??x.h)),low=Number(positional?x[3]:(x.low??x.l)),close=Number(positional?x[4]:(x.close??x.c));
+  const rawCloseTime=positional?x[6]:undefined;
+  const closeTime=Number(rawCloseTime);
+  const arrayStillOpen=Number.isFinite(closeTime)&&closeTime>1e12&&closeTime>=now;
+  const flag=positional?arrayStillOpen:(x.isOpen??x.is_open??x.closed===false);
   const isOpen=flag===true||String(flag).toLowerCase()==="true";
-  return {openTime:Number.isFinite(stamp)?new Date(stamp).toISOString():"",open,high,low,close,volume:Number(x.volume??x.v??0),tickVolume:Number(x.tickVolume??x.tick_volume??0),isOpen};
+  return {openTime:Number.isFinite(stamp)?new Date(stamp).toISOString():"",open,high,low,close,volume:Number(positional?x[5]:(x.volume??x.v??0)),tickVolume:Number(positional?x[5]:(x.tickVolume??x.tick_volume??0)),isOpen};
  }).filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&!b.isOpen&&Date.parse(b.openTime)+span<=now)
  .sort((a:Bar,b:Bar)=>Date.parse(a.openTime)-Date.parse(b.openTime));
 }
