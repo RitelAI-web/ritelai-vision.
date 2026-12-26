@@ -34,6 +34,19 @@ test('Zero Floating backend applies the WIB weekday/weekend symbol schedule to s
  assert.match(source,/const PRIORITY_SYMBOLS=\[\"XAUUSD\",\"BTCUSD\"\]/);
 });
 
+test('PPI prep never falls back to an expired hardcoded event or stale consensus',()=>{
+ const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const start=page.indexOf('function ritelRenderMacroPrepDecisions(){');
+ const end=page.indexOf('function renderEconomicCalendar(){',start);
+ assert.ok(start>=0&&end>start,'PPI preparation renderer must exist');
+ const renderer=page.slice(start,end);
+ assert.match(renderer,/filter\(x=>Number\.isFinite\(x\._stamp\)&&x\._stamp>now\)/);
+ assert.match(renderer,/Belum ada agenda PPI mendatang yang terverifikasi/);
+ assert.match(renderer,/value\(event\.forecast\)/);
+ assert.match(renderer,/value\(event\.previous\)/);
+ assert.doesNotMatch(renderer,/2026-12-15|5,8%|6,5%|BIAS BUY XAUUSD BERSYARAT/);
+});
+ 
 test('Zero Floating UI exposes weekly timeframe and weekday/weekend owner notification schedule',()=>{
  const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(page,/SENIN–JUMAT XAUUSD · SABTU–MINGGU BTCUSD · BUY\/SELL · M1 · M5 · M15 · M30 · H1 · H2 · H4 · H8 · H12 · D1 · W1/);
