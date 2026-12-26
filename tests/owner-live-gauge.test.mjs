@@ -34,6 +34,13 @@ test('Zero Floating backend applies the WIB weekday/weekend symbol schedule to s
  assert.match(source,/const PRIORITY_SYMBOLS=\[\"XAUUSD\",\"BTCUSD\"\]/);
 });
 
+test('Zero Floating evaluates weekly candles as the highest timeframe instead of dropping W1',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ assert.match(source,/tfMinutes:Record<string,number>=\{M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440,W1:10080\}/);
+ assert.match(source,/D1:\[\"W1\"\],W1:\[\]/);
+ assert.match(source,/const hasHigherContext=tf===\"W1\"\|\|higherAlignedRows\.length>0/);
+});
+
 test('owner Zero Floating panel displays backend WAIT diagnostics instead of a generic idle label',()=>{
  const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(page,/results\.flatMap\(x=>Array\.isArray\(x\.diagnostics\?\.reasons\)\?x\.diagnostics\.reasons:\[\]\)/);
