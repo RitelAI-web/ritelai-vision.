@@ -128,3 +128,13 @@ test('target lifecycle compare-and-set conflict returns persisted state and emit
  assert.match(block,/else\{[\s\S]*const \{data:latest,error:latestError\}=await db\.from\("owner_virtual_positions"\)\.select\("\*"\)/);
  assert.doesNotMatch(block,/\}\s*updated\.push\(\{\.\.\.p,\.\.\.patch/);
 });
+
+test('RTL framework executes four evidence gates from the validated MTF snapshot', () => {
+  assert.match(source, /function renderRTLFromSMC\(data,symbol\)/);
+  assert.match(source, /top-down bias/);
+  assert.match(source, /reaction zone/);
+  assert.match(source, /entry confirmation/);
+  assert.match(source, /live quote/);
+  assert.match(source, /renderRLMFromSMC\(data,symbol\);renderRTLFromSMC\(data,symbol\)/);
+  assert.doesNotMatch(source, /ownerRtlStatus\)rtlStatus\.textContent='RTL · KERANGKA · FILTER BELUM DIJALANKAN'/);
+});
