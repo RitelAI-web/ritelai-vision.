@@ -7426,7 +7426,9 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const buckets=groups.map(g=>({g,items:[]}));
   cards.forEach(card=>{
    const t=(card.textContent||'').replace(/\s+/g,' ').trim().toUpperCase();
-   const b=buckets.find(x=>x.g.match(t));
+   const structured=String(card.dataset.outcome||'').trim().toUpperCase();
+   // Prefer the lifecycle value; use visible text only for legacy cards without structured status.
+   const b=buckets.find(x=>structured?x.g.key===structured:x.g.match(t));
    if(b)b.items.push(card);else buckets.find(x=>x.g.key==='REVIEW').items.push(card);
   });
   if(!buckets.some(b=>b.items.length))return;
