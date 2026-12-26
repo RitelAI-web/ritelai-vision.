@@ -34,6 +34,12 @@ test('Zero Floating backend applies the WIB weekday/weekend symbol schedule to s
  assert.match(source,/const PRIORITY_SYMBOLS=\[\"XAUUSD\",\"BTCUSD\"\]/);
 });
 
+test('Zero Floating UI exposes weekly timeframe and weekday/weekend owner notification schedule',()=>{
+ const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(page,/SENIN–JUMAT XAUUSD · SABTU–MINGGU BTCUSD · BUY\/SELL · M1 · M5 · M15 · M30 · H1 · H2 · H4 · H8 · H12 · D1 · W1/);
+ assert.match(page,/XAUUSD Senin–Jumat · BTCUSD Sabtu–Minggu\. Notifikasi owner hanya untuk FRESH BUY\/SELL tervalidasi/);
+});
+
 test('Zero Floating evaluates weekly candles as the highest timeframe instead of dropping W1',()=>{
  const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
  assert.match(source,/tfMinutes:Record<string,number>=\{M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440,W1:10080\}/);
