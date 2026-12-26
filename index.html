@@ -7412,8 +7412,8 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const openStates=new Map(Array.from(host.querySelectorAll('.ozf-outcome-group')).map(section=>[section.dataset.outcome,!!section.querySelector('details')?.open]));
   const cards=Array.from(host.querySelectorAll(':scope > article, :scope > .ozf-outcome-group .ozf-outcome-items > article'));
   if(!cards.length){
-   // A completed empty refresh must clear stale outcome groups instead of leaving old results visible.
-   if(host.querySelector('.ozf-outcome-group'))host.replaceChildren();
+   // Clear only stale outcome groups; preserve any renderer-provided empty-state or helper nodes.
+   Array.from(host.children).filter(node=>node.matches?.('.ozf-outcome-group')).forEach(group=>group.remove());
    host.dataset.v19Arranged='1';
    return;
   }
