@@ -16,3 +16,10 @@ test('Zero Floating history clears stale grouped outcomes when the source list b
   assert.match(html, /if\(!cards\.length\)\{[\s\S]*?host\.querySelector\('\.ozf-outcome-group'\)[\s\S]*?host\.replaceChildren\(\)/);
   assert.match(html, /host\.dataset\.v19Arranged='1'/);
 });
+
+test('Zero Floating history regroups when the source renderer removes the last grouped card', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /const removedCard=\\(records\\|\\|\\[\\]\\)\\.some\\(record=>record\\.type==='childList'/);
+  assert.match(html, /return removed\\.some\\(card=>!host\\.contains\\(card\\)\\)/);
+  assert.match(html, /if\\(fresh\\|\\|cardChanged\\|\\|removedCard\\)/);
+});
