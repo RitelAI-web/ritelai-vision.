@@ -30,3 +30,11 @@ test('Zero Floating history regroups when the source renderer removes the last g
   assert.ok(html.includes("return removed.some(card=>!host.contains(card))"));
   assert.ok(html.includes("if(fresh||cardChanged||removedCard)"));
 });
+
+test('Zero Floating closed-position cards expose structured lifecycle outcomes', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<article data-outcome="'\+escapeHtml\(outcome\)\+'" class="rounded-xl border/);
+  assert.match(html, /c=>String\(c\.dataset\.outcome\|\|''\)\.toUpperCase\(\)==='WIN'/);
+  assert.match(html, /c=>String\(c\.dataset\.outcome\|\|''\)\.toUpperCase\(\)==='LOSS'/);
+  assert.match(html, /c=>String\(c\.dataset\.outcome\|\|''\)\.toUpperCase\(\)==='VOID'/);
+});
