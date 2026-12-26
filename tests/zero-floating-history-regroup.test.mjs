@@ -38,3 +38,9 @@ test('Zero Floating closed-position cards expose structured lifecycle outcomes',
   assert.match(html, /c=>String\(c\.dataset\.outcome\|\|''\)\.toUpperCase\(\)==='LOSS'/);
   assert.match(html, /c=>String\(c\.dataset\.outcome\|\|''\)\.toUpperCase\(\)==='VOID'/);
 });
+
+test('Zero Floating history groups structured outcomes before legacy label matching', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /const structured=String\(card\.dataset\.outcome\|\|''\)\.trim\(\)\.toUpperCase\(\)/);
+  assert.match(html, /x=>structured\?x\.g\.key===structured:x\.g\.match\(t\)/);
+});
