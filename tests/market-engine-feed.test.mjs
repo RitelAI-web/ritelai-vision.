@@ -308,3 +308,21 @@ test('Fibonacci golden pocket selects an ordered swing pair from distinct candle
   assert.match(engine, /const p1=bullish\?high-range\*\.786:low\+range\*\.618/);
   assert.match(engine, /const p2=bullish\?high-range\*\.618:low\+range\*\.786/);
 });
+
+
+test('BTCUSD has a Binance public-market OHLC fallback for all supported timeframes and only closed candles', () => {
+  assert.match(source, /async function getBinanceOhlc\\(symbol:string,timeframe:string\\):Promise<Bar\\[\\]>/);
+  assert.match(source, /BTCUSDT/);
+  assert.match(source, /data-api\\.binance\\.vision\\/api\\/v3\\/klines/);
+  assert.match(source, /M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H2:"2h",H4:"4h",H8:"8h",H12:"12h",D1:"1d",W1:"1w"/);
+  assert.match(source, /Number\\(x\\[6\\]\\)>=now/);
+  assert.match(source, /getBinanceOhlc\\(symbol,label\\)/);
+  assert.match(source, /getBinanceOhlc\\(symbol,watchTf\\)/);
+});
+
+test('BTCUSD live quote can fall back to a timestamp-validated Binance aggregate trade', () => {
+  assert.match(source, /api\\/v3\\/aggTrades\\?symbol=BTCUSDT&limit=1/);
+  assert.match(source, /age<0\\|\\|age>300/);
+  assert.match(source, /source:"Binance BTCUSDT fallback"/);
+  assert.match(source, /if\\(symbol==="BTCUSD"\\)providers\\.push\\(parseBinance\\(\\)\\)/);
+});
