@@ -236,7 +236,7 @@ Semua angka harga harus bersumber dari screenshot. Untuk level yang tidak terbac
    // Gemini multimodal request: preserve screenshot input and strict JSON output.
    const imageMatch=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/);
    if(!imageMatch)throw new Error("Format gambar tidak didukung Gemini.");
-   const geminiPayload={contents:[{role:"user",parts:[{text:prompt},{inlineData:{mimeType:imageMatch[1],data:imageMatch[2]}}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:10000,temperature:0.2}};
+   const geminiPayload={contents:[{role:"user",parts:[{text:prompt},{inlineData:{mimeType:imageMatch[1],data:imageMatch[2]}}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:12000,temperature:0.1}};
    let res:Response|null=null;
    let lastTransportError:unknown=null;
    for(let attempt=0;attempt<2;attempt++){
