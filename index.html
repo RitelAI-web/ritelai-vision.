@@ -7360,9 +7360,9 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   });
   if(!groups.length){
    const cards=Array.from(host.querySelectorAll('article'));
-   wins=cards.filter(c=>(c.textContent||'').toUpperCase().includes('WIN · TP3')).length;
-   losses=cards.filter(c=>/LOSS · SL|KENA SL/i.test(c.textContent||'')).length;
-   voids=cards.filter(c=>(c.textContent||'').toUpperCase().includes('VOID · INVALID')).length;
+   wins=cards.filter(c=>String(c.dataset.outcome||'').toUpperCase()==='WIN'||(!c.dataset.outcome&&(c.textContent||'').toUpperCase().includes('WIN · TP3'))).length;
+   losses=cards.filter(c=>String(c.dataset.outcome||'').toUpperCase()==='LOSS'||(!c.dataset.outcome&&/LOSS · SL|KENA SL/i.test(c.textContent||''))).length;
+   voids=cards.filter(c=>String(c.dataset.outcome||'').toUpperCase()==='VOID'||(!c.dataset.outcome&&(c.textContent||'').toUpperCase().includes('VOID · INVALID'))).length;
   }
   const valid=Array.from(validHost.querySelectorAll(':scope > article')).length;
   $('rvCountWin').textContent=String(wins);$('rvCountSL').textContent=String(losses);$('rvCountVoid').textContent=String(voids);$('rvCountValid').textContent=String(valid);
