@@ -11,6 +11,16 @@ test('market feed accepts BiQuote array and nested data envelope shapes', () => 
   assert.match(source, /x\.open\?\?x\.o/);
 });
 
+test('market feed normalizes positional OHLC candle rows and common provider envelopes', () => {
+  assert.match(source, /Array\.isArray\(payload\?\.candles\)\?payload\.candles/);
+  assert.match(source, /Array\.isArray\(data\?\.candles\)\?data\.candles/);
+  assert.match(source, /const positional=Array\.isArray\(x\)/);
+  assert.match(source, /const raw=positional\?x\[0\]/);
+  assert.match(source, /Number\(positional\?x\[1\]/);
+  assert.match(source, /const rawCloseTime=positional\?x\[6\]/);
+  assert.match(source, /arrayStillOpen/);
+});
+
 test('market feed rejects open, malformed and unfinished candles', () => {
   assert.match(source, /!b\.isOpen/);
   assert.match(source, /Date\.parse\(b\.openTime\)\+span<=now/);
