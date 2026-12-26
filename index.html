@@ -4825,7 +4825,7 @@ async function runSMCWorkbench(options={}){
  const symbol=ritelScheduledSymbol();ritelMarketSymbol=symbol;ritelSetInstrumentEverywhere(symbol,false);const timeframe=document.getElementById('smcTimeframe')?.value||'M15';
  smcAutoBusy=true;
  if(window.resetOwnerSMCCountdown)window.resetOwnerSMCCountdown(60000);
- if(btn){btn.disabled=true;btn.textContent='Membaca 7 timeframe...';}
+ if(btn){btn.disabled=true;btn.textContent='Membaca 11 timeframe...';}
  if(status)status.textContent=options.auto?'Memperbarui bias market dan SMC otomatis dari candle terbaru...':'Mengambil candle tertutup dan menghitung struktur pasar...';
  try{
   const quoteRefresh=refreshSMCBrokerQuote();const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});await quoteRefresh.catch(()=>{});if(data&&window.lastSMCBrokerQuote&&Number.isFinite(Number(window.lastSMCBrokerQuote.mid))&&Date.now()-Number(window.lastSMCBrokerQuoteReceivedAt||0)<=10000)data.broker_quote=window.lastSMCBrokerQuote;
@@ -5053,7 +5053,7 @@ function freshNowBias(data,selected,timeframe){
 }
 function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const rows=Array.isArray(data?.timeframes)?data.timeframes:[],valid=rows.filter(x=>x.status==='ok');
- const expected=['M1','M5','M15','M30','H1','H4','D1','W1'];
+ const expected=['M1','M5','M15','M30','H1','H2','H4','H8','H12','D1','W1'];
  const complete=valid.length>=4;
  const momentumOf=x=>{const c=Array.isArray(x.chart_candles)?x.chart_candles:[];if(c.length<4)return 0;const b=c.slice(-16),r=b.map(v=>Math.max(+v.high-+v.low,Math.abs(+v.high-(+v.close)),Math.abs(+v.low-(+v.close)))).filter(v=>Number.isFinite(v)&&v>0),atr=r.length?r.reduce((a,v)=>a+v,0)/r.length:0;return atr?(+b[b.length-1].close-+b[b.length-4].close)/atr:0;};
  const tfScores=valid.map(x=>{const m=momentumOf(x),t=String(x.trend||'').toUpperCase(),e20=+x.ema20,e50=+x.ema50;const b=(t==='BULLISH'?2:0)+(e20>e50?1:0)+(m>.12?2:0),s=(t==='BEARISH'?2:0)+(e20<e50?1:0)+(m<-.12?2:0);return {...x,_m:m,_b:b,_s:s};});
@@ -5089,7 +5089,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  set('ownerEntryTime','Analisis terakhir: '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · pemindaian otomatis setiap 60 detik.');
  const compact=document.getElementById('smcCompactBias');if(compact){compact.textContent=biasDirection;compact.className='block mt-1 text-sm '+biasTone;}
  const host=document.getElementById('ownerAutoBiasRows');
- if(host)host.innerHTML=rows.map(x=>{const t=String(x.trend||'WAIT').toUpperCase(),c=t==='BULLISH'?'text-emerald-300':t==='BEARISH'?'text-rose-300':'text-amber-200',zone=z=>z&&Number.isFinite(+z.low)&&Number.isFinite(+z.high)?formatPrice(z.low)+' – '+formatPrice(z.high):'Belum terpetakan';return '<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+safeText(x.timeframe||'')+'</b><b class="text-xs '+c+'">'+t+'</b></div><p class="muted text-[10px] mt-1">'+safeText(x.structure||x.status||'Struktur belum terbaca')+'</p><p class="text-[10px] text-cyan-200 mt-2">DEMAND: '+zone(x.demand)+'</p><p class="text-[10px] text-orange-200">SUPPLY: '+zone(x.supply)+'</p><p class="text-[10px] text-emerald-200">BUY zone: '+zone(x.buy_zone)+'</p><p class="text-[10px] text-rose-200">SELL zone: '+zone(x.sell_zone)+'</p><p class="text-[10px] text-violet-200">FVG: '+safeText((x.fvg||[]).map(g=>g.type).join(', ')||'Belum valid')+'</p></div>';}).join('');
+ if(host)host.innerHTML=rows.map(x=>{const t=String(x.trend||'WAIT').toUpperCase(),c=t==='BULLISH'?'text-emerald-300':t==='BEARISH'?'text-rose-300':'text-amber-200',zone=z=>z&&Number.isFinite(+z.low)&&Number.isFinite(+z.high)?formatPrice(z.low)+' – '+formatPrice(z.high):'Belum terpetakan';return '<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3"><div class="flex justify-between gap-2"><b class="text-xs">'+safeText(x.timeframe||'')+'</b><b class="text-xs '+c+'">'+t+'</b></div><p class="muted text-[10px] mt-1">'+safeText(x.structure||x.error||x.feed_diagnostics?.reason||x.status||'Struktur belum terbaca')+'</p>'+(x.feed_diagnostics?.primary_error||x.feed_diagnostics?.fallback_error||x.error?'<p class="text-[10px] text-rose-600 mt-1">Feed: '+safeText([x.feed_diagnostics?.primary_error,x.feed_diagnostics?.fallback_error,x.feed_diagnostics?.binance_error,x.error].filter(Boolean).join(' · '))+'</p>':'')+'<p class="text-[10px] text-cyan-200 mt-2">DEMAND: '+zone(x.demand)+'</p><p class="text-[10px] text-orange-200">SUPPLY: '+zone(x.supply)+'</p><p class="text-[10px] text-emerald-200">BUY zone: '+zone(x.buy_zone)+'</p><p class="text-[10px] text-rose-200">SELL zone: '+zone(x.sell_zone)+'</p><p class="text-[10px] text-violet-200">FVG: '+safeText((x.fvg||[]).map(g=>g.type).join(', ')||'Belum valid')+'</p></div>';}).join('');
  const setPlan=(id,v)=>set(id,v);
  const pipSizeForSymbol=symbol=>{
   const v=String(symbol||'').toUpperCase();
@@ -5103,7 +5103,7 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  const maxStopDistance=(symbol)=>{const p=pipSizeForSymbol(symbol);return p?50*p:null;};
  const allTfHost=document.getElementById('ownerEntryAllTf');
  if(allTfHost){
-  const tfOrder=['M1','M5','M15','M30','H1','H4','D1','W1'];
+  const tfOrder=['M1','M5','M15','M30','H1','H2','H4','H8','H12','D1','W1'];
   const cards=tfOrder.map(tf=>{
    const x=rows.find(r=>r.timeframe===tf),trend=String(x?.trend||'WAIT').toUpperCase();
    if(!x||x.status!=='ok')return '<div class="rounded-lg border border-slate-800 bg-slate-950/80 p-3"><div class="flex justify-between"><b class="text-xs">'+tf+'</b><b class="text-xs text-amber-200">WAIT</b></div><p class="muted text-[10px] mt-2">'+safeText(x?.status||'Feed belum tersedia')+'</p><p class="muted text-[10px]">Zona entry belum dapat divalidasi.</p></div>';
