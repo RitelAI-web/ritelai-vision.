@@ -58,23 +58,9 @@ async function getBrokerQuote(_admin:any,_userId:string,symbol:string){
   if(!(price>0)||!Number.isFinite(age)||age>300)throw new Error("Fallback Yahoo stale/tidak memiliki timestamp valid ("+(Number.isFinite(age)?Math.round(age):"n/a")+" detik).");
   return {status:meta?.marketState==="CLOSED"?"CLOSED":"LIVE",symbol,mid:price,bid:price,ask:price,spread:0,source:"Yahoo Finance fallback",timestamp:new Date(ts*1000).toISOString(),quote_age_seconds:age,market_state:meta?.marketState||"unknown",stale:false,fallback:true};
  };
- const parseBinance=async()=>{
-  if(symbol!=="BTCUSD")throw new Error("Binance fallback hanya untuk BTCUSD.");
-  const endpoints=["https://data-api.binance.vision/api/v3/aggTrades?symbol=BTCUSDT&limit=1","https://api.binance.com/api/v3/aggTrades?symbol=BTCUSDT&limit=1"];
-  const load=async(endpoint:string)=>{
-   const res=await fetch(endpoint,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(4500)});
-   if(!res.ok)throw new Error("Binance quote HTTP "+res.status);
-   const payload=await res.json(),trade=Array.isArray(payload)?payload[0]:null;
-   const mid=Number(trade?.p),stamp=Number(trade?.T),age=stamp>0?(Date.now()-stamp)/1000:Infinity;
-   if(!(mid>0)||!Number.isFinite(age)||age<0||age>300)throw new Error("Binance BTCUSDT tick stale/tidak valid.");
-   return {status:"LIVE",symbol:"BTCUSD",bid:mid,ask:mid,mid,spread:0,source:"Binance BTCUSDT fallback",timestamp:new Date(stamp).toISOString(),quote_age_seconds:age,market_state:"OPEN",stale:false,fallback:true};
-  };
-  return await Promise.any(endpoints.map(load));
- };
  try{
   // Race independent providers: first fresh, valid quote wins; a slow primary no longer blocks fallback.
-  const providers=[parseBiQuote(),parseYahoo()];if(symbol==="BTCUSD")providers.push(parseBinance());
-  return await Promise.any(providers);
+  return await Promise.any([parseBiQuote(),parseYahoo()]);
  }catch(e){
   const errors=(e instanceof AggregateError?e.errors:[e]).map(x=>x instanceof Error?x.message:String(x));
   return {status:"UNAVAILABLE",reason:errors.join(" · "),source:"BiQuote + Yahoo fallback",quote_age_seconds:null};
@@ -108,23 +94,6 @@ async function getYahooOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
  if(hours[timeframe])return aggregateClosedHourlyBars(rows,hours[timeframe]);
  return rows;
 }
-async function getBinanceOhlc(symbol:string,timeframe:string):Promise<Bar[]>{
- if(symbol!=="BTCUSD")return [];
- const intervals:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H2:"2h",H4:"4h",H8:"8h",H12:"12h",D1:"1d",W1:"1w"};
- const interval=intervals[timeframe];if(!interval)return [];
- const endpoints=["https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval="+interval+"&limit=1000","https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval="+interval+"&limit=1000"];
- const load=async(endpoint:string)=>{
-  const res=await fetch(endpoint,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-  if(!res.ok)throw new Error("Binance OHLC HTTP "+res.status);
-  const payload=await res.json();if(!Array.isArray(payload))throw new Error("Binance OHLC payload tidak valid.");
-  const now=Date.now();
-  return payload.map((x:any)=>({openTime:new Date(Number(x[0])).toISOString(),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5]),isOpen:Number(x[6])>=now}))
-   .filter((b:Bar)=>Number.isFinite(Date.parse(b.openTime))&&[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&!b.isOpen&&Date.parse(b.openTime)+(Number(xDuration(interval))||60000)<=now)
-   .sort((a:Bar,b:Bar)=>Date.parse(a.openTime)-Date.parse(b.openTime));
- };
- return await Promise.any(endpoints.map(load));
-}
-function xDuration(interval:string){const m:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000,"1w":604800000};return m[interval]||60000;}
 function normalizeProviderBars(payload:any,interval:string):Bar[]{
  const rows=Array.isArray(payload)?payload:Array.isArray(payload?.bars)?payload.bars:Array.isArray(payload?.data?.bars)?payload.data.bars:Array.isArray(payload?.data)?payload.data:Array.isArray(payload?.result?.bars)?payload.result.bars:[];
  const duration:Record<string,number>={"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"8h":28800000,"12h":43200000,"1d":86400000,"1w":604800000};
@@ -339,7 +308,6 @@ Deno.serve(async(req)=>{
      bars=Array.from(weeks.values()).filter(w=>Date.parse(w.openTime)+604800000<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
     }
     let yahooFallbackError:string|null=null;
-    let binanceFallbackError:string|null=null;
     const timeframeMs:Record<string,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:7200000,H4:14400000,H8:28800000,H12:43200000,D1:86400000,W1:604800000};
     const primaryAge=bars.length?Date.now()-Date.parse(bars[bars.length-1].openTime):Infinity;
     const primaryStale=!Number.isFinite(primaryAge)||primaryAge<0||primaryAge>(timeframeMs[label]||60000)*3;
@@ -350,15 +318,6 @@ Deno.serve(async(req)=>{
       const fallbackFresh=fallback.length>=30&&Number.isFinite(fallbackAge)&&fallbackAge>=0&&fallbackAge<=(timeframeMs[label]||60000)*3;
       if(fallbackFresh&&(bars.length<30||primaryStale||fallbackAge<primaryAge)){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}
      }catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
-    }
-    if(symbol==="BTCUSD"&&(bars.length<30||primaryStale)){
-     try{
-      const fallback=await getBinanceOhlc(symbol,label);
-      const fallbackAge=fallback.length?Date.now()-Date.parse(fallback[fallback.length-1].openTime):Infinity;
-      const fallbackFresh=fallback.length>=30&&Number.isFinite(fallbackAge)&&fallbackAge>=0&&fallbackAge<=(timeframeMs[label]||60000)*3;
-      const currentAge=bars.length?Date.now()-Date.parse(bars[bars.length-1].openTime):Infinity;
-      if(fallbackFresh&&(bars.length<30||primaryStale||!Number.isFinite(currentAge)||currentAge<0||fallbackAge<currentAge)){bars=fallback;feedSource="BINANCE_BTCUSDT_FALLBACK";}
-     }catch(e){binanceFallbackError=e instanceof Error?e.message:"Binance BTC OHLC fallback gagal";}
     }
     // Last-resort verified database cache: use previously persisted OHLC when both live providers fail.
     if(bars.length<30||primaryStale){
@@ -386,7 +345,7 @@ Deno.serve(async(req)=>{
       }
      }catch(cacheError){console.error("market-engine hourly aggregate fallback failed",{symbol,timeframe:label,error:cacheError instanceof Error?cacheError.message:"hourly cache read failed"});}
     }
-    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance + Binance BTCUSDT + verified OHLC cache",fallback_error:yahooFallbackError,binance_error:binanceFallbackError,reason:"Belum tersedia minimal 30 candle tertutup yang valid."}};
+    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance + verified OHLC cache",fallback_error:yahooFallbackError,reason:"Belum tersedia minimal 30 candle tertutup yang valid."}};
     let persistence:any=null;
     try{persistence=await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){persistence={stored:0,error:e instanceof Error?e.message:"Database candle write failed"};console.error("market-engine candle persistence failed",{symbol,timeframe:label,error:persistence.error});}
     const last=bars[bars.length-1],closes=bars.map(b=>b.close),e20=ema(closes,20),e50=ema(closes,50);
@@ -489,17 +448,6 @@ Deno.serve(async(req)=>{
      if(fallback.length>bars.length){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}
     }catch(e){console.warn("market-engine watch_context Yahoo fallback failed",{symbol,timeframe:interval,error:e instanceof Error?e.message:String(e)});}
    }
-   const watchTf=String(body.timeframe||"M15").toUpperCase(),watchSpan:Record<string,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:7200000,H4:14400000,H8:28800000,H12:43200000,D1:86400000,W1:604800000};
-   const watchAge=bars.length?Date.now()-Date.parse(bars[bars.length-1].openTime):Infinity;
-   const watchStale=!Number.isFinite(watchAge)||watchAge<0||watchAge>(watchSpan[watchTf]||900000)*3;
-   let binanceFallbackError:string|null=null;
-   if(symbol==="BTCUSD"&&(bars.length<30||watchStale)){
-    try{
-     const fallback=await getBinanceOhlc(symbol,watchTf);
-     const fallbackAge=fallback.length?Date.now()-Date.parse(fallback[fallback.length-1].openTime):Infinity;
-     if(fallback.length>=30&&Number.isFinite(fallbackAge)&&fallbackAge>=0&&fallbackAge<=(watchSpan[watchTf]||900000)*3&&(bars.length<30||watchStale||fallbackAge<watchAge)){bars=fallback;feedSource="BINANCE_BTCUSDT_FALLBACK";}
-    }catch(e){binanceFallbackError=e instanceof Error?e.message:"Binance BTC OHLC fallback gagal";}
-   }
    if(bars.length<30){
     try{
      const cached=await admin.from("market_ohlc_bars").select("open_time,open,high,low,close").eq("symbol",symbol).eq("timeframe",interval).order("open_time",{ascending:false}).limit(1500);
@@ -521,7 +469,7 @@ Deno.serve(async(req)=>{
      }
     }catch(cacheError){console.error("watch_context hourly aggregate fallback failed",cacheError);}
    }
-   if(bars.length<30){console.warn("market-engine: insufficient closed candles",{symbol,timeframe:interval,candle_count:bars.length,primaryError});return reply({status:"insufficient_data",symbol,timeframe:interval,source:feedSource,candle_count:bars.length,last_price:bars.length?bars[bars.length-1].close:null,readiness:"WAIT_DATA",is_stale:false,feed_diagnostics:{primary:"BiQuote",primary_error:primaryError,fallback:"Yahoo Finance + Binance BTCUSDT + verified OHLC cache",fallback_candle_count:bars.length,binance_error:binanceFallbackError},warning:"Belum tersedia minimal 30 candle tertutup yang valid untuk timeframe ini. Entry tetap ditahan sampai data cukup."});}
+   if(bars.length<30){console.warn("market-engine: insufficient closed candles",{symbol,timeframe:interval,candle_count:bars.length,primaryError});return reply({status:"insufficient_data",symbol,timeframe:interval,source:feedSource,candle_count:bars.length,last_price:bars.length?bars[bars.length-1].close:null,readiness:"WAIT_DATA",is_stale:false,feed_diagnostics:{primary:"BiQuote",primary_error:primaryError,fallback:"Yahoo Finance + verified OHLC cache",fallback_candle_count:bars.length},warning:"Belum tersedia minimal 30 candle tertutup yang valid untuk timeframe ini. Entry tetap ditahan sampai data cukup."});}
    try{await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){console.error("market-engine watch_context persistence failed",{symbol,timeframe:interval,error:e instanceof Error?e.message:String(e)});}
    let liveQuote:any=null;
    try{liveQuote=await getBrokerQuote(admin,userId,symbol);}catch(e){console.warn("market-engine watch_context live quote unavailable",{symbol,error:e instanceof Error?e.message:String(e)});}
