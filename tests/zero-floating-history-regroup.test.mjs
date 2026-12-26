@@ -44,3 +44,11 @@ test('Zero Floating history groups structured outcomes before legacy label match
   assert.match(html, /const structured=String\(card\.dataset\.outcome\|\|''\)\.trim\(\)\.toUpperCase\(\)/);
   assert.match(html, /x=>structured\?x\.g\.key===structured:x\.g\.match\(t\)/);
 });
+
+test('Zero Floating history sends unknown structured outcomes to REVIEW instead of a trading result', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(
+    html,
+    /const b=buckets\.find\(x=>structured\?x\.g\.key===structured:x\.g\.match\(t\)\);[\s\S]*?if\(b\)b\.items\.push\(card\);else buckets\.find\(x=>x\.g\.key==='REVIEW'\)\.items\.push\(card\)/
+  );
+});
