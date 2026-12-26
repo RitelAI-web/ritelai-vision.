@@ -19,7 +19,7 @@ test('Zero Floating history clears stale grouped outcomes when the source list b
 
 test('Zero Floating history regroups when the source renderer removes the last grouped card', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /const removedCard=\\(records\\|\\|\\[\\]\\)\\.some\\(record=>record\\.type==='childList'/);
-  assert.match(html, /return removed\\.some\\(card=>!host\\.contains\\(card\\)\\)/);
-  assert.match(html, /if\\(fresh\\|\\|cardChanged\\|\\|removedCard\\)/);
+  assert.ok(html.includes("const removedCard=(records||[]).some(record=>record.type==='childList'"));
+  assert.ok(html.includes("return removed.some(card=>!host.contains(card))"));
+  assert.ok(html.includes("if(fresh||cardChanged||removedCard)"));
 });
