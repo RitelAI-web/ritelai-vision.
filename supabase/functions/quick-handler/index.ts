@@ -2,6 +2,39 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
+function parseGeminiJson(rawText:string):Record<string,unknown>{
+ const text=String(rawText||"").replace(/^\s*\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}\s*$/i,"").trim();
+ const start=text.indexOf("{");
+ if(start<0)throw new Error("Gemini tidak mengembalikan objek JSON.");
+ let depth=0,inString=false,escaped=false,end=-1;
+ for(let i=start;i<text.length;i++){
+  const ch=text[i];
+  if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+  if(ch==='"'){inString=true;continue;}
+  if(ch==="{")depth++;
+  else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}if(depth<0)break;}
+ }
+ if(end<0)throw new Error("JSON Gemini terpotong atau kurung objek tidak lengkap.");
+ const candidate=text.slice(start,end);
+ try{
+  const parsed=JSON.parse(candidate);
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Root JSON harus berupa objek.");
+  return parsed;
+ }catch(firstError){
+  let clean="",quoted=false,slash=false;
+  for(let i=0;i<candidate.length;i++){
+   const ch=candidate[i];
+   if(quoted){clean+=ch;if(slash)slash=false;else if(ch==="\\")slash=true;else if(ch==='"')quoted=false;continue;}
+   if(ch==='"'){quoted=true;clean+=ch;continue;}
+   if(ch===","){let j=i+1;while(j<candidate.length&&/\s/.test(candidate[j]))j++;if(candidate[j]==="}"||candidate[j]==="]")continue;}
+   clean+=ch;
+  }
+  const parsed=JSON.parse(clean);
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Root JSON harus berupa objek.");
+  return parsed;
+ }
+}
+
 
 function formatDisplay(value: unknown, depth = 0): string {
  if (value === null || value === undefined || value === "") return "Belum tersedia";
@@ -219,9 +252,9 @@ Semua angka harga harus bersumber dari screenshot. Untuk level yang tidak terbac
    }
    if(!res)throw new Error(lastTransportError instanceof Error?lastTransportError.message:"Layanan AI tidak mengembalikan respons.");
    const raw=await res.json();if(!res.ok){const apiMessage=raw?.error?.message||`Gemini HTTP ${res.status}`;throw new Error(`Gemini HTTP ${res.status}: ${apiMessage}`);}
-  const txt=String(raw?.candidates?.[0]?.content?.parts?.filter((p:any)=>typeof p.text==="string").map((p:any)=>p.text).join("\n")||"").replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").trim();
+  const txt=String(raw?.candidates?.[0]?.content?.parts?.filter((p:any)=>typeof p.text==="string").map((p:any)=>p.text).join("\n")||"").trim();
   if(!txt)throw new Error("Gemini mengembalikan respons kosong atau diblokir safety filter.");
-  let result:any;try{result=JSON.parse(txt);}catch(_){throw new Error("Respons Gemini bukan JSON valid.");}
+  let result:any;try{result=parseGeminiJson(txt);}catch(parseError){const finish=String(raw?.candidates?.[0]?.finishReason||"UNKNOWN");throw new Error("Respons Gemini belum berupa JSON lengkap ("+finish+"). Silakan coba ulang; tidak ada level transaksi yang dibuat.");}
   if(!result||typeof result!=="object")throw new Error("Gemini mengembalikan objek analisis tidak valid.");
   result.market_data=marketContext?{status:"AVAILABLE",source:marketContext.source,symbol:marketContext.symbol,interval:marketContext.interval,closed_bars:marketContext.closedBars,last_closed_bar_at:marketContext.lastClosedBarAt,indicators:marketContext.indicators,multi_timeframe:marketContext.multiTimeframe,persisted_bars:marketContext.persistence?.stored??0}:{status:"UNAVAILABLE",reason:marketContextError||"OHLC tidak tersedia"};
   if(marketContext){const i=marketContext.indicators,m=i.macd,e=i.ema,computed=[{name:"EMA 9/20/50/200",status:"AVAILABLE",signal:i.trend==="UPTREND"?"BUY":i.trend==="DOWNTREND"?"SELL":"WAIT",reading:e,reason:"Dihitung dari candle OHLC tertutup; bias "+i.trend},{name:"RSI 14",status:"AVAILABLE",signal:i.rsi14===null?"WAIT":i.rsi14>=55?"BUY":i.rsi14<=45?"SELL":"WAIT",reading:i.rsi14,reason:"RSI Wilder dihitung server"},{name:"MACD 12/26/9",status:"AVAILABLE",signal:m.histogram>0?"BUY":m.histogram<0?"SELL":"WAIT",reading:m,reason:"MACD dihitung server dari close candle"},{name:"ATR 14",status:"AVAILABLE",signal:"WAIT",reading:i.atr14,reason:"Volatilitas, bukan indikator arah"},{name:"Bollinger Bands 20",status:"AVAILABLE",signal:"WAIT",reading:i.bollinger20,reason:"SMA20 dan deviasi standar 2σ"}];const old=Array.isArray(result.indicator_signals)?result.indicator_signals:[];const n=new Set(computed.map(x=>x.name));result.indicator_signals=[...computed,...old.filter((x:any)=>!n.has(String(x.name)))];result.indicator_consensus={...(result.indicator_consensus||{}),available_count:computed.length,overall:i.trend,reason:"Indikator numerik dihitung dari OHLC server."};computed.push({name:"ADX 14",status:i.adx14===null?"UNAVAILABLE":"AVAILABLE",signal:"WAIT",reading:i.adx14,reason:"Mengukur kekuatan tren, bukan arah"});computed.push({name:"Parabolic SAR",status:i.parabolicSar?"AVAILABLE":"UNAVAILABLE",signal:i.parabolicSar?.bias||"WAIT",reading:i.parabolicSar,reason:"Bias dihitung dari high/low candle OHLC"});result.indicator_signals=computed.concat(old.filter((x:any)=>!new Set(computed.map(y=>y.name)).has(String(x.name))));}
