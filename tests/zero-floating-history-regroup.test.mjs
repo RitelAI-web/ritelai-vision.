@@ -60,3 +60,18 @@ test('Zero Floating scanner keeps the WIB weekday/weekend symbol schedule locked
   assert.match(tracker, /const scanSymbols=\[scheduledPrioritySymbol\(\)\]/);
   assert.match(tracker, /scan_scope:\s*["']WIB_PRIORITY["']/);
 });
+
+
+test('Zero Floating never promotes stale, future-dated, or offline quotes to FRESH', () => {
+  const tracker = readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  assert.match(
+    tracker,
+    /quote\.status===\"LIVE\"&&live>0&&Number\.isFinite\(age\)&&age>=0&&age<=300/,
+    'FRESH eligibility must require a positive live quote no older than five minutes and reject future timestamps'
+  );
+  assert.match(
+    tracker,
+    /const freshQualified=inEntry&&hasHigherContext&&higherConflictFree&&\(structureTf\|\|sweepTf\)&&\(fvgConfluence\|\|obConfluence\)&&strongMomentum&&scoreTf>=55/
+  );
+  assert.match(tracker, /const stageTf=freshQualified?\"FRESH\"/);
+});
