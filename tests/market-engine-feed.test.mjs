@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const source = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
-
-test('market feed accepts BiQuote array and nested data envelope shapes', () => {
-  assert.match(source, /payload\?\.data\?\.bars/);
+  assert.match(source, /Array\.isArray\(data\?\.bars\)\?data\.bars/);
+  assert.match(source, /Array\.isArray\(result\?\.bars\)\?result\.bars/);
+  assert.match(source, /x\.openTime\?\?x\.open_time\?\?x\.startTime/);
   assert.match(source, /payload\?\.result\?\.bars/);
   assert.match(source, /x\.openTime\?\?x\.open_time\?\?x\.startTime/);
   assert.match(source, /x\.open\?\?x\.o/);
