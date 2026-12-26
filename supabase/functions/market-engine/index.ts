@@ -327,39 +327,53 @@ Deno.serve(async(req)=>{
     u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1200":"300");
     let bars:Bar[]=[];
     let biquoteError:string|null=null;
-    try{const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error("BiQuote OHLC HTTP "+res.status);bars=normalizeProviderBars(await res.json(),requestInterval);if(!bars.length)throw Error("BiQuote tidak mengirim candle tertutup dengan format/waktu valid");}catch(e){biquoteError=e instanceof Error?e.message:"BiQuote OHLC gagal";}
-    if(aggregateHours&&bars.length){
-     bars=aggregateClosedHourlyBars(bars,aggregateHours);
-    }
-    if(label==="W1"&&bars.length<30){
-     const du=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");du.searchParams.set("interval","1d");du.searchParams.set("limit","1200");
-     const dr=await fetch(du,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(20000)});if(!dr.ok)throw Error("Weekly and daily fallback unavailable: HTTP "+dr.status);
-     const daily=normalizeProviderBars(await dr.json(),"1d");
-     const weeks=new Map<string,Bar>();for(const d of daily){const dt=new Date(d.openTime),day=(dt.getUTCDay()+6)%7,key=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()-day)).toISOString(),prev=weeks.get(key);if(!prev)weeks.set(key,{openTime:key,open:Number(d.open),high:Number(d.high),low:Number(d.low),close:Number(d.close)});else{prev.high=Math.max(prev.high,Number(d.high));prev.low=Math.min(prev.low,Number(d.low));prev.close=Number(d.close);}}
-     bars=Array.from(weeks.values()).filter(w=>Date.parse(w.openTime)+604800000<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
-    }
     let yahooFallbackError:string|null=null;
     let binanceFallbackError:string|null=null;
     const timeframeMs:Record<string,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:7200000,H4:14400000,H8:28800000,H12:43200000,D1:86400000,W1:604800000};
+    const requestBars=async()=>{
+     const primary=async()=>{
+      const u=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");
+      u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1200":"300");
+      const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
+      if(!res.ok)throw Error("BiQuote OHLC HTTP "+res.status);
+      let result=normalizeProviderBars(await res.json(),requestInterval);
+      if(aggregateHours&&result.length)result=aggregateClosedHourlyBars(result,aggregateHours);
+      if(label==="W1"&&result.length<30){
+       const du=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");du.searchParams.set("interval","1d");du.searchParams.set("limit","1200");
+       const dr=await fetch(du,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
+       if(!dr.ok)throw Error("Weekly daily fallback HTTP "+dr.status);
+       const daily=normalizeProviderBars(await dr.json(),"1d");
+       const weeks=new Map<string,Bar>();
+       for(const d of daily){const dt=new Date(d.openTime),day=(dt.getUTCDay()+6)%7,key=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()-day)).toISOString(),prev=weeks.get(key);if(!prev)weeks.set(key,{openTime:key,open:d.open,high:d.high,low:d.low,close:d.close});else{prev.high=Math.max(prev.high,d.high);prev.low=Math.min(prev.low,d.low);prev.close=d.close;}}
+       result=Array.from(weeks.values()).filter(w=>Date.parse(w.openTime)+604800000<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+      }
+      return {bars:result,source:"BIQUOTE_WEB"};
+     };
+     const yahoo=async()=>{const result=await getYahooOhlc(symbol,label);if(!result.length)throw Error("Yahoo tidak mengembalikan candle tertutup.");return {bars:result,source:"YAHOO_FINANCE_FALLBACK"};};
+     const binance=async()=>{const result=await getBinanceOhlc(symbol,label);if(!result.length)throw Error("Binance tidak mengembalikan candle tertutup.");return {bars:result,source:"BINANCE_BTCUSDT_FALLBACK"};};
+     const jobs=[primary(),yahoo(),...(symbol==="BTCUSD"?[binance()]:[])];
+     const settled=await Promise.allSettled(jobs);
+     const names=["BiQuote","Yahoo Finance","Binance BTCUSDT"];
+     const candidates:{bars:Bar[];source:string;age:number}[]=[];
+     settled.forEach((item,i)=>{
+      if(item.status==="rejected"){
+       const message=item.reason instanceof Error?item.reason.message:String(item.reason);
+       if(i===0)biquoteError=message;else if(i===1)yahooFallbackError=message;else binanceFallbackError=message;
+       return;
+      }
+      const value=item.value,latest=value.bars[value.bars.length-1],age=latest?Date.now()-Date.parse(latest.openTime):Infinity;
+      const fresh=Number.isFinite(age)&&age>=0&&age<=(timeframeMs[label]||60000)*3;
+      if(value.bars.length>=30&&fresh)candidates.push({bars:value.bars,source:value.source,age});
+      else if(i===0)biquoteError="BiQuote candle tidak cukup/terlambat: "+value.bars.length+" candle.";
+      else if(i===1)yahooFallbackError="Yahoo candle tidak cukup/terlambat: "+value.bars.length+" candle.";
+      else binanceFallbackError="Binance candle tidak cukup/terlambat: "+value.bars.length+" candle.";
+     });
+     candidates.sort((a,b)=>a.age-b.age);
+     if(candidates.length){bars=candidates[0].bars;feedSource=candidates[0].source;}
+    };
+    await requestBars();
     const primaryAge=bars.length?Date.now()-Date.parse(bars[bars.length-1].openTime):Infinity;
     const primaryStale=!Number.isFinite(primaryAge)||primaryAge<0||primaryAge>(timeframeMs[label]||60000)*3;
-    if(bars.length<30||primaryStale){
-     try{
-      const fallback=await getYahooOhlc(symbol,label);
-      const fallbackAge=fallback.length?Date.now()-Date.parse(fallback[fallback.length-1].openTime):Infinity;
-      const fallbackFresh=fallback.length>=30&&Number.isFinite(fallbackAge)&&fallbackAge>=0&&fallbackAge<=(timeframeMs[label]||60000)*3;
-      if(fallbackFresh&&(bars.length<30||primaryStale||fallbackAge<primaryAge)){bars=fallback;feedSource="YAHOO_FINANCE_FALLBACK";}
-     }catch(e){yahooFallbackError=e instanceof Error?e.message:"Yahoo OHLC fallback gagal";}
-    }
-    if(symbol==="BTCUSD"&&(bars.length<30||primaryStale)){
-     try{
-      const fallback=await getBinanceOhlc(symbol,label);
-      const fallbackAge=fallback.length?Date.now()-Date.parse(fallback[fallback.length-1].openTime):Infinity;
-      const fallbackFresh=fallback.length>=30&&Number.isFinite(fallbackAge)&&fallbackAge>=0&&fallbackAge<=(timeframeMs[label]||60000)*3;
-      const currentAge=bars.length?Date.now()-Date.parse(bars[bars.length-1].openTime):Infinity;
-      if(fallbackFresh&&(bars.length<30||primaryStale||!Number.isFinite(currentAge)||currentAge<0||fallbackAge<currentAge)){bars=fallback;feedSource="BINANCE_BTCUSDT_FALLBACK";}
-     }catch(e){binanceFallbackError=e instanceof Error?e.message:"Binance BTC OHLC fallback gagal";}
-    }
     // Last-resort verified database cache: use previously persisted OHLC when both live providers fail.
     if(bars.length<30||primaryStale){
      try{
