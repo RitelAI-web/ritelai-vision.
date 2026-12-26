@@ -52,3 +52,11 @@ test('Zero Floating history sends unknown structured outcomes to REVIEW instead 
     /const b=buckets\.find\(x=>structured\?x\.g\.key===structured:x\.g\.match\(t\)\);[\s\S]*?if\(b\)b\.items\.push\(card\);else buckets\.find\(x=>x\.g\.key==='REVIEW'\)\.items\.push\(card\)/
   );
 });
+
+test('Zero Floating scanner keeps the WIB weekday/weekend symbol schedule locked', () => {
+  const tracker = readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  assert.match(tracker, /timeZone:\s*["']Asia\/Jakarta["']/);
+  assert.match(tracker, /weekday===["']Sat["']\|\|weekday===["']Sun["']\?"BTCUSD":"XAUUSD"/);
+  assert.match(tracker, /const scanSymbols=\[scheduledPrioritySymbol\(\)\]/);
+  assert.match(tracker, /scan_scope:\s*["']WIB_PRIORITY["']/);
+});
