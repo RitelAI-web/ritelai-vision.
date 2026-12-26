@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 
 test('Zero Floating history re-groups updated card content and preserves expanded groups', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /const openStates=new Map\(Array\.from\(host\.querySelectorAll\('\.ozf-outcome-group'\)\)/);
-  assert.match(html, /details\.open=openStates\.get\(g\.key\)\?\?false/);
-  assert.match(html, /record\.target\.nodeType===1\?record\.target:record\.target\.parentElement/);
-  assert.match(html, /observer\.observe\(host,\{childList:true,subtree:true,characterData:true\}\)/);
-  assert.match(html, /if\(fresh\|\|cardChanged\)/);
+  assert.match(html, /const openStates=new Map\\(Array\\.from\\(host\\.querySelectorAll\\('\\.ozf-outcome-group'\\)\\)/);
+  assert.match(html, /details\\.open=openStates\\.get\\(g\\.key\\)\\?\\?false/);
+  assert.match(html, /record\\.target\\.nodeType===1\\?record\\.target:record\\.target\\.parentElement/);
+  assert.match(html, /observer\\.observe\\(host,\\{childList:true,subtree:true,characterData:true\\}\\)/);
+  assert.match(html, /if\\(fresh\\|\\|cardChanged\\|\\|removedCard\\)/);
 });
