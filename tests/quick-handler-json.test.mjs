@@ -22,3 +22,10 @@ test('Gemini chart request has a larger output budget and safely reports incompl
   assert.match(source, /finishReason/);
   assert.match(source, /tidak ada level transaksi yang dibuat/);
 });
+
+test('Gemini chart analysis retries a malformed response once with compact JSON-only constraints', () => {
+  assert.match(source, /const repairPrompt=prompt/);
+  assert.match(source, /maxOutputTokens:8192,temperature:0/);
+  assert.match(source, /parseGeminiJson\(retryText\)/);
+  assert.match(source, /setelah 2 percobaan/);
+});
