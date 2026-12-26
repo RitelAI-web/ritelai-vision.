@@ -36,10 +36,12 @@ test('live quote accepts documented price aliases but requires a fresh timestamp
   assert.match(source, /status:marketState==="CLOSED"\?"CLOSED":"LIVE"/);
 });
 
-test('stale primary candles trigger a fresh fallback before marking the timeframe stale', () => {
+test('multi-timeframe OHLC sources race concurrently and choose the freshest valid closed-candle feed', () => {
+  assert.match(source, /const settled=await Promise\.allSettled\(jobs\)/);
+  assert.match(source, /const jobs=\[primary\(\),yahoo\(\),\.\.\.\(symbol===\"BTCUSD\"\?\[binance\(\)\]:\[\]\)\]/);
+  assert.match(source, /candidates\.sort\(\(a,b\)=>a\.age-b\.age\)/);
+  assert.match(source, /value\.bars\.length>=30&&fresh/);
   assert.match(source, /const primaryStale=/);
-  assert.match(source, /const fallbackFresh=/);
-  assert.match(source, /fallbackAge<primaryAge/);
 });
 
 test('live quote cannot be marked LIVE when provider timestamp is missing even if ageSeconds exists', () => {
@@ -72,7 +74,7 @@ test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constitu
   assert.match(source, /function aggregateClosedHourlyBars\(input:Bar\[\],hours:number,now=Date\.now\(\)\)/);
   assert.match(source, /if\(list\.length!==hours\)continue/);
   assert.match(source, /Date\.parse\(list\[i\]\.openTime\)!==bucket\+i\*3600000/);
-  assert.match(source, /bars=aggregateClosedHourlyBars\(bars,aggregateHours\)/);
+  assert.match(source, /result=aggregateClosedHourlyBars\(result,aggregateHours\)/);
   assert.match(source, /const rebuilt=aggregateClosedHourlyBars\(base,aggregateHours\)/);
   assert.match(source, /return aggregateClosedHourlyBars\(rows,hours\[timeframe\]\)/);
 });
