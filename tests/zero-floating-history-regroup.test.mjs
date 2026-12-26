@@ -6,7 +6,7 @@ test('Zero Floating history keeps previously grouped cards when new raw cards ar
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(
     html,
-    /querySelectorAll\\(['"]:\\s*scope\\s*>\\s*article,\\s*:\\s*scope\\s*>\\s*\\.ozf-outcome-group\\s+\\.ozf-outcome-items\\s*>\\s*article['"]\\)/,
+    /querySelectorAll\(['"]:\s*scope\s*>\s*article,\s*:\s*scope\s*>\s*\.ozf-outcome-group\s+\.ozf-outcome-items\s*>\s*article['"]\)/,
     'history regrouping must collect both newly rendered cards and cards already inside outcome groups'
   );
 });
@@ -15,13 +15,13 @@ test('Zero Floating history clears stale grouped outcomes when the source list b
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(
     html,
-    /if\\(!cards\\.length\\)\\{[\\s\\S]*?Array\\.from\\(host\\.children\\)[\\s\\S]*?node\\.matches\\?\\.\\(['"]\\.ozf-outcome-group['"]\\)\\)[\\s\\S]*?group\\.remove\\(\\)/
+    /if\(!cards\.length\)\{[\s\S]*?Array\.from\(host\.children\)[\s\S]*?node\.matches\?\.\(['"]\.ozf-outcome-group['"]\)\)[\s\S]*?group\.remove\(\)/
   );
   assert.doesNotMatch(
     html,
-    /if\\(!cards\\.length\\)\\{[\\s\\S]*?host\\.replaceChildren\\(\\)/
+    /if\(!cards\.length\)\{[\s\S]*?host\.replaceChildren\(\)/
   );
-  assert.match(html, /host\\.dataset\\.v19Arranged='1'/);
+  assert.match(html, /host\.dataset\.v19Arranged='1'/);
 });
 
 test('Zero Floating history regroups when the source renderer removes the last grouped card', () => {
