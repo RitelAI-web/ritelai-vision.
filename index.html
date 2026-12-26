@@ -7454,7 +7454,14 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
     const target=record.target.nodeType===1?record.target:record.target.parentElement;
     return !!target?.closest?.('#ozfClosedPositionsList article');
    });
-   if(fresh||cardChanged){
+   // Detect cards removed by the upstream renderer, including removal of the last
+   // outcome group. Ignore cards merely moved during our own regrouping.
+   const removedCard=(records||[]).some(record=>record.type==='childList'&&Array.from(record.removedNodes||[]).some(node=>{
+    if(node.nodeType!==1)return false;
+    const removed=node.matches('article')?[node]:Array.from(node.querySelectorAll?.('article')||[]);
+    return removed.some(card=>!host.contains(card));
+   }));
+   if(fresh||cardChanged||removedCard){
     host.dataset.v19Arranged='';
     arrangeHistory();
    }
