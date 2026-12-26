@@ -7,7 +7,7 @@ const source = fs.readFileSync(new URL('../supabase/functions/market-engine/inde
 test('market feed accepts BiQuote array and nested data envelope shapes', () => {
   assert.match(source, /payload\?\.data\?\.bars/);
   assert.match(source, /payload\?\.result\?\.bars/);
-  assert.match(source, /x\.openTime\?\?x\.open_time\?\?x\.time/);
+  assert.match(source, /x\.openTime\?\?x\.open_time\?\?x\.startTime/);
   assert.match(source, /x\.open\?\?x\.o/);
 });
 
