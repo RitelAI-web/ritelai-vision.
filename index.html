@@ -27,7 +27,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{min-height:100%;}body{font-family:'Plus Jakarta Sans',sans-serif;background:#07111f;color:#e5edf7}
+:root{color-scheme:light}*{box-sizing:border-box}html,body{min-height:100%;}body{font-family:'Plus Jakarta Sans',sans-serif;background:#07111f;color:#e5edf7}
 /* Touch reliability: prevent decorative layers from intercepting taps and make controls responsive on mobile. */
 button,a,input,select,textarea,label,[role="button"]{-webkit-tap-highlight-color:transparent;touch-action:manipulation;pointer-events:auto}
 button:not(:disabled),a,[role="button"]{cursor:pointer}
@@ -64,10 +64,10 @@ main>section.relative.overflow-hidden [aria-hidden="true"]{pointer-events:none!i
 
 /* RitelAI Vision premium interface refresh — visual-only layer; preserves existing IDs, flows and integrations. */
 :root{
- color-scheme:dark;
- --rv-bg:#060b14;--rv-panel:#0c1523;--rv-panel-2:#101d2e;
- --rv-line:rgba(148,163,184,.14);--rv-line-strong:rgba(103,232,249,.24);
- --rv-text:#edf4fb;--rv-muted:#91a4ba;--rv-cyan:#67e8f9;--rv-blue:#60a5fa;
+ color-scheme:light;
+ --rv-bg:#f5f7f8;--rv-panel:#ffffff;--rv-panel-2:#f0f4f6;
+ --rv-line:rgba(71,85,105,.16);--rv-line-strong:rgba(8,145,178,.28);
+ --rv-text:#17212b;--rv-muted:#5b6875;--rv-cyan:#087e95;--rv-blue:#2563eb;
 }
 html{scroll-behavior:smooth;background:var(--rv-bg)}
 body{
@@ -89,7 +89,7 @@ h1,h2,h3,h4{letter-spacing:-.035em}
 h1{line-height:1.12}
 .muted{color:var(--rv-muted)!important}
 .glass{
- background:linear-gradient(155deg,rgba(17,30,47,.94),rgba(10,19,32,.96))!important;
+ background:linear-gradient(155deg,#ffffff,#f7f9fa)!important;
  border:1px solid var(--rv-line)!important;
  box-shadow:0 16px 42px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.025)!important;
  backdrop-filter:blur(14px);
@@ -122,8 +122,8 @@ h1{line-height:1.12}
 .btn:active{transform:translateY(0)}
 .btn.primary{background:linear-gradient(120deg,#0891b2,#2563eb)!important;box-shadow:0 7px 20px rgba(8,145,178,.18)}
 .field{
- min-height:44px!important;background:#080f1b!important;border:1px solid #26374c!important;
- border-radius:11px!important;color:#e8f2fb!important;padding:11px 13px!important;
+ min-height:44px!important;background:#ffffff!important;border:1px solid #cbd5df!important;
+ border-radius:11px!important;color:#17212b!important;padding:11px 13px!important;
  transition:border-color .18s ease,box-shadow .18s ease;
 }
 .field:focus{border-color:#38bdf8!important;box-shadow:0 0 0 3px rgba(56,189,248,.1)!important}
