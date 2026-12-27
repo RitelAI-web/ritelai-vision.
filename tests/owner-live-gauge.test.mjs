@@ -138,3 +138,22 @@ test('RTL framework executes four evidence gates from the validated MTF snapshot
   assert.match(html, /renderRLMFromSMC\(data,symbol\);renderRTLFromSMC\(data,symbol\)/);
   assert.doesNotMatch(html, /ownerRtlStatus\)rtlStatus\.textContent='RTL · KERANGKA · FILTER BELUM DIJALANKAN'/);
 });
+
+
+test('Zero Floating FRESH requires a current live quote inside the entry zone and full confluence gates',()=>{
+ const source=fs.readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts',import.meta.url),'utf8');
+ assert.match(source,/quote\.status===\"LIVE\"&&live>0&&Number\.isFinite\(age\)&&age>=0&&age<=300/);
+ assert.match(source,/const inEntry=quoteLive&&live>=loTf&&live<=hiTf/);
+ assert.match(source,/const freshQualified=inEntry&&hasHigherContext&&higherConflictFree&&\(structureTf\|\|sweepTf\)&&\(fvgConfluence\|\|obConfluence\)&&strongMomentum&&scoreTf>=55/);
+ assert.match(source,/const stageTf=freshQualified\?\"FRESH\":\(zoneDistance>atrTf\*2\.5\?\"WATCH\":\"READY\"\)/);
+});
+test('live quote freshness gate rejects offline, zero, negative, future-age and older-than-five-minute quotes',()=>{
+ const isLive=(status,mid,age)=>status==='LIVE'&&mid>0&&Number.isFinite(age)&&age>=0&&age<=300;
+ assert.equal(isLive('LIVE',2000,0),true);
+ assert.equal(isLive('LIVE',2000,300),true);
+ assert.equal(isLive('LIVE',2000,300.001),false);
+ assert.equal(isLive('LIVE',2000,-1),false);
+ assert.equal(isLive('STALE',2000,1),false);
+ assert.equal(isLive('OFFLINE',2000,1),false);
+ assert.equal(isLive('LIVE',0,1),false);
+});
