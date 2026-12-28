@@ -196,7 +196,7 @@ function fibonacciGoldenPocket(bars:Bar[]){
  const p2=bullish?high-range*.618:low+range*.786;
  return {valid:true,direction,swing_low:+low.toPrecision(10),swing_high:+high.toPrecision(10),pocket_low:+Math.min(p1,p2).toPrecision(10),pocket_high:+Math.max(p1,p2).toPrecision(10),retracement:"0.618–0.786",basis:"80 candle terakhir; pasangan swing low/high berbeda candle dan terurut",low_time:w[lo].openTime,high_time:w[hi].openTime};
 }
-function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:boolean,sweepLow:boolean,fvgs:any[],demand:any,supply:any,atr:number|null,chochUp:boolean,chochDown:boolean){
+function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:boolean,sweepLow:boolean,fvgs:any[],demand:any,supply:any,atr:number|null,chochUp:boolean,chochDown:boolean,quote:any=null){
  const closes=bars.map(b=>b.close),last=bars[bars.length-1],r=rsi(closes),m=macd(closes),k=stochastic(bars),ps=parabolicSar(bars);
  const basis=closes.slice(-20).reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(closes.slice(-20).reduce((a,b)=>a+(b-basis)**2,0)/20),upper=basis+2*sd,lower=basis-2*sd;
  const adxCalc=()=>{
@@ -255,6 +255,33 @@ function buildConfluence(bars:Bar[],trend:string,structure:string,sweepHigh:bool
  const fib=fibonacciGoldenPocket(bars),fibBias=fib.valid?fib.direction:"NEUTRAL";
  add("Fibonacci Golden Pocket 0.618–0.786",fibBias,fib.valid?"Pocket "+fib.pocket_low+"–"+fib.pocket_high+"; swing "+fib.swing_low+"–"+fib.swing_high+".":"Swing Fibonacci belum valid.",2,fib.valid);
 
+ const quoteMid=Number(quote?.mid),quoteAge=Number(quote?.quote_age_seconds);
+ const quoteLive=quote?.status==="LIVE"&&quote?.stale===false&&Number.isFinite(quoteMid)&&quoteMid>0&&Number.isFinite(quoteAge)&&quoteAge>=0&&quoteAge<=300;
+ const atrReady=atr!==null&&Number.isFinite(atr)&&atr>0;
+ // Each directional method receives a transparent ATR reference plan. It is WATCH by default;
+ // READY only means a fresh quote is inside the reference zone and the last closed candle agrees.
+ // These plans are never activated trades and never bypass the five-gate confluence decision.
+ for(const method of methods){
+  const bias=String(method.bias||"").toUpperCase();
+  if(!method.active||!atrReady||!["BULLISH","BEARISH"].includes(bias)){method.setup_plan=null;continue;}
+  const side=bias==="BULLISH"?"BUY":"SELL",entry=last.close,stopDistance=atr*1.5;
+  const zoneLow=+(entry-atr*.15).toPrecision(10),zoneHigh=+(entry+atr*.15).toPrecision(10);
+  const sl=side==="BUY"?entry-stopDistance:entry+stopDistance;
+  const target=(multiple:number)=>side==="BUY"?entry+stopDistance*multiple:entry-stopDistance*multiple;
+  const candleConfirmed=side==="BUY"?last.close>last.open:last.close<last.open;
+  const quoteInZone=quoteLive&&quoteMid>=zoneLow&&quoteMid<=zoneHigh;
+  const status=quoteInZone&&candleConfirmed?"READY":"WATCH";
+  const reason=!quoteLive?"Menunggu quote LIVE yang timestamp-nya valid (maksimal 5 menit).":
+   !quoteInZone?"Quote LIVE berada di luar zona referensi; tunggu harga mendekat.":
+   !candleConfirmed?"Candle tertutup terakhir belum mengonfirmasi arah metode.":
+   "Quote LIVE berada di zona referensi dan candle searah; tetap menunggu validasi konfluensi utama.";
+  method.setup_plan={status,side,reference_entry:+entry.toPrecision(10),entry_zone:{low:zoneLow,high:zoneHigh},
+   sl:+sl.toPrecision(10),tp1:+target(1).toPrecision(10),tp2:+target(2).toPrecision(10),tp3:+target(3).toPrecision(10),
+   risk_reward:{tp1:1,tp2:2,tp3:3},atr:+atr.toPrecision(10),quote_status:quoteLive?"LIVE":"NOT_LIVE",
+   quote_age_seconds:quoteLive?quoteAge:null,candle_confirmed:candleConfirmed,activated:false,
+   basis:"Referensi candle tertutup + ATR(14) × 1.5; bukan order atau entry aktif.",
+   reason};
+ }
  const active=methods.filter(x=>x.active),bull=active.filter(x=>x.bias==="BULLISH").reduce((a,x)=>a+x.weight,0),bear=active.filter(x=>x.bias==="BEARISH").reduce((a,x)=>a+x.weight,0),total=active.reduce((a,x)=>a+x.weight,0),score=total?Math.round(Math.max(bull,bear)/total*100):0;
 
  const enough=active.length>=7&&atr!==null&&total>0,proposed=enough&&score>=65&&Math.abs(bull-bear)>=3?(bull>bear?"BUY":"SELL"):"WAIT";
@@ -482,7 +509,7 @@ Deno.serve(async(req)=>{
     const equilibrium=(recentHigh+recentLow)/2;
     const ranges=look.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-look[i].close),Math.abs(b.low-look[i].close)));
     const atr=ranges.length>=14?ranges.slice(-14).reduce((a,b)=>a+b,0)/14:null;
-    const confluence=buildConfluence(look,trend,structure,sweepHighRecent,sweepLowRecent,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown);
+    const confluence=buildConfluence(look,trend,structure,sweepHighRecent,sweepLowRecent,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown,brokerQuote);
     const orderBlock=demandZone||supplyZone;
     const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
     return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
