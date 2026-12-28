@@ -16,7 +16,11 @@ test('backdrop precedes drawer in DOM and close controls are wired',()=>{
  const backdrop=html.indexOf('id="rvNavBackdrop"'),drawer=html.indexOf('id="mainNavMenu"');
  assert.ok(backdrop>=0&&drawer>backdrop);
  assert.ok(html.includes('id="navMenuToggle"')&&html.includes('onclick="window.toggleMainNav()"'));
- assert.ok(html.includes('class="rv-drawer-close"')&&html.includes('onclick="window.toggleMainNav(false)"'));
+ assert.ok(html.includes('class="rv-drawer-close"'));
+ assert.doesNotMatch(html.match(/<button id="rvNavBackdrop"[^>]*>/)?.[0]||'',/onclick=/i);
+ assert.doesNotMatch(html.match(/<button type="button" class="rv-drawer-close"[^>]*>/)?.[0]||'',/onclick=/i);
+ assert.ok(js.includes("backdrop?.addEventListener('click'"));
+ assert.ok(js.includes("menu.querySelector('.rv-drawer-close')?.addEventListener('click'"));
 });
 
 test('one controller synchronizes drawer, backdrop, inert and trigger state',()=>{
