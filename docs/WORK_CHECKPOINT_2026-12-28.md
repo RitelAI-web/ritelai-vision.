@@ -57,3 +57,16 @@ Date: 2026-12-28 (Asia/Jakarta)
 - A proposed grouped renderer and regression test were prepared in analysis, but the repository write orchestration did not complete; no production source or test file was changed in this run. No deployment was triggered.
 - Latest verified feature commit remains c6b0d6f2d9260dc45ff1518491b55f91d4d4d845. GitHub Actions run 52230397119 (Pages) and 52230397186 (Android APK) are completed successfully for that commit. This does not independently prove the external served HTML or physical Android touch behaviour.
 - Next: implement the grouped timeframe disclosure with a minimal patch, run the full Node regression suite and Pages inline-script validation, fix any failures, then deploy and verify the Pages run. Keep Owner-only guard and live-valid method gating unchanged.
+
+
+## Scheduled run 5 — 2026-12-28 16:17 WIB
+- Exact repository target: `RitelAI-web/ritelai-vision.`; no ORBITRA, FlashSale, or Vercel actions.
+- Re-read current `index.html`, mobile regression test, and prior checkpoint. Confirmed Owner Live Method Engine rendered all validated timeframe method cards as expanded flat sections, increasing vertical density on mobile.
+- Implemented a real UI change: each validated timeframe is now a native `details/summary` disclosure with compact timeframe, active/total count, trend bias and entry decision in its summary. Full method cards, contribution weights, reasons and setup-plan details remain available inside the disclosure.
+- Preserved opened timeframe and nested method-plan states when fresh snapshots trigger a rerender. Live validation gate remains `status==='ok'`; stale rows do not become active method cards or entries.
+- Added regression assertions for timeframe disclosure markup, open-state preservation, nested plan disclosures, and live-validation gating.
+- Commits: renderer `c90ed8ec337b70063139d615e58e831c4d80e995`; styling `dd5d189633deeb63add6e519df3983fbaf61eac0`; tests `87c3129b0a7c0be982da1b3fe001b8f443911455`.
+- Changed files: `index.html`, `tests/mobile-shell-regression.test.mjs`.
+- Automated GitHub Actions lookup for push event at test commit returned no workflow runs at lookup time. Therefore tests/build and GitHub Pages deployment are not yet verified; no deploy-success claim is made.
+- Blocker: no workflow run surfaced for the new push commit, so regression execution and deployment status are pending. Recheck Actions; if workflow remains absent, inspect repository workflow configuration and use the existing supported CI path rather than bypassing tests.
+- Android physical touch testing remains outstanding. Instrument schedule unchanged: XAUUSD weekdays, BTCUSD weekends.
