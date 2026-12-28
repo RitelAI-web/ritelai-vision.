@@ -112,3 +112,16 @@ Date: 2026-12-28 (Asia/Jakarta)
 - Tests/build/deploy: not yet verified at checkpoint time. The function deployment is also not yet verified; Pages deploy alone would not publish this Supabase Edge Function change.
 - Blockers: confirm CI runs and function deployment mechanism; if no automatic Supabase function deploy exists, deploy only through the repository's documented Supabase workflow after required tests pass. Owner needs a fresh enabled MT5 device for this fallback to return bars; public providers/cache remain alternative sources.
 - Next: inspect GitHub Actions for the two commits, run regression tests/build, verify Supabase function deployment (not Vercel), then request a new market scan and confirm non-empty timeframe rows propagate into RLM, Bias, and Speedometer. Instrument schedule remains XAUUSD weekdays and BTCUSD weekends.
+
+
+## Run lanjutan — 2026-12-28 (feed analyzer / regression)
+- Root cause CI sebelumnya terkonfirmasi dari log: dua assertion di `tests/market-engine-feed.test.mjs` masih mengharapkan daftar provider tanpa MT5; 168/170 test lulus, 2 gagal pada baris 41 dan 348. Karena gate gagal, Pages dan APK tidak dipublikasikan pada run tersebut.
+- Perbaikan test: kedua assertion kini mengharapkan `mt5()` sebagai provider tambahan.
+- Perbaikan backend: freshness timeframe MT5 kini mencakup H2, H8, H12 selain M1/M5/M15/M30/H1/H4/D1/W1.
+- Commit test: `0b911bdd634e6dcad8c1b9ee851e37f73cd711b5`.
+- Commit backend: `af48740eaaed8ae92b51e1712aba24947405ef80`.
+- File berubah: `tests/market-engine-feed.test.mjs`, `supabase/functions/market-engine/index.ts`.
+- Supabase deploy run `52284349191`: sukses. Pages run `52284364528`: gagal pada regression gate (168/170; 2 assertion provider lama). APK run `52284364578`: gagal karena regression gate yang sama; packaging dilewati.
+- Verifikasi ulang untuk commit perbaikan terbaru belum tersedia; belum mengklaim test pass/deploy website baru.
+- Langkah berikutnya: jalankan ulang regression tests; setelah lulus, deploy Pages/APK; verifikasi respons market-engine per simbol/timeframe dan pastikan UI menerima snapshot yang sama.
+- Batasan: MT5 fallback hanya aktif bila perangkat Owner terautentikasi, enabled, heartbeat <=30 detik, dan memiliki >=30 candle tertutup fresh. Tanpa kondisi itu, sumber publik/cache harus menyediakan data; UI tidak boleh membuat sinyal palsu.
