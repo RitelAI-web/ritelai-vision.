@@ -6528,9 +6528,16 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
 #rvMethodResults{display:block!important}#rvMethodResults .rv-method-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
 #rvMethodResults .rv-method-summary>div{background:#edf5fb;border:1px solid #d7e5f0;border-radius:12px;padding:10px;text-align:center}
 #rvMethodResults .rv-method-summary b{display:block;color:#173653;font-size:18px}#rvMethodResults .rv-method-summary small{display:block;color:#526a80;font-size:10px}
-#rvMethodResults .rv-method-tf{background:#fff;border:1px solid #d8e5ef;border-radius:14px;padding:12px;margin:10px 0}
-#rvMethodResults .rv-method-tf>header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#173653;padding-bottom:10px;border-bottom:1px solid #e4edf4}
-#rvMethodResults .rv-method-tf>header small{color:#526a80;font-size:10px}#rvMethodResults .rv-method-tf>header strong{margin-left:auto}
+#rvMethodResults .rv-method-tf{background:#fff;border:1px solid #d8e5ef;border-radius:14px;padding:0;margin:10px 0;overflow:hidden}
+#rvMethodResults .rv-method-tf-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#173653;padding:12px;cursor:pointer;list-style:none;min-height:48px}
+#rvMethodResults .rv-method-tf-summary::-webkit-details-marker{display:none}
+#rvMethodResults .rv-method-tf-summary:after{content:'＋';margin-left:auto;color:#087e95;font-weight:800}
+#rvMethodResults .rv-method-tf[open]>.rv-method-tf-summary:after{content:'−'}
+#rvMethodResults .rv-method-tf-summary small{color:#526a80;font-size:10px}
+#rvMethodResults .rv-method-tf-summary strong{margin-left:auto}
+#rvMethodResults .rv-method-tf-toggle{font-size:10px;color:#087e95;font-weight:700}
+#rvMethodResults .rv-method-tf[open]>.rv-method-tf-summary .rv-method-tf-toggle{display:none}
+#rvMethodResults .rv-method-tf-content{padding:0 12px 12px;border-top:1px solid #e4edf4}
 #rvMethodResults .rv-method-tf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 #rvMethodResults .rv-method-card{background:#f7fafc;border:1px solid #dce6ef;border-radius:11px;padding:10px;min-width:0}
 #rvMethodResults .rv-method-card b{color:#18334d}#rvMethodResults .rv-method-card p,#rvMethodResults .rv-method-card small{color:#526a80;font-size:11px;line-height:1.5;margin-top:5px}
