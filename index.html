@@ -4914,12 +4914,21 @@ function renderRTLFromSMC(data,symbol){
  const microBreak=direction==='BUY'?last.close>priorHigh:last.close<priorLow;
  const confirmation=rejection||microBreak;
  const allAligned=(direction==='BUY'?bullish:bearish)>=Math.max(2,Math.ceil(rows.length*.55));
- const gates=[allAligned,hasZone&&touched,confirmation,live];
+ const ranges=candles.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-candles[i].close),Math.abs(b.low-candles[i].close)));
+ const atrValue=Number(row.confluence?.atr),atr=Number.isFinite(atrValue)&&atrValue>0?atrValue:(ranges.length>=14?ranges.slice(-14).reduce((a,b)=>a+b,0)/14:NaN);
+ const entry=live?price:last.close,stop=direction==='BUY'?Math.min(low,last.low)-atr*.15:Math.max(high,last.high)+atr*.15;
+ const target=direction==='BUY'?Number(row.nearest_swing_high):Number(row.nearest_swing_low);
+ const risk=direction==='BUY'?entry-stop:stop-entry,reward=direction==='BUY'?target-entry:entry-target,rr=Number.isFinite(risk)&&risk>0&&Number.isFinite(reward)&&reward>0?reward/risk:NaN;
+ const planAvailable=direction!=='WAIT'&&hasZone&&Number.isFinite(atr)&&atr>0&&Number.isFinite(entry)&&entry>0&&Number.isFinite(stop)&&stop>0&&Number.isFinite(target)&&target>0&&Number.isFinite(rr);
+ const riskReward=planAvailable&&rr>=2;
+ const gates=[allAligned,hasZone&&touched,confirmation,live,riskReward];
  const passed=gates.filter(Boolean).length;
- const names=['top-down bias '+(allAligned?'lolos':'belum selaras'),'reaction zone '+(hasZone?(touched?'tersentuh':'belum disentuh'):'belum terbentuk'),'entry confirmation '+(confirmation?'terkonfirmasi':'belum terkonfirmasi'),'live quote '+(live?'terverifikasi':'belum valid')];
- const ready=passed===4;
- status.textContent='RTL · FILTER SELESAI · '+(ready?'READY '+direction:'WATCH '+direction)+' · '+passed+'/4 GATE';
- result.textContent='TF acuan '+row.timeframe+' · '+names.join(' · ')+'. '+(ready?'Seluruh gate RTL lolos; tetap periksa spread, kalender news, dan invalidasi sebelum entry.':'Setup belum memenuhi seluruh gate. Tidak ada entry aktif; tunggu konfirmasi yang belum lolos.');
+ const names=['top-down bias '+(allAligned?'lolos':'belum selaras'),'reaction zone '+(hasZone?(touched?'tersentuh':'belum disentuh'):'belum terbentuk'),'entry confirmation '+(confirmation?'terkonfirmasi':'belum terkonfirmasi'),'live quote '+(live?'terverifikasi':'belum valid'),'risk/reward '+(riskReward?'minimal 1:2':'belum valid')];
+ const ready=passed===5;
+ const fmt=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+ const planText=planAvailable?' Referensi (bukan entry aktif): Entry '+fmt(entry)+' · SL '+fmt(stop)+' · TP '+fmt(target)+' · RR '+rr.toFixed(2)+':1.':' Level referensi belum lengkap karena ATR/zona/target struktur belum valid.';
+ status.textContent='RTL · FILTER SELESAI · '+(ready?'READY '+direction:'WATCH '+direction)+' · '+passed+'/5 GATE';
+ result.textContent='TF acuan '+row.timeframe+' · '+names.join(' · ')+'.'+planText+' '+(ready?'Seluruh gate RTL lolos; tetap periksa spread, kalender news, dan invalidasi sebelum transaksi.':'Setup belum aktif; tunggu konfirmasi yang belum lolos.');
 }
 function renderRLMFromSMC(data,symbol){
  const ids=['ownerRlmScore','ownerRlmDecision','ownerRlmScoreBreakdown','ownerRlmEntry','ownerRlmSL','ownerRlmTP','ownerRlmRR','ownerRlmReason','ownerRlmUpdated'];
@@ -4966,8 +4975,10 @@ function renderRLMFromSMC(data,symbol){
  set('ownerRlmScore',total+'/10');set('ownerRlmDecision',ready?'READY · '+side+' · ENTRY BERSYARAT':side!=='WAIT'?'WATCH · '+side+' · BELUM LOLOS':'WAIT · BELUM ADA SWEEP VALID');
  set('ownerRlmStatus',ready?'RLM · READY · LIVE QUOTE VERIFIED':'RLM · '+(live?'SKOR DIHITUNG · ENTRY DITAHAN':'SKOR DIHITUNG · LIVE QUOTE BELUM VALID'));
  const list=el('ownerRlmScoreBreakdown');if(list)list.innerHTML=parts.map(p=>'<div class="rounded-md bg-slate-100 p-2"><b>'+esc(p.name)+' · '+p.score+'/2</b><p class="text-slate-600 mt-1">'+esc(p.reason)+'</p></div>').join('');
- set('ownerRlmEntry',ready?fmt(entry):'—');set('ownerRlmSL',ready?fmt(sl):'—');set('ownerRlmTP',ready?fmt(targetLevel):'—');set('ownerRlmRR',Number.isFinite(rr)?rr.toFixed(2)+':1':'—');
- set('ownerRlmReason',ready?'Lima komponen lolos; entry bersyarat memakai quote live. Tetap cek kalender news dan spread broker sebelum transaksi.':(side==='WAIT'?'Tidak ada sweep yang terkonfirmasi pada candle terakhir.':(!live?'Harga live belum terverifikasi; entry ditahan.':parts.filter(p=>p.score===0).map(p=>p.name).join(', ')+' belum lolos.')));
+ const referencePlan=side!=='WAIT'&&Number.isFinite(entry)&&entry>0&&Number.isFinite(sl)&&risk>0&&Number.isFinite(targetLevel)&&targetLevel>0&&Number.isFinite(reward)&&reward>0;
+ set('ownerRlmEntry',referencePlan?fmt(entry):'—');set('ownerRlmSL',referencePlan?fmt(sl):'—');set('ownerRlmTP',referencePlan?fmt(targetLevel):'—');set('ownerRlmRR',referencePlan&&Number.isFinite(rr)?rr.toFixed(2)+':1':'—');
+ set('ownerRlmStatus',ready?'RLM · READY · LIVE QUOTE VERIFIED':referencePlan?'RLM · WATCH · LEVEL REFERENSI · TIDAK AKTIF':'RLM · '+(live?'SKOR DIHITUNG · ENTRY DITAHAN':'SKOR DIHITUNG · LIVE QUOTE BELUM VALID'));
+ set('ownerRlmReason',ready?'Lima komponen lolos; entry bersyarat memakai quote live. Tetap cek kalender news dan spread broker sebelum transaksi.':(side==='WAIT'?'Tidak ada sweep yang terkonfirmasi pada candle terakhir.':(referencePlan?'Level Entry/SL/TP ditampilkan sebagai referensi dari candle tertutup; bukan entry aktif. '+(!live?'Quote LIVE belum valid. ':'')+parts.filter(p=>p.score===0).map(p=>p.name).join(', ')+' belum lolos.':(!live?'Harga live belum terverifikasi; entry ditahan.':'Level risiko/target belum lengkap.'))));
  set('ownerRlmUpdated','TF '+row.timeframe+' · '+bars.length+' candle · '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+(live?'quote live':'harga candle referensi'));
 }
 
