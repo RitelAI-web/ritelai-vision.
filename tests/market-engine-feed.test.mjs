@@ -366,3 +366,13 @@ test('MT5 broker candles reject malformed OHLC rows and require 30 valid unique 
   assert.match(engine, /if\(bars\.length<30\)return null/);
   assert.match(engine, /const duration=mins\[timeframe\];if\(!duration\)return null/);
 });
+
+
+test('SMC response reports the selected timeframe candle source instead of hardcoding BiQuote', () => {
+  assert.match(source, /source:selectedRow\?\.source\|\|\"NO_VALID_CANDLE_FEED\"/);
+});
+
+test('watch_context diagnostics distinguish candle source from the separate broker quote', () => {
+  assert.match(source, /Candle referensi berasal dari \"\+feedSource\+\"; quote live diperiksa terpisah/);
+  assert.match(source, /Harga quote broker disediakan terpisah; level tetap referensi analisis/);
+});
