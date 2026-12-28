@@ -89,3 +89,15 @@ Date: 2026-12-28 (Asia/Jakarta)
 - The full prior Android suite had 169 tests: 167 passed, 2 failed (the two stale assertions above). Pages validation passed, but the regression step failed, so no deployment occurred. Android packaging was skipped.
 - Workflow lookup for the test-fix commit returned no push runs at check time. Tests/build and deployment for the fix remain unverified; do not claim success. Next: inspect Actions for the fix commit, run/re-run the repository's existing Pages and APK workflows if available, and only deploy after regression passes.
 - External live URL remains inaccessible to the web fetcher; served commit verification and physical Android tap/scroll testing remain outstanding. Instrument schedule unchanged: XAUUSD weekdays, BTCUSD weekends.
+
+
+## Scheduled run 7 — 2026-12-28 18:17 WIB
+- Public search was run for the exact RitelAI Chart Vision project; it did not surface the target repository. Direct GitHub Pages retrieval and Actions-page retrieval were retried and remained inaccessible to the web fetcher. This is a retrieval limitation, not evidence that Pages is down.
+- Connected GitHub confirmed the assertion-fix commit `2b70b2e87e2a4690eea0b5bd8a6108ea304c96e6` has two completed successful workflows:
+  - Pages deployment run `52274211857` (run #1163): inline JavaScript validation, mobile interaction regression tests, artifact upload and Deploy website all succeeded.
+  - Android APK run `52274211789` (run #714): website regression tests, Android project generation, bundle/source checks, APK build, package-marker verification and artifact upload all succeeded.
+- Android artifact: `RitelAI-Android-debug-APK`, 4,842,199 bytes, SHA-256 `1ffb9c5272f6f13f8e8ac2fcbae2b8fd6fb3d8406b3f993c29c1b55d2b3378c7`; expires 2027-01-27. Artifact is downloadable from the run's Actions artifacts.
+- The fix commit only changes `tests/mobile-shell-regression.test.mjs`; it corrects assertions to match the actual `details[open]` CSS selector and `x.status==='ok'` live-valid filter. No production renderer change in this run.
+- Deploy workflow reports success for the fix commit, but external served-page retrieval failed; the live served HTML/commit is not independently confirmed. Android physical tap/scroll testing remains outstanding.
+- Next: continue focused audit of Zero Floating candidate/position/history state transitions and summary data consistency; only modify production code for a reproducible defect, add a targeted regression test, then rely on the same required Pages/APK workflows.
+- Instrument schedule unchanged: XAUUSD Monday–Friday; BTCUSD Saturday–Sunday. ORBITRA and FlashSale untouched; Vercel not used.
