@@ -15,7 +15,7 @@ test('GitHub Pages artifact keeps all runtime asset roots and required boot file
     'src/market/boot.mjs',
     'src/market/technical-engine.mjs'
   ]) {
-    assert.match(workflow, new RegExp('test -s site/' + file.replaceAll('.', '\\.')));
+    assert.ok(workflow.includes('test -s site/' + file), 'required artifact check missing: ' + file);
   }
   assert.match(workflow, /touch site\/\.nojekyll/);
 });
