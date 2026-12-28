@@ -40,3 +40,12 @@ Date: 2026-12-28 (Asia/Jakarta)
 - No additional production code change was made in this run because no new root-cause defect was confirmed in the reviewed block; avoid speculative UI changes.
 - Live URL retrieval attempted but inaccessible to the current external fetcher; deployment workflow success is verified, live served content is not.
 - Next smallest audit target: Zero Floating candidate/position/history grouping and repeatable lifecycle expand/collapse; verify source data and handlers before changing markup.
+
+
+## Scheduled run 3 — 2026-12-28 14:17 WIB
+- Rechecked public search for the exact RitelAI Chart Vision repository/site; search results did not expose the project. Retried direct GitHub Pages URL retrieval; the external fetcher returned an access error, so served HTML/commit cannot be independently verified from this run.
+- Rechecked GitHub Actions: Pages run `52230397119` and Android APK run `52230397186` are both completed successfully for feature commit `c6b0d6f2d9260dc45ff1518491b55f91d4d4d845`. The later `53f094b` commit only updates this checkpoint document.
+- Audited Zero Floating V18 speedometer and V19/V21 history grouping. Confirmed the 5-second gauge tick is local rendering; the stale-snapshot refresh guard is at least 30 seconds. History groups are rebuilt from structured outcomes first, unknown states are retained under REVIEW, and open/closed state is preserved during regrouping.
+- Audited backend active-position snapshot path: OPEN/TP1/TP2 are fetched as active states; terminal outcomes are SL/TP3/CLOSED_INVALID. Ambiguous single-sample SL+TP crossing is classified CLOSED_INVALID rather than falsely credited as a win. No confirmed backend lifecycle defect was found in the reviewed block.
+- No production code change was made in this run: avoid speculative changes to the already-tested lifecycle implementation. No new deployment triggered.
+- Remaining blockers: external live page fetch/served-commit verification unavailable; physical Android tap/scroll acceptance test unavailable. Continue with a focused testable audit of signal-card summaries and method/timeframe grouping, then fix only a reproduced defect.
