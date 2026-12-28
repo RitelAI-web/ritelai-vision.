@@ -567,7 +567,7 @@ Deno.serve(async(req)=>{
    // and accept its closed candles only when they improve the current feed.
    if(bars.length<30||watchStale){
     try{
-     const broker=await getBrokerBars(admin,userId,symbol,watchTf,interval);
+     const broker=await getBrokerBars(admin,userId,symbol,watchTf,watchTf);
      if(broker?.bars?.length){
       const brokerAge=Date.now()-Date.parse(broker.bars[broker.bars.length-1].openTime);
       if(Number.isFinite(brokerAge)&&brokerAge>=0&&brokerAge<=(watchSpan[watchTf]||900000)*3&&(bars.length<30||watchStale||brokerAge<watchAge)){
