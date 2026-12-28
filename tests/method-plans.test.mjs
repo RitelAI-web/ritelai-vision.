@@ -44,3 +44,10 @@ test('method-level WATCH/READY references do not bypass the main five-gate confl
   assert.match(engine, /const decision=proposed!=="WAIT"&&setupValidation\.all_passed\?proposed:"WAIT"/);
   assert.match(engine, /const setup=decision!=="WAIT"&&atr!==null&&atr>0/);
 });
+
+test('method workbench avoids destructive 2.5-second re-renders and preserves expanded plans', () => {
+  assert.match(page, /host\.dataset\.methodRenderKey===renderKey\)return/);
+  assert.match(page, /data-method-plan-key=/);
+  assert.match(page, /const openPlans=new Set\(Array\.from\(host\.querySelectorAll\('details\[data-method-plan-key\]\[open\]'\)\)/);
+  assert.match(page, /if\(openPlans\.has\(node\.dataset\.methodPlanKey\)\)node\.open=true/);
+});
