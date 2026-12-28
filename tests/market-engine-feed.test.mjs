@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
 
@@ -378,12 +379,22 @@ test('watch_context diagnostics distinguish candle source from the separate brok
 });
 
 
-test('WIB instrument schedule is a single enforced source: XAUUSD weekdays, BTCUSD weekends', () => {
+test('WIB instrument schedule routes real instants across Jakarta midnight and weekends', () => {
   const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(page, /function ritelScheduledSymbol\(at=new Date\(\)\)/);
-  assert.match(page, /timeZone:'Asia\/Jakarta',weekday:'short'/);
-  assert.match(page, /weekday==='Sat'\|\|weekday==='Sun'\?'BTCUSD':'XAUUSD'/);
-  assert.match(page, /const scheduled=ritelScheduledSymbol\(\)/);
-  assert.match(page, /if\(symbol!==scheduled\)symbol=scheduled/);
-  assert.match(page, /function ritelApplyScheduledSymbol\(\)/);
+  const match = page.match(/function ritelScheduledSymbol\\(at=new Date\\(\\)\\)\\s*\\{[\\s\\S]*?\\n\\}/);
+  assert.ok(match, 'single WIB schedule function exists');
+  const schedule = vm.runInNewContext(`${match[0]}; ritelScheduledSymbol`, { Intl, Date });
+  const cases = [
+    ['2026-12-28T16:59:59Z', 'XAUUSD'], // Monday 23:59 WIB
+    ['2026-12-28T17:00:00Z', 'XAUUSD'], // Tuesday 00:00 WIB
+    ['2027-01-01T16:59:59Z', 'XAUUSD'], // Friday 23:59 WIB
+    ['2027-01-01T17:00:00Z', 'BTCUSD'], // Saturday 00:00 WIB
+    ['2027-01-03T16:59:59Z', 'BTCUSD'], // Sunday 23:59 WIB
+    ['2027-01-03T17:00:00Z', 'XAUUSD']  // Monday 00:00 WIB
+  ];
+  for (const [instant, expected] of cases) {
+    assert.equal(schedule(new Date(instant)), expected, instant);
+  }
+  assert.match(page, /const scheduled=ritelScheduledSymbol\\(\\)/);
+  assert.match(page, /if\\(symbol!==scheduled\\)symbol=scheduled/);
 });
