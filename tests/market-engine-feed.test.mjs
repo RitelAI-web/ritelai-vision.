@@ -101,7 +101,7 @@ test('RSI14 uses Wilder-smoothed average gains and losses across the full series
 });
 
 test('watch_context uses fresh owner MT5 candles when public OHLC is missing or stale', () => {
-  assert.match(source, /if\(bars\.length<30\|\|watchStale\)\{[\s\S]*?getBrokerBars\(admin,userId,symbol,watchTf,interval\)/);
+  assert.match(source, /if\(bars\.length<30\|\|watchStale\)\{[\s\S]*?getBrokerBars\(admin,userId,symbol,watchTf,watchTf\)/);
   assert.match(source, /brokerAge<=/);
   assert.match(source, /bars=broker\.bars;feedSource=broker\.source/);
   assert.match(source, /watch_context MT5 fallback unavailable/);
