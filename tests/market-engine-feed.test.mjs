@@ -38,7 +38,7 @@ test('live quote accepts documented price aliases but requires a fresh timestamp
 
 test('multi-timeframe OHLC sources race concurrently and choose the freshest valid closed-candle feed', () => {
   assert.match(source, /const settled=await Promise\.allSettled\(jobs\)/);
-  assert.match(source, /const jobs=\[primary\(\),yahoo\(\),\.\.\.\(symbol===\"BTCUSD\"\?\[binance\(\)\]:\[\]\)\]/);
+  assert.match(source, /const jobs=\[primary\(\),yahoo\(\),\.\.\.\(symbol===\"BTCUSD\"\?\[binance\(\)\]:\[\]\),mt5\(\)\]/);
   assert.match(source, /candidates\.sort\(\(a,b\)=>a\.age-b\.age\)/);
   assert.match(source, /value\.bars\.length>=30&&fresh/);
   assert.match(source, /const primaryStale=/);
@@ -345,7 +345,7 @@ test('BTCUSD live quote can fall back to a timestamp-validated Binance aggregate
 
 test('multi-timeframe OHLC providers are queried concurrently so a slow primary cannot block fallback feeds', () => {
   assert.match(source, /const settled=await Promise\.allSettled\(jobs\)/);
-  assert.match(source, /const jobs=\[primary\(\),yahoo\(\),\.\.\.\(symbol===\"BTCUSD\"\?\[binance\(\)\]:\[\]\)\]/);
+  assert.match(source, /const jobs=\[primary\(\),yahoo\(\),\.\.\.\(symbol===\"BTCUSD\"\?\[binance\(\)\]:\[\]\),mt5\(\)\]/);
   assert.match(source, /candidates\.sort\(\(a,b\)=>a\.age-b\.age\)/);
   assert.match(source, /value\.bars\.length>=30&&fresh/);
 });
