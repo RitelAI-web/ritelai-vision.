@@ -31,3 +31,16 @@ test('Zero Floating speedometer samples local state without a 2-second DOM polli
   assert.doesNotMatch(block, /setInterval\(tick,2000\)/);
   assert.ok(block.includes('Date.now()-(window.__ozfV18LastRefreshAt||0)>30000'));
 });
+
+
+test('market bias and speedometer retain directional reference when candles are stale without enabling live methods', () => {
+  const bias = html.slice(html.indexOf('function updateOwnerAutoBias'), html.indexOf('function renderRTLFromSMC'));
+  assert.match(bias, /referenceRows=rows\.filter\(x=>\(x\.status==='ok'\|\|x\.status==='stale'\)/);
+  assert.match(bias, /const tfScores=referenceRows\.map/);
+  assert.match(bias, /weighted\.valid_timeframes\)>0/);
+  const gauge = html.match(/<script id="ritelai-owner-zero-v18">([\\s\\S]*?)<\\/script>/)?.[1] ?? '';
+  assert.match(gauge, /r\?\.status==='ok'\|\|r\?\.status==='stale'/);
+  assert.match(gauge, /const liveRows=validRows\.filter\(r=>r\.status==='ok'\)/);
+  assert.match(gauge, /const methods=liveRows\.filter/);
+  assert.match(gauge, /REFERENSI TERTUNDA/);
+});
