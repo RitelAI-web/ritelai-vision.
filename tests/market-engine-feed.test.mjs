@@ -100,6 +100,14 @@ test('RSI14 uses Wilder-smoothed average gains and losses across the full series
   assert.match(engine, /if\(!Number\.isInteger\(period\)\|\|period<1\|\|values\.length<period\+1\)return null/);
 });
 
+test('watch_context uses fresh owner MT5 candles when public OHLC is missing or stale', () => {
+  assert.match(source, /if\(bars\.length<30\|\|watchStale\)\{[\s\S]*?getBrokerBars\(admin,userId,symbol,watchTf,interval\)/);
+  assert.match(source, /brokerAge<=/);
+  assert.match(source, /bars=broker\.bars;feedSource=broker\.source/);
+  assert.match(source, /watch_context MT5 fallback unavailable/);
+  assert.match(source, /\.eq\("user_id",userId\)\.eq\("enabled",true\)/);
+});
+
 test('watch_context candle analysis does not wait for the independent live quote provider', () => {
   assert.match(source, /const brokerQuote=\(body\.action==="broker_quote"\|\|body\.action==="smc_multi_timeframe"\)\?await getBrokerQuote\(admin,userId,symbol\):null/);
   assert.match(source, /if\(body\.action==="broker_quote"\) return reply\(\{symbol,broker_quote:brokerQuote,generated_at:new Date\(\)\.toISOString\(\)\}\)/);
