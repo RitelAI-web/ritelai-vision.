@@ -78,3 +78,14 @@ Date: 2026-12-28 (Asia/Jakarta)
   - GitHub Pages run `52264523285` (run #1162), job `build-and-deploy`.
 - Both jobs were still queued at the latest status check. Regression/build results and deployment are therefore pending, not passed.
 - Direct public retrieval of `https://ritelai-web.github.io/ritelai-vision./` was attempted again and remained inaccessible to the external fetcher; served commit cannot yet be confirmed.
+
+
+## Scheduled run 6 — 2026-12-28 17:17 WIB
+- Scope rechecked: only `RitelAI-web/ritelai-vision.`; ORBITRA, FlashSale and Vercel untouched.
+- Public web search for the exact project did not find the target; direct GitHub Pages URL and Actions page retrieval were attempted and returned inaccessible errors. Search surfaced unrelated retail AI pages, not this trading repository; those were not used as project evidence.
+- Connected GitHub inspection confirmed commit `87c3129b0a7c0be982da1b3fe001b8f443911455` had two failed workflows: Pages run `52264523285` and Android run `52264523262`. Both stopped at regression tests; deploy/build packaging steps were skipped.
+- Root cause from job logs: two new assertions were stale relative to the actual renderer. The live-valid timeframe filter is expressed as `filter(x=>x&&x.status==='ok'...)`, not `row.status`; the open-state CSS selector targets the `details[open]` parent, not `summary[open]`.
+- Corrected only the regression assertions in `tests/mobile-shell-regression.test.mjs`; no production behavior was changed. Fix commit: `2b70b2e87e2a4690eea0b5bd8a6108ea304c96e6`.
+- The full prior Android suite had 169 tests: 167 passed, 2 failed (the two stale assertions above). Pages validation passed, but the regression step failed, so no deployment occurred. Android packaging was skipped.
+- Workflow lookup for the test-fix commit returned no push runs at check time. Tests/build and deployment for the fix remain unverified; do not claim success. Next: inspect Actions for the fix commit, run/re-run the repository's existing Pages and APK workflows if available, and only deploy after regression passes.
+- External live URL remains inaccessible to the web fetcher; served commit verification and physical Android tap/scroll testing remain outstanding. Instrument schedule unchanged: XAUUSD weekdays, BTCUSD weekends.
