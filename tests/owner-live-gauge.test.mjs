@@ -129,12 +129,15 @@ test('target lifecycle compare-and-set conflict returns persisted state and emit
  assert.doesNotMatch(block,/\}\s*updated\.push\(\{\.\.\.p,\.\.\.patch/);
 });
 
-test('RTL framework executes four evidence gates from the validated MTF snapshot', () => {
+test('RTL framework executes five evidence gates including structural risk/reward from the validated MTF snapshot', () => {
   assert.match(html, /function renderRTLFromSMC\(data,symbol\)/);
   assert.match(html, /top-down bias/);
   assert.match(html, /reaction zone/);
   assert.match(html, /entry confirmation/);
   assert.match(html, /live quote/);
+  assert.match(html, /risk\/reward/);
+  assert.match(html, /const gates=\[allAligned,hasZone&&touched,confirmation,live,riskReward\]/);
+  assert.match(html, /planAvailable\?' Referensi \(bukan entry aktif\)/);
   assert.match(html, /renderRLMFromSMC\(data,symbol\);renderRTLFromSMC\(data,symbol\)/);
   assert.doesNotMatch(html, /ownerRtlStatus\)rtlStatus\.textContent='RTL · KERANGKA · FILTER BELUM DIJALANKAN'/);
 });
