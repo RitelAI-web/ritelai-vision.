@@ -7352,7 +7352,7 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
   const host=$('ozfV18MethodList');
   if(host)host.innerHTML=methods.length?methods.map(m=>'<div class="v18-method"><div class="flex justify-between gap-2"><b class="text-xs">'+esc(m.method||'Metode')+' · '+esc(m.tf||'TF')+'</b><b class="text-xs" style="color:'+(String(m.bias).toUpperCase()==='BULLISH'?'#08764e':String(m.bias).toUpperCase()==='BEARISH'?'#b4233b':'#946200')+'">'+esc(m.bias||'NEUTRAL')+'</b></div><p class="v18-muted text-[11px] mt-1">'+esc(m.detail||'Alasan tidak disediakan engine.')+'</p><small class="v18-muted">'+(m.active?'AKTIF':'TIDAK AKTIF')+' · bobot '+(Number(m.weight)||0).toFixed(1)+'</small></div>').join(''):'<p class="v18-muted text-xs">'+(fresh?'Engine belum mengirim metode pada snapshot ini.':'Memperbarui snapshot market; menunggu candle fresh.')+'</p>';
  }
- function start(){tick();setInterval(tick,2000);const observer=new MutationObserver(()=>mount());observer.observe(document.body,{childList:true,subtree:true});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();})();
+ function start(){tick();setInterval(tick,5000);const observer=new MutationObserver(()=>mount());observer.observe(document.body,{childList:true,subtree:true});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();})();
 </script>
 
 
