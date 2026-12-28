@@ -357,3 +357,12 @@ test('multi-timeframe OHLC providers are queried concurrently so a slow primary 
   assert.match(source, /candidates\.sort\(\(a,b\)=>a\.age-b\.age\)/);
   assert.match(source, /value\.bars\.length>=30&&fresh/);
 });
+
+test('MT5 broker candles reject malformed OHLC rows and require 30 valid unique timestamps', () => {
+  const engine = fs.readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+  assert.match(engine, /const byTime=new Map<string,Bar>\(\)/);
+  assert.match(engine, /!\[bar\.open,bar\.high,bar\.low,bar\.close\]\.every\(v=>Number\.isFinite\(v\)&&v>0\)/);
+  assert.match(engine, /bar\.high<Math\.max\(bar\.open,bar\.close\)\|\|bar\.low>Math\.min\(bar\.open,bar\.close\)/);
+  assert.match(engine, /if\(bars\.length<30\)return null/);
+  assert.match(engine, /const duration=mins\[timeframe\];if\(!duration\)return null/);
+});
