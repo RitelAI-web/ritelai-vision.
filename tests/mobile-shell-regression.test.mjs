@@ -34,7 +34,8 @@ test('Zero Floating speedometer samples local state without a 2-second DOM polli
 
 
 test('market bias and speedometer retain directional reference when candles are stale without enabling live methods', () => {
-  const bias = html.slice(html.indexOf('function updateOwnerAutoBias'), html.indexOf('function renderRTLFromSMC'));
+  const biasStart = html.indexOf('function updateOwnerAutoBias');
+  const bias = html.slice(biasStart, biasStart + 14000);
   assert.match(bias, /referenceRows=rows\.filter\(x=>\(x\.status==='ok'\|\|x\.status==='stale'\)/);
   assert.match(bias, /const tfScores=referenceRows\.map/);
   assert.match(bias, /weighted\.valid_timeframes\)>0/);
