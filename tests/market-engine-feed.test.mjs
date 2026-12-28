@@ -381,9 +381,11 @@ test('watch_context diagnostics distinguish candle source from the separate brok
 
 test('WIB instrument schedule routes real instants across Jakarta midnight and weekends', () => {
   const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const match = page.match(/function ritelScheduledSymbol\\(at=new Date\\(\\)\\)\\s*\\{[\\s\\S]*?\\n\\}/);
-  assert.ok(match, 'single WIB schedule function exists');
-  const schedule = vm.runInNewContext(`${match[0]}; ritelScheduledSymbol`, { Intl, Date });
+  const start = page.indexOf('function ritelScheduledSymbol(at=new Date())');
+  const end = page.indexOf('\\n}', start);
+  assert.ok(start >= 0 && end > start, 'single WIB schedule function exists');
+  const scheduleSource = page.slice(start, end + 2);
+  const schedule = vm.runInNewContext(`${scheduleSource}; ritelScheduledSymbol`, { Intl, Date });
   const cases = [
     ['2026-12-28T16:59:59Z', 'XAUUSD'], // Monday 23:59 WIB
     ['2026-12-28T17:00:00Z', 'XAUUSD'], // Tuesday 00:00 WIB
@@ -395,6 +397,6 @@ test('WIB instrument schedule routes real instants across Jakarta midnight and w
   for (const [instant, expected] of cases) {
     assert.equal(schedule(new Date(instant)), expected, instant);
   }
-  assert.match(page, /const scheduled=ritelScheduledSymbol\\(\\)/);
-  assert.match(page, /if\\(symbol!==scheduled\\)symbol=scheduled/);
+  assert.ok(page.includes('const scheduled=ritelScheduledSymbol()'));
+  assert.ok(page.includes('if(symbol!==scheduled)symbol=scheduled'));
 });
