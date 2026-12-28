@@ -29,5 +29,5 @@ test('Zero Floating speedometer samples local state without a 2-second DOM polli
   assert.ok(block, 'owner speedometer script exists');
   assert.match(block, /setInterval\(tick,5000\)/);
   assert.doesNotMatch(block, /setInterval\(tick,2000\)/);
-  assert.match(block, /Date\.now\(\)-(window\.__ozfV18LastRefreshAt\|\|0\)>30000/);
+  assert.ok(block.includes('Date.now()-(window.__ozfV18LastRefreshAt||0)>30000'));
 });
