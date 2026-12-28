@@ -64,7 +64,7 @@ test('RLM shows sweep-derived reference levels in WATCH while keeping activation
   assert.match(page, /ownerRlmEntry',referencePlan\?fmt\(entry\)/);
   assert.match(page, /RLM · WATCH · LEVEL REFERENSI · TIDAK AKTIF/);
   assert.match(page, /Level Entry\/SL\/TP ditampilkan sebagai referensi dari candle tertutup; bukan entry aktif/);
-  assert.match(page, /const ready=side!=='WAIT'&&live&&total>=8&&allGates&&microBreak&&Number\.isFinite\(rr\)&&rr>=2/);
+  assert.match(page, /ready=side!=='WAIT'&&live&&total>=8&&allGates&&microBreak&&Number\.isFinite\(rr\)&&rr>=2/);
 });
 
 test('RTL displays structural reference levels but requires five gates including minimum 1:2 RR for READY', () => {
