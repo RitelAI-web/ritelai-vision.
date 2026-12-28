@@ -563,6 +563,19 @@ Deno.serve(async(req)=>{
      if(fallback.length>=30&&Number.isFinite(fallbackAge)&&fallbackAge>=0&&fallbackAge<=(watchSpan[watchTf]||900000)*3&&(bars.length<30||watchStale||fallbackAge<watchAge)){bars=fallback;feedSource="BINANCE_BTCUSDT_FALLBACK";}
     }catch(e){binanceFallbackError=e instanceof Error?e.message:"Binance BTC OHLC fallback gagal";}
    }
+   // Owner MT5 candle fallback: use only a recently-heartbeating, enabled device
+   // and accept its closed candles only when they improve the current feed.
+   if(bars.length<30||watchStale){
+    try{
+     const broker=await getBrokerBars(admin,userId,symbol,watchTf,interval);
+     if(broker?.bars?.length){
+      const brokerAge=Date.now()-Date.parse(broker.bars[broker.bars.length-1].openTime);
+      if(Number.isFinite(brokerAge)&&brokerAge>=0&&brokerAge<=(watchSpan[watchTf]||900000)*3&&(bars.length<30||watchStale||brokerAge<watchAge)){
+       bars=broker.bars;feedSource=broker.source;
+      }
+     }
+    }catch(e){console.warn("market-engine watch_context MT5 fallback unavailable",{symbol,timeframe:watchTf,error:e instanceof Error?e.message:String(e)});}
+   }
    if(bars.length<30){
     try{
      const cached=await admin.from("market_ohlc_bars").select("open_time,open,high,low,close").eq("symbol",symbol).eq("timeframe",interval).order("open_time",{ascending:false}).limit(1500);
