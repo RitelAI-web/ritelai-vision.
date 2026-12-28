@@ -58,3 +58,19 @@ test('AI analysis cards surface directional method references separately from th
   assert.match(page, /Level berbasis candle tertutup dan ATR; bukan order, bukan sinyal aktif/);
   assert.match(page, /referensi metode/);
 });
+
+test('RLM shows sweep-derived reference levels in WATCH while keeping activation behind live quote and all gates', () => {
+  assert.match(page, /const referencePlan=side!=='WAIT'/);
+  assert.match(page, /ownerRlmEntry',referencePlan\?fmt\(entry\)/);
+  assert.match(page, /RLM · WATCH · LEVEL REFERENSI · TIDAK AKTIF/);
+  assert.match(page, /Level Entry\/SL\/TP ditampilkan sebagai referensi dari candle tertutup; bukan entry aktif/);
+  assert.match(page, /const ready=side!=='WAIT'&&live&&total>=8&&allGates&&microBreak&&Number\.isFinite\(rr\)&&rr>=2/);
+});
+
+test('RTL displays structural reference levels but requires five gates including minimum 1:2 RR for READY', () => {
+  assert.match(page, /const planAvailable=direction!=='WAIT'&&hasZone/);
+  assert.match(page, /const gates=\[allAligned,hasZone&&touched,confirmation,live,riskReward\]/);
+  assert.match(page, /const ready=passed===5/);
+  assert.match(page, /Referensi \(bukan entry aktif\): Entry/);
+  assert.match(page, /risk\/reward '\+\(riskReward\?'minimal 1:2':'belum valid'\)/);
+});
