@@ -15,10 +15,20 @@ async function getBrokerBars(admin:any,userId:string,symbol:string,timeframe:str
   .eq("device_id",dev.id).eq("symbol",dev.symbol_name).eq("timeframe",timeframe)
   .order("open_time",{ascending:false}).limit(180);
  if(error||!data||data.length<30)return null;
- const bars=data.reverse().map((b:any)=>({openTime:b.open_time,open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),tickVolume:Number(b.tick_volume||0)}));
+ const byTime=new Map<string,Bar>();
+ for(const b of data){
+  const bar:Bar={openTime:String(b.open_time||""),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),tickVolume:Number(b.tick_volume||0)};
+  const stamp=Date.parse(bar.openTime);
+  if(!Number.isFinite(stamp)||![bar.open,bar.high,bar.low,bar.close].every(v=>Number.isFinite(v)&&v>0))continue;
+  if(bar.high<Math.max(bar.open,bar.close)||bar.low>Math.min(bar.open,bar.close)||bar.high<bar.low)continue;
+  byTime.set(new Date(stamp).toISOString(),bar);
+ }
+ const bars=Array.from(byTime.values()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
+ if(bars.length<30)return null;
  const mins:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440,W1:10080};
+ const duration=mins[timeframe];if(!duration)return null;
  const age=Date.now()-Date.parse(bars[bars.length-1].openTime);
- if(!Number.isFinite(age)||age<0||age>mins[timeframe]*60000*3)return null;
+ if(!Number.isFinite(age)||age<0||age>duration*60000*3)return null;
  return {bars,source:"MT5_BROKER",device_id:dev.id,last_seen_at:dev.last_seen_at};
 }
 
