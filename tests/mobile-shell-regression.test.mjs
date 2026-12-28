@@ -38,7 +38,9 @@ test('market bias and speedometer retain directional reference when candles are 
   assert.match(bias, /referenceRows=rows\.filter\(x=>\(x\.status==='ok'\|\|x\.status==='stale'\)/);
   assert.match(bias, /const tfScores=referenceRows\.map/);
   assert.match(bias, /weighted\.valid_timeframes\)>0/);
-  const gauge = html.match(/<script id="ritelai-owner-zero-v18">([\\s\\S]*?)<\\/script>/)?.[1] ?? '';
+  const gaugeStart = html.indexOf('<script id="ritelai-owner-zero-v18">');
+  const gaugeEnd = html.indexOf('</script>', gaugeStart);
+  const gauge = html.slice(gaugeStart, gaugeEnd);
   assert.match(gauge, /r\?\.status==='ok'\|\|r\?\.status==='stale'/);
   assert.match(gauge, /const liveRows=validRows\.filter\(r=>r\.status==='ok'\)/);
   assert.match(gauge, /const methods=liveRows\.filter/);
