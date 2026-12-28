@@ -376,3 +376,14 @@ test('watch_context diagnostics distinguish candle source from the separate brok
   assert.match(source, /Candle referensi berasal dari \"\+feedSource\+\"; quote live diperiksa terpisah/);
   assert.match(source, /Harga quote broker disediakan terpisah; level tetap referensi analisis/);
 });
+
+
+test('WIB instrument schedule is a single enforced source: XAUUSD weekdays, BTCUSD weekends', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /function ritelScheduledSymbol\(at=new Date\(\)\)/);
+  assert.match(page, /timeZone:'Asia\/Jakarta',weekday:'short'/);
+  assert.match(page, /weekday==='Sat'\|\|weekday==='Sun'\?'BTCUSD':'XAUUSD'/);
+  assert.match(page, /const scheduled=ritelScheduledSymbol\(\)/);
+  assert.match(page, /if\(symbol!==scheduled\)symbol=scheduled/);
+  assert.match(page, /function ritelApplyScheduledSymbol\(\)/);
+});
