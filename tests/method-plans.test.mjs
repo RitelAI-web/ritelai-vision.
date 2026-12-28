@@ -29,7 +29,7 @@ test('method reference plans use directional side, ATR stop, and 1R/2R/3R target
 });
 
 test('Owner method workbench visibly exposes plan status and expandable Entry/SL/TP levels', () => {
-  assert.match(page, /plan=m\\.setup_plan/);
+  assert.match(page, /plan=m\.setup_plan/);
   assert.match(page, /<details class="rv-method-plan">/);
   assert.match(page, /Ref '\+priceFmt\(plan\.reference_entry\)/);
   assert.match(page, /priceFmt\(plan\.sl\)/);
