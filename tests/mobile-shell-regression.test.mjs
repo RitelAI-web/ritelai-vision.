@@ -47,3 +47,27 @@ test('market bias and speedometer retain directional reference when candles are 
   assert.match(gauge, /const methods=liveRows\.filter/);
   assert.match(gauge, /REFERENSI TERTUNDA/);
 });
+
+
+test('Owner method results group timeframes into accessible disclosures', () => {
+  const start = html.indexOf('function renderMethods()');
+  const end = html.indexOf('window.__ritelaiRenderSignals=render', start);
+  const renderer = html.slice(start, end);
+  assert.match(renderer, /<details class="rv-method-tf" data-method-tf-key=/);
+  assert.match(renderer, /<summary class="rv-method-tf-summary">/);
+  assert.match(renderer, /rv-method-tf-content/);
+  assert.match(renderer, /openTimeframes=new Set\(Array\.from\(host\.querySelectorAll\('details\[data-method-tf-key\]\[open\]'\)\)/);
+  assert.match(renderer, /node\.open=true/);
+  assert.match(html, /#rvMethodResults \.rv-method-tf-summary\[open\]/);
+  assert.match(html, /#rvMethodResults \.rv-method-tf\[open\]>.rv-method-tf-summary:after/);
+});
+
+test('timeframe grouping keeps method-level plan disclosures and live validation gates', () => {
+  const start = html.indexOf('function renderMethods()');
+  const end = html.indexOf('window.__ritelaiRenderSignals=render', start);
+  const renderer = html.slice(start, end);
+  assert.match(renderer, /details class="rv-method-plan"/);
+  assert.match(renderer, /row\.status==='ok'/);
+  assert.match(renderer, /data-method-tf-key/);
+  assert.match(renderer, /data-method-plan-key/);
+});
