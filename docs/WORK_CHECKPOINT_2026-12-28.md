@@ -101,3 +101,14 @@ Date: 2026-12-28 (Asia/Jakarta)
 - Deploy workflow reports success for the fix commit, but external served-page retrieval failed; the live served HTML/commit is not independently confirmed. Android physical tap/scroll testing remains outstanding.
 - Next: continue focused audit of Zero Floating candidate/position/history state transitions and summary data consistency; only modify production code for a reproducible defect, add a targeted regression test, then rely on the same required Pages/APK workflows.
 - Instrument schedule unchanged: XAUUSD Monday–Friday; BTCUSD Saturday–Sunday. ORBITRA and FlashSale untouched; Vercel not used.
+## Owner screenshot follow-up — 2026-12-28 18:19 WIB
+- Owner screenshots confirm three user-visible failures remain: RLM Auto Scoring shows no SMC candle snapshot; Auto Market Bias has a live quote but no multi-timeframe candle bias; Signals speedometer shows no data.
+- Root-cause inspection: getBrokerBars(admin,userId,symbol,timeframe,interval) already exists in supabase/functions/market-engine/index.ts and securely selects fresh OHLC only from the authenticated user's enabled, recently-seen MT5 device, but the smc_multi_timeframe provider fallback chain never called it. The route only tried BiQuote, Yahoo, and Binance (BTC only), then cache.
+- Production fix: add this existing authenticated MT5 OHLC helper as a final provider candidate for each timeframe. It still requires matching symbol, active device seen within 30 seconds, >=30 closed candles, and timeframe freshness; it does not fabricate candles or bypass SMC authorization.
+- Added explicit mt5_error diagnostics when the MT5 fallback cannot supply enough fresh bars, so the UI can explain why it remains waiting instead of hiding the cause.
+- Regression test added to assert the authenticated MT5 fallback is wired into the multi-timeframe provider chain and diagnostic.
+- Commits: engine a8e0eaa93e2e7e6f2cba10e50bf01688ffbbad9f; regression f573daec6e1f116b1de78e17057a74215089a45c.
+- Changed files: supabase/functions/market-engine/index.ts, tests/mobile-shell-regression.test.mjs.
+- Tests/build/deploy: not yet verified at checkpoint time. The function deployment is also not yet verified; Pages deploy alone would not publish this Supabase Edge Function change.
+- Blockers: confirm CI runs and function deployment mechanism; if no automatic Supabase function deploy exists, deploy only through the repository's documented Supabase workflow after required tests pass. Owner needs a fresh enabled MT5 device for this fallback to return bars; public providers/cache remain alternative sources.
+- Next: inspect GitHub Actions for the two commits, run regression tests/build, verify Supabase function deployment (not Vercel), then request a new market scan and confirm non-empty timeframe rows propagate into RLM, Bias, and Speedometer. Instrument schedule remains XAUUSD weekdays and BTCUSD weekends.
