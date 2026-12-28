@@ -51,3 +51,10 @@ test('method workbench avoids destructive 2.5-second re-renders and preserves ex
   assert.match(page, /const openPlans=new Set\(Array\.from\(host\.querySelectorAll\('details\[data-method-plan-key\]\[open\]'\)\)/);
   assert.match(page, /if\(openPlans\.has\(node\.dataset\.methodPlanKey\)\)node\.open=true/);
 });
+
+test('AI analysis cards surface directional method references separately from the main WAIT decision', () => {
+  assert.match(page, /const methodPlans=methods\.filter\(m=>m\.active&&m\.setup_plan/);
+  assert.match(page, /REFERENSI SETUP PER METODE · BELUM ENTRY/);
+  assert.match(page, /Level berbasis candle tertutup dan ATR; bukan order, bukan sinyal aktif/);
+  assert.match(page, /referensi metode/);
+});
