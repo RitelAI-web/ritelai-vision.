@@ -24,10 +24,19 @@ Date: 2026-12-28 (Asia/Jakarta)
 - GitHub Pages deploy step: succeeded for commit `c6b0d6f2d9260dc45ff1518491b55f91d4d4d845`.
 - Published URL reported by deployment: https://ritelai-web.github.io/ritelai-vision./
 - External live page verification: not confirmed in this run; web retrieval returned an access error/empty search.
-- Android APK workflow run: `52230397186`, still running at checkpoint time; dependency installation in progress. Android device tap testing has not been performed.
+- Android APK workflow run: `52230397186` completed successfully; build, package-marker verification, and artifact upload passed.
+- APK artifact: `RitelAI-Android-debug-APK` (4,841,937 bytes), SHA-256 `b6a4a0906c2c857b3c1e4a61bfe46f39ea07f44ea40634aadfa7d521f6c7828a`; artifact expires 2027-01-27.
+- Android device tap testing has not been performed.
 
 ## Blockers / next
-1. Verify the published Pages URL and served commit after deployment.
-2. Check Android workflow through test, packaging, and artifact upload.
-3. Continue audit in the next run: Zero Floating lifecycle grouping/history, then market data freshness and remaining dashboard/method/chart/news/tools/navigation parity.
+1. GitHub Pages workflow `52230397119` completed successfully for the feature commit; external retrieval of the published URL remains inaccessible in this run, so served-commit verification is still outstanding.
+2. Android workflow `52230397186` completed successfully and uploaded the debug APK artifact; physical Android touch testing remains outstanding.
+3. Continue audit: Zero Floating lifecycle grouping/history, then market data freshness and remaining dashboard/method/chart/news/tools/navigation parity.
 4. Do not claim full acceptance until critical website flows are verified.
+
+## Scheduled run 2 — 2026-12-28 13:17 WIB
+- Rechecked current GitHub Actions state: Pages deploy and APK build are both successful for `c6b0d6f2d9260dc45ff1518491b55f91d4d4d845`.
+- Re-read the Zero Floating V18 renderer and mobile regression tests. The speedometer's 5-second UI tick is local snapshot rendering only; server refresh is guarded to at least 30 seconds and only runs for stale/missing snapshots. Stale rows are used for directional reference, while method confirmations are restricted to `status==='ok'` rows.
+- No additional production code change was made in this run because no new root-cause defect was confirmed in the reviewed block; avoid speculative UI changes.
+- Live URL retrieval attempted but inaccessible to the current external fetcher; deployment workflow success is verified, live served content is not.
+- Next smallest audit target: Zero Floating candidate/position/history grouping and repeatable lifecycle expand/collapse; verify source data and handlers before changing markup.
