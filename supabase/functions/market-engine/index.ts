@@ -16,7 +16,7 @@ async function getBrokerBars(admin:any,userId:string,symbol:string,timeframe:str
   .order("open_time",{ascending:false}).limit(180);
  if(error||!data||data.length<30)return null;
  const bars=data.reverse().map((b:any)=>({openTime:b.open_time,open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close),tickVolume:Number(b.tick_volume||0)}));
- const mins:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H4:240,D1:1440,W1:10080};
+ const mins:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440,W1:10080};
  const age=Date.now()-Date.parse(bars[bars.length-1].openTime);
  if(!Number.isFinite(age)||age<0||age>mins[timeframe]*60000*3)return null;
  return {bars,source:"MT5_BROKER",device_id:dev.id,last_seen_at:dev.last_seen_at};
