@@ -70,3 +70,11 @@ Date: 2026-12-28 (Asia/Jakarta)
 - Automated GitHub Actions lookup for push event at test commit returned no workflow runs at lookup time. Therefore tests/build and GitHub Pages deployment are not yet verified; no deploy-success claim is made.
 - Blocker: no workflow run surfaced for the new push commit, so regression execution and deployment status are pending. Recheck Actions; if workflow remains absent, inspect repository workflow configuration and use the existing supported CI path rather than bypassing tests.
 - Android physical touch testing remains outstanding. Instrument schedule unchanged: XAUUSD weekdays, BTCUSD weekends.
+
+
+### Run 5 follow-up — 16:17 WIB
+- Push-triggered workflows have now appeared for test commit `87c3129b0a7c0be982da1b3fe001b8f443911455`:
+  - Android APK run `52264523262` (run #713), job `build-apk`.
+  - GitHub Pages run `52264523285` (run #1162), job `build-and-deploy`.
+- Both jobs were still queued at the latest status check. Regression/build results and deployment are therefore pending, not passed.
+- Direct public retrieval of `https://ritelai-web.github.io/ritelai-vision./` was attempted again and remained inaccessible to the external fetcher; served commit cannot yet be confirmed.
