@@ -6206,7 +6206,14 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
    const summary='<div class="rv-method-summary"><div><b>'+active.length+'/'+all.length+'</b><small>Metode terhitung · semua TF</small></div><div><b>'+count('BULLISH')+'</b><small>Metode bullish</small></div><div><b>'+count('BEARISH')+'</b><small>Metode bearish</small></div><div><b>'+count('NEUTRAL')+'</b><small>Netral</small></div></div><section class="rv-confluence-meter rv-live-gauge"><div class="rv-confluence-meter-head"><div><b>Trend Bias · Multi-Method</b><small>Ringkasan bobot metode aktif lintas timeframe</small></div><strong>'+stance+'</strong></div><div class="rv-gauge-face"><div class="rv-gauge-arc"><i class="rv-gauge-needle" style="--needle-angle:'+(-90+bullShare*1.8)+'deg"></i><b class="rv-gauge-center">'+bullShare+'%</b></div><div class="rv-gauge-scale"><span>BEARISH 0%</span><span>NETRAL 50%</span><span>BULLISH 100%</span></div></div><div class="rv-meter-values"><span>BUY BIAS '+bullShare+'%</span><span>SELL BIAS '+bearShare+'%</span></div><p class="rv-gauge-conclusion"><b>Kesimpulan:</b> '+stanceText+'</p><small class="rv-meter-disclaimer">Persentase menunjukkan porsi bobot arah dari metode aktif, bukan peluang profit atau win rate. Metode netral: '+neutralW+'.</small></section>';
    const sections=ready.map(row=>{
     const ms=row.confluence.methods,a=ms.filter(m=>m.active),decision=String(row.confluence.decision||'WAIT').toUpperCase(),trend=String(row.trend||'SIDEWAYS').toUpperCase(),dc=decision==='BUY'?'bull':decision==='SELL'?'bear':'neutral',tc=trend==='BULLISH'?'bull':trend==='BEARISH'?'bear':'neutral';
-    const cards=ms.map(m=>{const b=String(m.bias||'NEUTRAL').toUpperCase(),c=b==='BULLISH'?'bull':b==='BEARISH'?'bear':'neutral',w=Number(m.weight)||0;return '<article class="rv-method-card rv-method-live '+c+'"><div class="flex items-center justify-between gap-2"><b>'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+c+'">'+safe(b)+'</span></div><div class="rv-method-weight"><span>Bobot kontribusi</span><b>'+w.toFixed(1)+'</b></div><div class="rv-method-weight-track"><i style="width:'+Math.max(0,Math.min(100,w))+'%"></i></div><p><b>Alasan:</b> '+safe(m.detail||'Data belum cukup untuk memberi alasan teknikal.')+'</p><small>'+(m.active?'DIHITUNG DARI CANDLE':'MENUNGGU DATA VALID')+' · '+safe(row.timeframe)+'</small></article>';}).join('');
+    const priceFmt=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
+    const cards=ms.map(m=>{
+     const b=String(m.bias||'NEUTRAL').toUpperCase(),c=b==='BULLISH'?'bull':b==='BEARISH'?'bear':'neutral',w=Number(m.weight)||0,plan=m.setup_plan;
+     const planMarkup=plan?
+      '<details class="rv-method-plan"><summary><b class="rv-method-bias '+(plan.side==='BUY'?'bull':'bear')+'">'+safe(plan.status)+' · '+safe(plan.side)+'</b><span>Ref '+priceFmt(plan.reference_entry)+' · bukan entry aktif</span></summary><div class="rv-method-plan-levels"><span>Zona '+priceFmt(plan.entry_zone?.low)+' – '+priceFmt(plan.entry_zone?.high)+'</span><span>SL '+priceFmt(plan.sl)+'</span><span>TP1 '+priceFmt(plan.tp1)+'</span><span>TP2 '+priceFmt(plan.tp2)+'</span><span>TP3 '+priceFmt(plan.tp3)+'</span></div><p>'+safe(plan.reason||'Menunggu konfirmasi tambahan.')+'</p><small>ATR '+priceFmt(plan.atr)+' · Quote '+safe(plan.quote_status||'—')+(Number.isFinite(Number(plan.quote_age_seconds))?' · '+Math.round(Number(plan.quote_age_seconds))+' dtk':'')+' · TIDAK DIAKTIFKAN</small></details>':
+      '<div class="rv-method-plan rv-method-plan-wait"><b>WAIT · belum ada bias directional yang valid</b><small>Metode tetap dipantau; tidak dibuatkan level sintetis.</small></div>';
+     return '<article class="rv-method-card rv-method-live '+c+'"><div class="flex items-center justify-between gap-2"><b>'+safe(m.method||'Metode')+'</b><span class="rv-method-bias '+c+'">'+safe(b)+'</span></div><div class="rv-method-weight"><span>Bobot kontribusi</span><b>'+w.toFixed(1)+'</b></div><div class="rv-method-weight-track"><i style="width:'+Math.max(0,Math.min(100,w))+'%"></i></div><p><b>Alasan:</b> '+safe(m.detail||'Data belum cukup untuk memberi alasan teknikal.')+'</p>'+planMarkup+'<small>'+(m.active?'DIHITUNG DARI CANDLE':'MENUNGGU DATA VALID')+' · '+safe(row.timeframe)+'</small></article>';
+    }).join('');
     return '<section class="rv-method-tf"><header><b>'+safe(row.timeframe)+'</b><small> · '+a.length+'/'+ms.length+' aktif</small><strong class="rv-method-bias '+tc+'">BIAS '+safe(trend)+'</strong><strong class="rv-method-bias '+dc+'">ENTRY '+safe(decision)+'</strong></header><div class="rv-method-tf-grid">'+cards+'</div><p class="text-xs muted mt-2">'+safe(row.confluence.reason||'Alasan entry belum tersedia.')+'</p></section>';
    }).join('');
    host.innerHTML=summary+sections;
@@ -7692,5 +7699,18 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
 })();
 </script>
 
+<style id="ritelai-method-plan-readability-v1">
+#rvMethodWorkbench .rv-method-plan{margin-top:10px;padding:10px;border:1px solid #cbd9e6;border-radius:11px;background:#f4f8fc;color:#26384d}
+#rvMethodWorkbench .rv-method-plan summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;cursor:pointer;list-style:none}
+#rvMethodWorkbench .rv-method-plan summary::-webkit-details-marker{display:none}
+#rvMethodWorkbench .rv-method-plan summary span{font-size:10px;color:#52677c}
+#rvMethodWorkbench .rv-method-plan-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px;font-size:10px;font-weight:700}
+#rvMethodWorkbench .rv-method-plan p{margin-top:8px;font-size:10px;line-height:1.5;color:#52677c}
+#rvMethodWorkbench .rv-method-plan small{display:block;margin-top:6px;color:#60748a;font-size:9px}
+#rvMethodWorkbench .rv-method-plan-wait{display:grid;gap:4px}
+#rvMethodWorkbench .rv-method-plan-wait b{font-size:10px}
+#rvMethodWorkbench .rv-method-plan-wait small{font-size:9px;color:#60748a}
+@media(max-width:560px){#rvMethodWorkbench .rv-method-plan-levels{grid-template-columns:1fr 1fr}}
+</style>
 </body>
 </html>
