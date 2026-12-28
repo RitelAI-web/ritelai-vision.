@@ -22,3 +22,12 @@ test('drawer state synchronizes visibility, pointer access and accessibility', (
   assert.match(shell, /setA11y\(menu,menuHidden\)/);
   assert.match(shell, /setA11y\(backdrop,!opened\)/);
 });
+
+
+test('Zero Floating speedometer samples local state without a 2-second DOM polling loop', () => {
+  const block = html.match(/<script id="ritelai-owner-zero-v18">([\\s\\S]*?)<\\/script>/)?.[1] ?? '';
+  assert.ok(block, 'owner speedometer script exists');
+  assert.match(block, /setInterval\\(tick,5000\\)/);
+  assert.doesNotMatch(block, /setInterval\\(tick,2000\\)/);
+  assert.match(block, /Date\\.now\\(\\)-(window\\.__ozfV18LastRefreshAt\\|\\|0\\)>30000/);
+});
