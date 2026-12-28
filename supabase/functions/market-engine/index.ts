@@ -373,6 +373,7 @@ Deno.serve(async(req)=>{
     let biquoteError:string|null=null;
     let yahooFallbackError:string|null=null;
     let binanceFallbackError:string|null=null;
+    let mt5FallbackError:string|null=null;
     const timeframeMs:Record<string,number>={M1:60000,M5:300000,M15:900000,M30:1800000,H1:3600000,H2:7200000,H4:14400000,H8:28800000,H12:43200000,D1:86400000,W1:604800000};
     const requestBars=async()=>{
      const primary=async()=>{
@@ -395,14 +396,17 @@ Deno.serve(async(req)=>{
      };
      const yahoo=async()=>{const result=await getYahooOhlc(symbol,label);if(!result.length)throw Error("Yahoo tidak mengembalikan candle tertutup.");return {bars:result,source:"YAHOO_FINANCE_FALLBACK"};};
      const binance=async()=>{const result=await getBinanceOhlc(symbol,label);if(!result.length)throw Error("Binance tidak mengembalikan candle tertutup.");return {bars:result,source:"BINANCE_BTCUSDT_FALLBACK"};};
-     const jobs=[primary(),yahoo(),...(symbol==="BTCUSD"?[binance()]:[])];
+     // A recently-seen, authenticated MT5 device is a first-class OHLC fallback.
+     // The helper enforces device ownership, symbol match, >=30 bars and timeframe freshness.
+     const mt5=async()=>{const result=await getBrokerBars(admin,userId,symbol,label,interval);if(!result?.bars?.length)throw Error("Tidak ada candle MT5 fresh untuk simbol/timeframe ini.");return {bars:result.bars,source:result.source};};
+     const jobs=[primary(),yahoo(),...(symbol==="BTCUSD"?[binance()]:[]),mt5()];
      const settled=await Promise.allSettled(jobs);
-     const names=["BiQuote","Yahoo Finance","Binance BTCUSDT"];
+     const names=["BiQuote","Yahoo Finance","Binance BTCUSDT","MT5 broker"];
      const candidates:{bars:Bar[];source:string;age:number}[]=[];
      settled.forEach((item,i)=>{
       if(item.status==="rejected"){
        const message=item.reason instanceof Error?item.reason.message:String(item.reason);
-       if(i===0)biquoteError=message;else if(i===1)yahooFallbackError=message;else binanceFallbackError=message;
+       if(i===0)biquoteError=message;else if(i===1)yahooFallbackError=message;else if(symbol==="BTCUSD"&&i===2)binanceFallbackError=message;else mt5FallbackError=message;
        return;
       }
       const value=item.value,latest=value.bars[value.bars.length-1],age=latest?Date.now()-Date.parse(latest.openTime):Infinity;
@@ -410,7 +414,8 @@ Deno.serve(async(req)=>{
       if(value.bars.length>=30&&fresh)candidates.push({bars:value.bars,source:value.source,age});
       else if(i===0)biquoteError="BiQuote candle tidak cukup/terlambat: "+value.bars.length+" candle.";
       else if(i===1)yahooFallbackError="Yahoo candle tidak cukup/terlambat: "+value.bars.length+" candle.";
-      else binanceFallbackError="Binance candle tidak cukup/terlambat: "+value.bars.length+" candle.";
+      else if(symbol==="BTCUSD"&&i===2)binanceFallbackError="Binance candle tidak cukup/terlambat: "+value.bars.length+" candle.";
+      else mt5FallbackError="MT5 candle tidak cukup/terlambat: "+value.bars.length+" candle.";
      });
      candidates.sort((a,b)=>a.age-b.age);
      if(candidates.length){bars=candidates[0].bars;feedSource=candidates[0].source;}
@@ -444,7 +449,7 @@ Deno.serve(async(req)=>{
       }
      }catch(cacheError){console.error("market-engine hourly aggregate fallback failed",{symbol,timeframe:label,error:cacheError instanceof Error?cacheError.message:"hourly cache read failed"});}
     }
-    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance + Binance BTCUSDT + verified OHLC cache",fallback_error:yahooFallbackError,binance_error:binanceFallbackError,reason:"Belum tersedia minimal 30 candle tertutup yang valid."}};
+    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance + Binance BTCUSDT + authenticated MT5 + verified OHLC cache",fallback_error:yahooFallbackError,binance_error:binanceFallbackError,mt5_error:mt5FallbackError,reason:"Belum tersedia minimal 30 candle tertutup yang valid dari feed publik, cache, atau perangkat MT5 terhubung."}};
     let persistence:any=null;
     try{persistence=await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){persistence={stored:0,error:e instanceof Error?e.message:"Database candle write failed"};console.error("market-engine candle persistence failed",{symbol,timeframe:label,error:persistence.error});}
     const last=bars[bars.length-1],closes=bars.map(b=>b.close),e20=ema(closes,20),e50=ema(closes,50);
