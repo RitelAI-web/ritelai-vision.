@@ -125,3 +125,15 @@ Date: 2026-12-28 (Asia/Jakarta)
 - Verifikasi ulang untuk commit perbaikan terbaru belum tersedia; belum mengklaim test pass/deploy website baru.
 - Langkah berikutnya: jalankan ulang regression tests; setelah lulus, deploy Pages/APK; verifikasi respons market-engine per simbol/timeframe dan pastikan UI menerima snapshot yang sama.
 - Batasan: MT5 fallback hanya aktif bila perangkat Owner terautentikasi, enabled, heartbeat <=30 detik, dan memiliki >=30 candle tertutup fresh. Tanpa kondisi itu, sumber publik/cache harus menyediakan data; UI tidak boleh membuat sinyal palsu.
+
+
+## Run 8 — 2026-12-28 19:17 WIB (verifikasi lanjutan)
+- Public lookup: pencarian web dengan query singkat RitelAI Chart Vision GitHub Pages tidak menemukan sumber resmi yang cocok; percobaan membuka URL Pages `https://ritelai-web.github.io/ritelai-vision./` gagal di web viewer (URL tidak dapat diakses), sehingga status halaman live tidak dapat dikonfirmasi lewat web pada run ini.
+- GitHub repo yang diperiksa tetap `RitelAI-web/ritelai-vision.` (titik terminal adalah bagian nama repo). Commit terbaru yang terlihat: `b270eb1c8f51f288be63b9e73838464c2ca88221`.
+- Verifikasi isi sumber: kedua assertion provider-chain dalam `tests/market-engine-feed.test.mjs` sekarang cocok dengan pemanggilan `mt5()`; map freshness di `supabase/functions/market-engine/index.ts` mencakup M1/M5/M15/M30/H1/H2/H4/H8/H12/D1/W1.
+- Script tes repository adalah `npm test` → `node --test tests/*.test.mjs`.
+- Tidak ada workflow run yang dikembalikan untuk commit `af48740`, `0b911bd`, atau checkpoint `b270eb1` melalui pencarian workflow-run berdasarkan commit SHA; jadi belum ada bukti bahwa test suite terbaru benar-benar dijalankan setelah dua assertion diperbaiki.
+- Upaya menjalankan clone/test dari runtime ini terblokir karena koneksi DNS ke github.com tidak tersedia. Tidak mengklaim test lulus, build berhasil, atau website sudah ter-deploy.
+- Tidak ada file aplikasi tambahan diubah pada run ini; checkpoint ini satu-satunya file yang diperbarui.
+- Blocker: perlu CI GitHub Actions untuk menjalankan `npm test` pada HEAD terbaru, lalu Pages deploy dan verifikasi live URL. Perbaikan backend sebelumnya juga perlu dikonfirmasi di deployment Supabase; run Supabase sebelumnya sukses pada kode sebelum assertion diperbarui.
+- Next: setelah CI memberi hasil hijau pada HEAD, periksa deployment Pages/URL dan verifikasi snapshot market-engine serta jadwal XAUUSD weekday/BTCUSD weekend tanpa mengubah aturan simbol.
