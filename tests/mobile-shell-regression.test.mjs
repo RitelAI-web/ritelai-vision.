@@ -71,3 +71,11 @@ test('timeframe grouping keeps method-level plan disclosures and live validation
   assert.match(renderer, /data-method-tf-key/);
   assert.match(renderer, /data-method-plan-key/);
 });
+
+test('market engine uses authenticated fresh MT5 OHLC as a multi-timeframe fallback', async () => {
+  const engine = readFileSync(new URL('../supabase/functions/market-engine/index.ts', import.meta.url), 'utf8');
+  assert.match(engine, /const mt5=async\(\)=>\{const result=await getBrokerBars\(admin,userId,symbol,label,interval\)/);
+  assert.match(engine, /const jobs=\[primary\(\),yahoo\(\),\.\.\.\(symbol==="BTCUSD"\?\[binance\(\)\]:\[\]\),mt5\(\)\]/);
+  assert.match(engine, /mt5_error:mt5FallbackError/);
+  assert.match(engine, /\.eq\("user_id",userId\).*\.eq\("enabled",true\)/s);
+});
