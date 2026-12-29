@@ -362,12 +362,11 @@ test('BTCUSD live quote can fall back to a timestamp-validated Binance aggregate
   assert.ok(source.includes('if(symbol==="BTCUSD")providers.push(parseBinance())'));
 });
 
-test('multi-timeframe OHLC providers fall back sequentially and stop at first fresh valid feed', () => {
-  assert.ok(source.includes('const providers=[primary,yahoo,...(symbol==="BTCUSD"?[binance]:[]),mt5]'));
-  assert.ok(source.includes("const value=await providers[i]()"));
-  assert.ok(source.includes("if(value.bars.length>=30&&fresh){bars=value.bars;feedSource=value.source;break;}"));
-  assert.ok(source.includes("const primaryStale="));
-  assert.ok(!source.includes("const settled=await Promise.allSettled(jobs)"));
+test('multi-timeframe OHLC providers run concurrently and keep the freshest valid result', () => {
+  assert.ok(source.includes('const jobs=[primary(),yahoo(),...(symbol==="BTCUSD"?[binance()]:[]),mt5()]'));
+  assert.ok(source.includes('const settled=await Promise.allSettled(jobs)'));
+  assert.ok(source.includes('candidates.sort((a,b)=>a.age-b.age)'));
+  assert.ok(source.includes('const primaryStale='));
 });
 
 test('MT5 broker candles reject malformed OHLC rows and require 30 valid unique timestamps', () => {
