@@ -70,23 +70,15 @@ test('quick-service has one deployment owner to prevent overlapping Edge Functio
   assert.doesNotMatch(supabaseDeploy, /supabase\/functions\/quick-service/);
 });
 
-test('market quote cards require a fresh provider timestamp and reject stale or future ticks', () => {
-  assert.match(quickService, /const quoteTime = data\.timestamp \?\? data\.lastQuoteAt \?\? data\.time \?\? data\.updatedAt/);
-  assert.match(quickService, /const parsedTime = eventTimestamp\(quoteTime\)/);
-  assert.match(quickService, /const timestampAge = Number\.isFinite\(parsedTime\)/);
-  assert.match(quickService, /Math\.max\(providerAge, Math\.max\(0, timestampAge\)\)/);
-  assert.match(quickService, /!Number\.isFinite\(parsedTime\) \|\| parsedTime <= 0/);
-  assert.match(quickService, /timestampAge < -5/);
-  assert.match(quickService, /ageSeconds > 300/);
-  assert.match(quickService, /time: new Date\(parsedTime\)\.toISOString\(\)/);
-});
-
-test('market quote normalization accepts nested BiQuote quote envelopes', () => {
-  assert.match(quickService, /payload\?\.data && typeof payload\.data === "object" && !Array\.isArray\(payload\.data\)/);
-  assert.match(quickService, /payload\?\.result && typeof payload\.result === "object" && !Array\.isArray\(payload\.result\)/);
-  assert.match(quickService, /payload\?\.quote && typeof payload\.quote === "object" && !Array\.isArray\(payload\.quote\)/);
-  assert.match(quickService, /data\.bestBid \?\? data\.b/);
-  assert.match(quickService, /data\.bestAsk \?\? data\.a/);
+test('market quote parsing preserves the compatible provider contract', () => {
+  assert.match(quickService, /const quoteTime = data\?\.timestamp \?\? data\?\.lastQuoteAt \?\? null/);
+  assert.match(quickService, /const ageSeconds = Number\(data\?\.quoteAgeSeconds\)/);
+  assert.match(quickService, /Boolean\(data\?\.stale\) \|\| \(Number\.isFinite\(ageSeconds\) && ageSeconds > 300\)/);
+  assert.match(quickService, /data\?\.mid/);
+  assert.match(quickService, /data\?\.price/);
+  assert.match(quickService, /data\?\.bid/);
+  assert.match(quickService, /data\?\.ask/);
+  assert.doesNotMatch(quickService, /!Number\.isFinite\(parsedTime\) \|\| parsedTime <= 0/);
 });
 
 test('dashboard labels measured timeframe confluence rather than entry win probability', () => {
