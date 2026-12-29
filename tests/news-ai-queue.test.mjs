@@ -19,6 +19,7 @@ test('Unanalyzed macro events are PENDING, never fabricated WAIT 100 percent', (
   assert.match(block, /bias: "PENDING"/);
   assert.match(block, /impacts: \[\]/);
   assert.match(block, /PENDING bukan keputusan WAIT/);
+  assert.match(block, /reason: reason \+ " Status PENDING bukan keputusan WAIT\."/);
   assert.doesNotMatch(block, /bias: "WAIT", buyPct: 0, sellPct: 0, waitPct: 100/);
 });
 
