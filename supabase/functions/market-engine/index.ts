@@ -409,7 +409,7 @@ Deno.serve(async(req)=>{
     const requestBars=async()=>{
      const primary=async()=>{
       const u=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");
-      u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1200":"300");
+      u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1000":"300");
       const res=await fetch(u,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
       if(!res.ok)throw Error("BiQuote OHLC HTTP "+res.status);
       let result=normalizeProviderBars(await res.json(),requestInterval);
