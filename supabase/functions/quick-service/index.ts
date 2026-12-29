@@ -38,60 +38,41 @@ async function fetchJson(url: string, timeoutMs = 12000): Promise<any> {
 }
 
 async function getTick(symbol: SymbolKey) {
-  const payload = await fetchJson(`https://biquote.io/api/${encodeURIComponent(symbol)}`, 5000);
-  // BiQuote may wrap quote fields in data/result/quote; normalize one canonical quote object.
-  const data: AnyRecord = (
-    payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data) ? payload.data :
-    payload?.result && typeof payload.result === "object" && !Array.isArray(payload.result) ? payload.result :
-    payload?.quote && typeof payload.quote === "object" && !Array.isArray(payload.quote) ? payload.quote :
-    Array.isArray(payload?.data) ? (payload.data[0] || {}) : payload
-  ) || {};
-  const bid = Number(data.bid ?? data.bestBid ?? data.b);
-  const ask = Number(data.ask ?? data.bestAsk ?? data.a);
+  const data = await fetchJson(`https://biquote.io/api/${encodeURIComponent(symbol)}`, 5000);
+  // BiQuote documents mid as the correct single price for FX/CFD; last is often 0.
   const candidates = [
-    data.mid, data.price, data.lastPrice, data.last, data.close, data.value,
-    Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask > 0 ? (bid + ask) / 2 : null,
-    bid, ask,
+    data?.mid,
+    data?.price,
+    data?.lastPrice,
+    data?.last,
+    data?.bid != null && data?.ask != null ? (Number(data.bid) + Number(data.ask)) / 2 : null,
+    data?.bid,
+    data?.ask,
   ];
   const price = candidates.map((value) => Number(value)).find((value) => Number.isFinite(value) && value > 0);
   if (price === undefined) throw new Error(`${symbol}: feed tidak mengirim harga valid`);
 
-  const quoteTime = data.timestamp ?? data.lastQuoteAt ?? data.time ?? data.updatedAt ?? data.updated_at ?? data.ts ?? data.datetime ??
-    payload?.timestamp ?? payload?.lastQuoteAt ?? payload?.updatedAt ?? null;
-  const parsedTime = eventTimestamp(quoteTime);
-  const timestampAge = Number.isFinite(parsedTime) ? (Date.now() - parsedTime) / 1000 : Infinity;
-  const rawAge = data.quoteAgeSeconds ?? data.quote_age_seconds ?? data.ageSeconds ?? data.age_seconds;
-  const hasAge = rawAge !== null && rawAge !== undefined && rawAge !== "" && Number.isFinite(Number(rawAge));
-  const providerAge = hasAge ? Number(rawAge) : null;
-  // A provider age must never make an old timestamp look fresh. Missing/invalid
-  // timestamps are unavailable, not LIVE; future timestamps beyond clock skew are rejected.
-  const ageSeconds = hasAge && Number.isFinite(timestampAge)
-    ? Math.max(providerAge, Math.max(0, timestampAge))
-    : Math.max(0, timestampAge);
-  const marketState = String(data.marketState ?? data.market_state ?? payload?.marketState ?? payload?.market_state ?? "").toUpperCase();
-  const stale = Boolean(data.stale ?? payload?.stale) || !Number.isFinite(parsedTime) || parsedTime <= 0 ||
-    !Number.isFinite(timestampAge) || timestampAge < -5 || !Number.isFinite(ageSeconds) ||
-    (hasAge && providerAge < 0) || ageSeconds < 0 || ageSeconds > 300;
-  if (stale) throw new Error(`${symbol}: quote stale atau timestamp tidak valid (umur ${Number.isFinite(ageSeconds) ? Math.round(ageSeconds) + " detik" : "tidak diketahui"}).`);
-  const marketClosed = marketState === "CLOSED";
+  const quoteTime = data?.timestamp ?? data?.lastQuoteAt ?? null;
+  const ageSeconds = Number(data?.quoteAgeSeconds);
+  const marketClosed = String(data?.marketState ?? "").toLowerCase() === "closed";
+  const stale = Boolean(data?.stale) || (Number.isFinite(ageSeconds) && ageSeconds > 300);
   return {
     key: symbol,
     symbol,
     label: symbol,
     price,
-    last: price,
-    mid: Number(data.mid) > 0 ? Number(data.mid) : price,
-    bid: Number.isFinite(bid) && bid > 0 ? bid : null,
-    ask: Number.isFinite(ask) && ask > 0 ? ask : null,
-    changePct: Number.isFinite(Number(data.dayDiffPercent ?? data.changePct ?? data.change_percent)) ? Number(data.dayDiffPercent ?? data.changePct ?? data.change_percent) : null,
-    time: new Date(parsedTime).toISOString(),
-    timestamp: new Date(parsedTime).toISOString(),
-    ageMinutes: Math.round(ageSeconds / 60),
-    quoteAgeSeconds: ageSeconds,
-    source: data.source ?? payload?.source ?? "BiQuote MT5",
+    last: price, // backward-compatible with existing frontend
+    mid: Number(data?.mid) > 0 ? Number(data.mid) : price,
+    bid: Number(data?.bid) > 0 ? Number(data.bid) : null,
+    ask: Number(data?.ask) > 0 ? Number(data.ask) : null,
+    changePct: Number.isFinite(Number(data?.dayDiffPercent)) ? Number(data.dayDiffPercent) : null,
+    time: quoteTime,
+    timestamp: quoteTime,
+    ageMinutes: Number.isFinite(ageSeconds) ? Math.round(ageSeconds / 60) : null,
+    source: data?.source ?? "BiQuote MT5",
     marketState: marketClosed ? "closed" : "open",
-    stale: false,
-    status: marketClosed ? "MARKET_CLOSED" : "LIVE_TICK",
+    stale,
+    status: marketClosed ? "MARKET_CLOSED" : stale ? "STALE" : "LIVE_TICK",
   };
 }
 
@@ -343,7 +324,6 @@ async function getCalendar(pushOnly = false) {
   const categoryOf = (name: unknown) => {
     const n=String(name||"").toLowerCase();
     if (/non.?farm|payroll|unemployment|employment situation|average hourly earnings|jobless claims|initial claims|continuing claims/.test(n)) return "NFP";
-    if (/job openings|labor turnover|jolts/.test(n)) return "JOLTS";
     if (/consumer price|consumer inflation|cpi|core inflation/.test(n)) return "CPI";
     if (/producer price|producer inflation|ppi/.test(n)) return "PPI";
     if (/pce|personal consumption expenditure/.test(n)) return "PCE";
@@ -459,18 +439,6 @@ function getOfficialScheduledEvents(): AnyRecord[] {
     { id: "official-gdp-2026-12-23", name: "US GDP q/q — Third Estimate Q3 2026", time: "2026-12-23T13:30:00.000Z", currency: "USD", countryCode: "US", source: "Bureau of Economic Analysis", sourceUrl: "https://www.bea.gov/news/schedule/full", scheduleNote: "08.30 ET (20.30 WIB)." },
     { id: "official-pce-2026-12-23", name: "US Personal Income and Outlays — PCE Inflation (November 2026)", time: "2026-12-23T13:30:00.000Z", currency: "USD", countryCode: "US", source: "Bureau of Economic Analysis", sourceUrl: "https://www.bea.gov/news/schedule/full", scheduleNote: "08.30 ET (20.30 WIB)." },
     { id: "official-fomc-minutes-2026-12-30", name: "Federal Reserve — FOMC Minutes (rapat 8–9 Desember)", time: "2026-12-30T19:00:00.000Z", currency: "USD", countryCode: "US", source: "Federal Reserve", sourceUrl: "https://www.federalreserve.gov/newsevents/2026-december.htm", scheduleNote: "Jadwal resmi Federal Reserve; rilis 14.00 ET (31 Desember 02.00 WIB)." },
-    {"id":"official-jolts-2027-01-05","name":"US Job Openings and Labor Turnover Survey (JOLTS) — November 2026","time":"2027-01-05T15:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-02-02","name":"US Job Openings and Labor Turnover Survey (JOLTS) — December 2026","time":"2027-02-02T15:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-03-09","name":"US Job Openings and Labor Turnover Survey (JOLTS) — January 2027","time":"2027-03-09T15:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-03-30","name":"US Job Openings and Labor Turnover Survey (JOLTS) — February 2027","time":"2027-03-30T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-05-04","name":"US Job Openings and Labor Turnover Survey (JOLTS) — March 2027","time":"2027-05-04T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-06-02","name":"US Job Openings and Labor Turnover Survey (JOLTS) — April 2027","time":"2027-06-02T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-06-29","name":"US Job Openings and Labor Turnover Survey (JOLTS) — May 2027","time":"2027-06-29T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-08-03","name":"US Job Openings and Labor Turnover Survey (JOLTS) — June 2027","time":"2027-08-03T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-08-31","name":"US Job Openings and Labor Turnover Survey (JOLTS) — July 2027","time":"2027-08-31T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-10-05","name":"US Job Openings and Labor Turnover Survey (JOLTS) — August 2027","time":"2027-10-05T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-11-02","name":"US Job Openings and Labor Turnover Survey (JOLTS) — September 2027","time":"2027-11-02T14:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
-    {"id":"official-jolts-2027-12-01","name":"US Job Openings and Labor Turnover Survey (JOLTS) — October 2027","time":"2027-12-01T15:00:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/news_release/jolts.htm","category":"JOLTS","importance":"medium","scheduleNote":"Jadwal resmi BLS; 10.00 ET."},
     {"id":"official-nfp-2027-01-08","name":"US Non-Farm Payrolls (NFP) & Unemployment Rate — 2027-01","time":"2027-01-08T13:30:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/2027/","scheduleNote":"Jadwal resmi BLS; 08.30 ET (20.30 WIB)."},
     {"id":"official-nfp-2027-02-05","name":"US Non-Farm Payrolls (NFP) & Unemployment Rate — 2027-02","time":"2027-02-05T13:30:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/2027/","scheduleNote":"Jadwal resmi BLS; 08.30 ET (20.30 WIB)."},
     {"id":"official-nfp-2027-03-05","name":"US Non-Farm Payrolls (NFP) & Unemployment Rate — 2027-03","time":"2027-03-05T13:30:00.000Z","currency":"USD","countryCode":"US","source":"Bureau of Labor Statistics","sourceUrl":"https://www.bls.gov/schedule/2027/","scheduleNote":"Jadwal resmi BLS; 08.30 ET (20.30 WIB)."},
@@ -513,7 +481,6 @@ function getOfficialScheduledEvents(): AnyRecord[] {
     {"id":"official-fomc-2027-06-09","name":"US Federal Reserve Interest Rate Decision (FOMC) & Economic Projections","time":"2027-06-09T18:00:00.000Z","currency":"USD","countryCode":"US","source":"Federal Reserve","sourceUrl":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm","scheduleNote":"Jadwal rapat FOMC 2027; pernyataan 14.00 ET (01.00 WIB hari berikutnya); tentative."},
     {"id":"official-fomc-2027-07-28","name":"US Federal Reserve Interest Rate Decision (FOMC) & Economic Projections","time":"2027-07-28T18:00:00.000Z","currency":"USD","countryCode":"US","source":"Federal Reserve","sourceUrl":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm","scheduleNote":"Jadwal rapat FOMC 2027; pernyataan 14.00 ET (01.00 WIB hari berikutnya); tentative."},
     {"id":"official-fomc-2027-09-15","name":"US Federal Reserve Interest Rate Decision (FOMC) & Economic Projections","time":"2027-09-15T18:00:00.000Z","currency":"USD","countryCode":"US","source":"Federal Reserve","sourceUrl":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm","scheduleNote":"Jadwal rapat FOMC 2027; pernyataan 14.00 ET (01.00 WIB hari berikutnya); tentative."},
-    {"id":"official-fomc-2027-10-27","name":"US Federal Reserve Interest Rate Decision (FOMC)","time":"2027-10-27T18:00:00.000Z","currency":"USD","countryCode":"US","source":"Federal Reserve","sourceUrl":"https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm","scheduleNote":"Jadwal tentatif resmi FOMC 2027; pernyataan 14.00 ET pada hari kedua rapat."},
     {"id":"official-fomc-2027-11-17","name":"US Federal Reserve Interest Rate Decision (FOMC) & Economic Projections","time":"2027-11-17T19:00:00.000Z","currency":"USD","countryCode":"US","source":"Federal Reserve","sourceUrl":"https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm","scheduleNote":"Jadwal revisi tentatif Federal Reserve 12 November 2026; pernyataan 14.00 ET (02.00 WIB, 18 November)."} ,
     {id:"official-gdp-2027-01-28",name:"US GDP q/q — Advance Estimate, Q4 2026",time:"2027-01-28T13:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
     {id:"official-pce-2027-01-28",name:"US Personal Income and Outlays — PCE Inflation, December 2026",time:"2027-01-28T13:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
@@ -523,14 +490,6 @@ function getOfficialScheduledEvents(): AnyRecord[] {
     {id:"official-pce-2027-03-31",name:"US Personal Income and Outlays — PCE Inflation, February 2027",time:"2027-03-31T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
     {id:"official-gdp-2027-04-29",name:"US GDP q/q — Advance Estimate, Q1 2027",time:"2027-04-29T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
     {id:"official-pce-2027-04-29",name:"US Personal Income and Outlays — PCE Inflation, March 2027",time:"2027-04-29T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
-    {id:"official-gdp-2027-05-27",name:"US GDP q/q — Second Estimate and Corporate Profits, Q1 2027",time:"2027-05-27T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
-    {id:"official-pce-2027-05-27",name:"US Personal Income and Outlays — PCE Inflation, April 2027",time:"2027-05-27T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
-    {id:"official-gdp-2027-06-25",name:"US GDP q/q — Third Estimate, Q1 2027",time:"2027-06-25T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
-    {id:"official-pce-2027-06-25",name:"US Personal Income and Outlays — PCE Inflation, May 2027",time:"2027-06-25T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
-    {id:"official-gdp-2027-07-29",name:"US GDP q/q — Advance Estimate, Q2 2027",time:"2027-07-29T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
-    {id:"official-pce-2027-07-29",name:"US Personal Income and Outlays — PCE Inflation, June 2027",time:"2027-07-29T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
-    {id:"official-gdp-2027-12-22",name:"US GDP q/q — Third Estimate, Q3 2027",time:"2027-12-22T13:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
-    {id:"official-pce-2027-12-22",name:"US Personal Income and Outlays — PCE Inflation, November 2027",time:"2027-12-22T13:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET."},
     {id:"official-gdp-2027-08-25",name:"US GDP q/q — Second Estimate, Q2 2027",time:"2027-08-25T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
     {id:"official-pce-2027-08-25",name:"US Personal Income and Outlays — PCE Inflation, July 2027",time:"2027-08-25T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
     {id:"official-gdp-2027-09-30",name:"US GDP q/q — Third Estimate, Q2 2027",time:"2027-09-30T12:30:00.000Z",currency:"USD",countryCode:"US",source:"Bureau of Economic Analysis",sourceUrl:"https://www.bea.gov/news/schedule/next-year",scheduleNote:"Jadwal resmi BEA 2027; 08.30 ET. Waktu dikonversi ke UTC, tampilan website ke WIB."},
@@ -543,7 +502,7 @@ function getOfficialScheduledEvents(): AnyRecord[] {
   const now = Date.now();
   const end = Date.UTC(2027, 11, 31, 23, 59, 59, 999) - 7 * 60 * 60 * 1000;
   return rows.filter((event) => Date.parse(event.time) > now && Date.parse(event.time) <= end).map((event) => ({
-    ...event, importance: event.importance ?? "high", timeMode: "exact", scheduleStatus: "official_scheduled",
+    ...event, importance: "high", timeMode: "exact", scheduleStatus: "official_scheduled",
     actual: null, forecast: null, previous: null, revisedPrevious: null,
   }));
 }
@@ -805,29 +764,6 @@ async function analyzeEvents(events: AnyRecord[]) {
   const now = Date.now();
   const ready: AnyRecord[] = [];
   const output = new Map<string, AnyRecord>();
-  const preWindowMs = 7 * 24 * 60 * 60 * 1000;
-  const postWindowMs = 24 * 60 * 60 * 1000;
-  const isAnalysisEligible = (event: AnyRecord) => {
-    const stamp = eventTimestamp(event.time);
-    if (!Number.isFinite(stamp)) return false;
-    const delta = stamp - now;
-    const importance = String(event.importance || "").toLowerCase();
-    if (delta > preWindowMs || delta < -postWindowMs) return false;
-    if (importance === "high" || importance === "medium") return true;
-    // Low-impact releases are analyzed only close to release; they must not
-    // delay NFP/CPI/PPI/FOMC and other market-moving agenda.
-    return importance === "low" && delta >= -4 * 60 * 60 * 1000 && delta <= 24 * 60 * 60 * 1000;
-  };
-  const pendingEvent = (event: AnyRecord, reason: string) => ({
-    ...event,
-    ai: {
-      available: false,
-      bias: "PENDING",
-      reason: reason + " Status PENDING bukan keputusan WAIT.",
-      // No per-symbol rows until the model has analyzed the event; keep the calendar payload compact.
-      impacts: [],
-    },
-  });
   for (const event of events) {
     const key = String(event.id);
     const fingerprint = analysisFingerprint(event);
@@ -835,27 +771,28 @@ async function analyzeEvents(events: AnyRecord[]) {
     const cached = AI_ANALYSIS_CACHE.get(key);
     if (cached && cached.fingerprint === fingerprint && cached.phase === phase && now - cached.at < 5 * 60 * 1000) {
       output.set(key, cached.event);
-    } else if (isAnalysisEligible(event)) {
-      ready.push(event);
-    } else {
-      output.set(key, pendingEvent(event, "Analisis AI dijadwalkan otomatis pada jendela H-7 sampai 24 jam pascarilis. Agenda di luar jendela tetap tersedia di kalender/arsip."));
-    }
+    } else ready.push(event);
   }
 
-  // Prioritize the nearest eligible release first, using impact as a tie-breaker.
+  // Prioritaskan agenda HIGH impact terdekat, lalu medium/low.
+  // Sisanya diproses bertahap pada auto-refresh berikutnya.
   const impactRank = (event: AnyRecord) => event.importance === "high" ? 0 : event.importance === "medium" ? 1 : event.importance === "low" ? 2 : 3;
+  // Dahulukan agenda terdekat; dampak menjadi pemecah seri agar berita penting
+  // tidak tertahan oleh kalender panjang yang masih jauh.
   ready.sort((a, b) => {
-    const da = Math.abs(eventTimestamp(a.time) - now);
-    const db = Math.abs(eventTimestamp(b.time) - now);
-    return da - db || impactRank(a) - impactRank(b);
+    const da = Math.abs(eventTimestamp(a.time) - now), db = Math.abs(eventTimestamp(b.time) - now);
+    const nearA = da <= 24 * 60 * 60 * 1000, nearB = db <= 24 * 60 * 60 * 1000;
+    if (nearA !== nearB) return nearA ? -1 : 1;
+    if (nearA && nearB) return da - db || impactRank(a) - impactRank(b);
+    return impactRank(a) - impactRank(b) || da - db;
   });
-
-  // Two agenda per request doubles queue throughput while keeping each response
-  // safely below the six-instrument JSON output budget.
-  const batchSize = 2;
+  // Tiga agenda per request menghasilkan payload yang terlalu besar dan berisiko
+  // memotong JSON enam instrumen. Satu agenda per request menjaga hasil lengkap.
+  const batchSize = 1;
   const errors: string[] = [];
-  for (const event of ready.slice(batchSize)) {
-    output.set(String(event.id), pendingEvent(event, "Antrean analisis AI; agenda terdekat diproses lebih dahulu pada refresh berikutnya."));
+  const deferred = ready.slice(batchSize);
+  for (const event of deferred) {
+    output.set(String(event.id), { ...event, ai: { available: false, bias: "NEUTRAL", reason: "Agenda masuk antrean analisis berikutnya agar kalender tetap responsif.", impacts: SYMBOLS.map((symbol) => ({ symbol, bias: "WAIT", buyPct: 0, sellPct: 0, waitPct: 100, confidence: 0, reason: "Agenda belum diproses pada refresh ini; ini status antrean, bukan bias pasar WAIT." })) } });
   }
   for (let i = 0; i < Math.min(ready.length, batchSize); i += batchSize) {
     const batch = ready.slice(i, i + batchSize);
@@ -875,11 +812,12 @@ async function analyzeEvents(events: AnyRecord[]) {
     } catch (error) {
       errors.push(messageOf(error));
       for (const event of batch) {
-        output.set(String(event.id), pendingEvent(event, "Analisis AI gagal pada refresh ini; sistem akan mencoba kembali. Tidak ada skor BUY/SELL yang direkayasa."));
+        const failed = { ...event, ai: { available: false, bias: "NEUTRAL", reason: "Analisis AI gagal. Tidak ada skor BUY/SELL yang direkayasa; tunggu pembaruan.", impacts: SYMBOLS.map((symbol) => ({ symbol, bias: "PENDING", buyPct: null, sellPct: null, waitPct: null, confidence: 0, reason: "Analisis AI gagal dimuat; belum ada bias pasar yang dinilai." })) } };
+        output.set(String(event.id), failed);
       }
     }
   }
-  return { events: events.map((event) => output.get(String(event.id)) || pendingEvent(event, "Menunggu jadwal analisis AI.")), error: errors.length ? errors.join(" | ") : null };
+  return { events: events.map((event) => output.get(String(event.id)) || event), error: errors.length ? errors.join(" | ") : null };
 }
 
 
