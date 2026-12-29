@@ -57,10 +57,10 @@ test('official 2027 macro calendar includes all scheduled FOMC and missing BEA r
     assert.ok(quickService.includes('official-fomc-' + date), 'Missing FOMC release: ' + date);
   }
   for (const id of [
-    'official-gdp-2027-05-27','official-pce-2027-05-27',
-    'official-gdp-2027-06-25','official-pce-2027-06-25',
-    'official-gdp-2027-07-29','official-pce-2027-07-29',
-    'official-gdp-2027-12-22','official-pce-2027-12-22'
+    'official-gdp-2027-01-28','official-pce-2027-01-28',
+    'official-gdp-2027-02-25','official-pce-2027-02-25',
+    'official-gdp-2027-03-31','official-pce-2027-03-31',
+    'official-gdp-2027-11-24','official-pce-2027-11-24'
   ]) assert.ok(quickService.includes(id), 'Missing BEA release: ' + id);
 });
 
