@@ -41,3 +41,14 @@
 - Reviewed current market-engine implementation and tests. No new production edit made: live provider payloads and per-timeframe response data are not available from the inspected CI summaries, so claiming a feed fix would be unsupported.
 - Remaining blockers: live feed payload verification for XAUUSD/BTCUSD and all supported timeframes; real Android interaction test; full Zero Floating lifecycle acceptance test.
 - Next action: obtain structured live endpoint responses for each symbol/timeframe, add fixture-based parser tests for any reproducible mismatch, then deploy only after regression suite passes.
+
+
+## Scheduled verification — 2026-12-30 06:17 WIB
+- Confirmed repository default branch HEAD: `1df3effdcae760676fbc8cf7d9a1943698f18bfe` (checkpoint-only commit; parent `cc31d2c4bd4e1a80a2d9c33ec6acffc08a72e8e1`).
+- Re-checked GitHub Pages run `52615810504`: completed success; steps 1–8 passed, including inline JavaScript validation, mobile interaction regression tests, artifact upload and Pages deployment.
+- Re-checked Android run `52615810580`: completed success; website regression tests, canonical web bundle verification, APK build and APK packaging checks passed.
+- Inspected current `market-engine/index.ts`, `tests/market-engine-feed.test.mjs`, and `tests/mobile-shell-regression.test.mjs`. Existing market tests primarily assert source patterns; they do not exercise captured live provider payloads or verify returned candle arrays per symbol/timeframe. Existing mobile tests are static regression assertions, not real device interaction tests.
+- No production code change made: no reproducible live provider payload or Android device/browser trace was available to establish a safe root-cause patch. Avoided a speculative change and unnecessary deployment.
+- Deployment remains Pages run `52615810504`, URL https://ritelai-web.github.io/ritelai-vision./. Android artifact build remains run `52615810580`.
+- Blockers: obtain structured endpoint responses for each symbol/timeframe; test Zero Floating lifecycle and outcome counts against actual persisted records; run real Android tap/open/close/scroll acceptance test.
+- Next: add fixture-driven provider normalization and freshness tests once representative provider payloads are available; only then patch any confirmed mismatch and rerun the Pages/APK suites.
