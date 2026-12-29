@@ -82,7 +82,7 @@ test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constitu
 
 
 test('market engine normalizes owner role aliases with spaces and hyphens', () => {
-  assert.match(source, /replace\(\/\[\s-\]\+\/g,"_"\)/);
+  assert.ok(source.includes('replace(/[\\s-]+/g,"_")'));
 });
 
 test('ADX14 uses Wilder-smoothed directional movement rather than a single-window DX proxy', () => {
