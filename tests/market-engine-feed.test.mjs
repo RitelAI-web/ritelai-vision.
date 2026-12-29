@@ -82,7 +82,7 @@ test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constitu
 
 
 test('market engine normalizes owner role aliases with spaces and hyphens', () => {
-  assert.match(source, /replace\(\/\[\\s-\]\+\/g,"_"\)/);
+  assert.match(source, /replace\(\/\[\s-\]\+\/g,"_"\)/);
 });
 
 test('ADX14 uses Wilder-smoothed directional movement rather than a single-window DX proxy', () => {
@@ -403,10 +403,10 @@ test('WIB instrument schedule routes real instants across Jakarta midnight and w
 
 
 test('SMC timeframe provider fan-out is bounded and preserves timeframe result order', async () => {
-  const match = source.match(/async function mapWithConcurrency\\(jobs,limit=3\\)\\{[\\s\\S]*?\\n\\}/);
+  const match = source.match(/async function mapWithConcurrency\(jobs,limit=3\)\{[\s\S]*?\n\}/);
   assert.ok(match, 'bounded concurrency helper exists');
-  assert.match(source, /const tasks=Object\\.entries\\(tfMap\\)\\.map\\(\\(\\[label,interval\\]\\)=>async\\(\\)=>\\{/);
-  assert.match(source, /const settled=await mapWithConcurrency\\(tasks,3\\)/);
+  assert.match(source, /const tasks=Object\.entries\(tfMap\)\.map\(\(\[label,interval\]\)=>async\(\)=>\{/);
+  assert.match(source, /const settled=await mapWithConcurrency\(tasks,3\)/);
   const sandbox = {};
   vm.runInNewContext(match[0] + ';globalThis.__mapWithConcurrency=mapWithConcurrency;', sandbox);
   let active = 0, peak = 0;
