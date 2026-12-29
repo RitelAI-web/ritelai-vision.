@@ -420,3 +420,26 @@ test('SMC timeframe provider fan-out is bounded and preserves timeframe result o
   assert.equal(peak, 3);
   assert.deepEqual(Array.from(result), Array.from({length: 11}, (_, index) => index));
 });
+
+
+test('SMC shadow chart reuses the shared multi-timeframe snapshot instead of issuing a duplicate full-feed request', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf('async function loadUploadSMCShadow(instrument,timeframe){');
+  const end = page.indexOf('\\nfunction renderSMCShadowChart', start);
+  assert.ok(start >= 0 && end > start, 'shadow chart loader exists');
+  const block = page.slice(start, end);
+  assert.match(block, /window\\.lastSMCChartData/);
+  assert.match(block, /data\\.timeframes/);
+  assert.match(block, /await window\\.runSMCWorkbench\\(\\{auto:true\\}\\)/);
+  assert.doesNotMatch(block, /supabaseClient\\.functions\\.invoke/);
+});
+
+test('SMC workbench uses the quote returned with the market snapshot and avoids a duplicate quote call', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf('async function runSMCWorkbench(options={}){');
+  const end = page.indexOf('\\nfunction ', start);
+  assert.ok(start >= 0 && end > start, 'SMC workbench function exists');
+  const block = page.slice(start, end);
+  assert.match(block, /action:'smc_multi_timeframe'/);
+  assert.doesNotMatch(block, /const quoteRefresh=refreshSMCBrokerQuote/);
+});
