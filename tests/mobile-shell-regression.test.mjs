@@ -49,6 +49,20 @@ test('market bias and speedometer retain directional reference when candles are 
 });
 
 
+test('Signals renderer owns its stop-distance helper instead of referencing another function scope', () => {
+  const start = html.indexOf('<script id="ritelai-signals-methods-functional-v1-script">');
+  const end = html.indexOf('</script>', start);
+  const block = html.slice(start, end);
+  assert.match(block, /const maxStopDistance=function\(symbol\)/);
+  assert.ok(block.indexOf('const maxStopDistance=function(symbol)') < block.indexOf('const render=function()'));
+  assert.match(block, /const maxRisk=maxStopDistance\(data&&data\.symbol\|\|'XAUUSD'\)/);
+});
+
+test('Signals and Methods renderers fail independently and cannot abort the SMC dashboard update', () => {
+  assert.match(html, /try\{window\.__ritelaiRenderSignals\?\.\(\);\}catch\(renderError\)/);
+  assert.match(html, /try\{window\.__ritelaiRenderMethods\?\.\(\);\}catch\(renderError\)/);
+});
+
 test('Owner method results group timeframes into accessible disclosures', () => {
   const start = html.indexOf('function renderMethods()');
   const end = html.indexOf('window.__ritelaiRenderSignals=render', start);
