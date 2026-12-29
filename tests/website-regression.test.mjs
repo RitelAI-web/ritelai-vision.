@@ -27,6 +27,31 @@ test('website shell and mobile navigation remain present', () => {
   assert.match(html, /data-tab="news" onclick="showTab\('news',this\)"/);
 });
 
+test('official 2027 JOLTS releases are scheduled with verified DST-aware UTC times and medium impact', () => {
+  const expected = [
+    ['2027-01-05','2027-01-05T15:00:00.000Z'],
+    ['2027-02-02','2027-02-02T15:00:00.000Z'],
+    ['2027-03-09','2027-03-09T15:00:00.000Z'],
+    ['2027-03-30','2027-03-30T14:00:00.000Z'],
+    ['2027-05-04','2027-05-04T14:00:00.000Z'],
+    ['2027-06-02','2027-06-02T14:00:00.000Z'],
+    ['2027-06-29','2027-06-29T14:00:00.000Z'],
+    ['2027-08-03','2027-08-03T14:00:00.000Z'],
+    ['2027-08-31','2027-08-31T14:00:00.000Z'],
+    ['2027-10-05','2027-10-05T14:00:00.000Z'],
+    ['2027-11-02','2027-11-02T14:00:00.000Z'],
+    ['2027-12-01','2027-12-01T15:00:00.000Z']
+  ];
+  for (const [date, time] of expected) {
+    const row = quickService.split('\n').find(line => line.includes('official-jolts-' + date));
+    assert.ok(row, 'Missing official JOLTS release: ' + date);
+    assert.ok(row.includes(time), 'Incorrect UTC release time for JOLTS ' + date);
+    assert.match(row, /"importance":"medium"/);
+  }
+  assert.match(quickService, /job openings\|labor turnover\|jolts/);
+  assert.match(quickService, /importance: event\.importance \?\? "high"/);
+});
+
 test('official 2027 macro calendar includes all scheduled FOMC and missing BEA releases', () => {
   for (const date of ['2027-01-27','2027-03-17','2027-04-28','2027-06-09','2027-07-28','2027-09-15','2027-10-27','2027-11-17']) {
     assert.ok(quickService.includes('official-fomc-' + date), 'Missing FOMC release: ' + date);
