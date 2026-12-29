@@ -26,6 +26,18 @@ test('website shell and mobile navigation remain present', () => {
   assert.match(html, /data-tab="news" onclick="showTab\('news',this\)"/);
 });
 
+test('official 2027 macro calendar includes all scheduled FOMC and missing BEA releases', () => {
+  for (const date of ['2027-01-27','2027-03-17','2027-04-28','2027-06-09','2027-07-28','2027-09-15','2027-10-27','2027-11-17']) {
+    assert.ok(quickService.includes('official-fomc-' + date), 'Missing FOMC release: ' + date);
+  }
+  for (const id of [
+    'official-gdp-2027-05-27','official-pce-2027-05-27',
+    'official-gdp-2027-06-25','official-pce-2027-06-25',
+    'official-gdp-2027-07-29','official-pce-2027-07-29',
+    'official-gdp-2027-12-22','official-pce-2027-12-22'
+  ]) assert.ok(quickService.includes(id), 'Missing BEA release: ' + id);
+});
+
 test('quick-service has one deployment owner to prevent overlapping Edge Function deploys', () => {
   const backendDeploy = readFileSync(new URL('../.github/workflows/deploy-backend.yml', import.meta.url), 'utf8');
   assert.match(backendDeploy, /supabase functions deploy quick-service/);
