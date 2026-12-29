@@ -23,8 +23,12 @@ if (!svg.includes('aria-label="RitelAI Chart Vision"') || !svg.includes('id="eme
 if (!html.includes('Logo geometris RitelAI Chart Vision') || !html.includes('RitelAI Light Studio')) {
   throw new Error('New RitelAI geometric brand mark / light-first visual system is not in the web bundle.');
 }
-for (const p of ['www/manifest.webmanifest','www/sw.js','www/assets/ritelai-app-icon.png']) {
+for (const p of ['www/manifest.webmanifest','www/sw.js','www/public/ritelai-shell-v2.css','www/public/ritelai-shell-v2.js','www/public/sw.js','www/assets/ritelai-app-icon.png']) {
   if (!fs.existsSync(p) || fs.statSync(p).size === 0) throw new Error('Required Android web asset missing or empty: ' + p);
+}
+const shellJs = fs.readFileSync('www/public/ritelai-shell-v2.js', 'utf8');
+if (!shellJs.includes('window.toggleMainNav=toggle') || !html.includes('./public/ritelai-shell-v2.js')) {
+  throw new Error('Mobile drawer controller is missing or not at the path referenced by index.html.');
 }
 console.log(JSON.stringify({
   result: 'PASS',
