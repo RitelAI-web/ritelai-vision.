@@ -353,7 +353,7 @@ test('BTCUSD live quote can fall back to a timestamp-validated Binance aggregate
 });
 
 test('multi-timeframe OHLC providers fall back sequentially and stop at first fresh valid feed', () => {
-  assert.match(source, /const providers=\\[primary,yahoo,\\.\\.\\.\\(symbol===\\"BTCUSD\\"\\?\\[binance\\]:\\[\\]\\),mt5\\]/);
+  assert.match(source, /const providers=\[primary,yahoo,\.\.\.\(symbol===\"BTCUSD\"\?\[binance\]:\[\]\),mt5\]/);
   assert.match(source, /const value=await providers\\[i\\]\\(\\)/);
   assert.match(source, /if\\(value\\.bars\\.length>=30&&fresh\\)\\{bars=value\\.bars;feedSource=value\\.source;break;\\}/);
   assert.match(source, /const primaryStale=/);
