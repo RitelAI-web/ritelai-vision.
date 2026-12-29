@@ -100,8 +100,8 @@ test('market engine uses authenticated fresh MT5 OHLC alongside concurrent publi
 test('Android package preserves the public path required by mobile drawer assets', () => {
   const workflow = readFileSync(new URL('../.github/workflows/android-apk.yml', import.meta.url), 'utf8');
   const verifier = readFileSync(new URL('../scripts/verify-web-bundle.mjs', import.meta.url), 'utf8');
-  assert.match(html, /href="\\.\\/public\\/ritelai-shell-v2\\.css/);
-  assert.match(html, /src="\\.\\/public\\/ritelai-shell-v2\\.js/);
+  assert.ok(html.includes('href="./public/ritelai-shell-v2.css'));
+  assert.ok(html.includes('src="./public/ritelai-shell-v2.js'));
   assert.ok(workflow.includes('mkdir -p www/public') && workflow.includes('cp -R public/. www/public/'));
   assert.ok(verifier.includes('www/public/ritelai-shell-v2.js'));
 });
