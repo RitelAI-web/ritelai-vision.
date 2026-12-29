@@ -31,3 +31,13 @@
 2. Validate owner Zero Floating candidate lifecycle and grouped history with live data and consistent outcome counts.
 3. Diagnose Android menu behavior with an actual device/browser trace; static packaging checks are insufficient.
 4. Only change code when a reproducible root cause is established; add a regression test and rerun both relevant CI paths before publishing.
+
+
+## Follow-up verification — 2026-12-30 05:17 WIB
+- Current main HEAD confirmed: `cc31d2c4bd4e1a80a2d9c33ec6acffc08a72e8e1`.
+- Pages run `52615810504` completed `success`; all 8 job steps passed, including mobile interaction regression tests and deploy-pages.
+- Android run `52615810580` completed `success`; website regression tests, web bundle verification, APK build and APK packaging checks passed.
+- Deployment URL remains https://ritelai-web.github.io/ritelai-vision./
+- Reviewed current market-engine implementation and tests. No new production edit made: live provider payloads and per-timeframe response data are not available from the inspected CI summaries, so claiming a feed fix would be unsupported.
+- Remaining blockers: live feed payload verification for XAUUSD/BTCUSD and all supported timeframes; real Android interaction test; full Zero Floating lifecycle acceptance test.
+- Next action: obtain structured live endpoint responses for each symbol/timeframe, add fixture-based parser tests for any reproducible mismatch, then deploy only after regression suite passes.
