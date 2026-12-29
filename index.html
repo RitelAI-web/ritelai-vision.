@@ -4875,7 +4875,9 @@ async function runSMCWorkbench(options={}){
   // Render the actual AI speedometer immediately from the fresh snapshot. Keep it isolated
   // from the dashboard DOM writes below so one missing optional widget cannot suppress it.
   try{renderAutomaticAIAnalysis(data,window.lastSMCFocus,symbol);}catch(renderError){console.error('RitelAI speedometer render failed',renderError);}
-  window.__ritelaiRenderSignals?.();window.__ritelaiRenderMethods?.();
+  // Keep optional dashboard renderers isolated: one widget failure must not block the others.
+  try{window.__ritelaiRenderSignals?.();}catch(renderError){console.error('RitelAI Signals renderer failed',renderError);}
+  try{window.__ritelaiRenderMethods?.();}catch(renderError){console.error('RitelAI Methods renderer failed',renderError);}
   const fmt=v=>Number.isFinite(Number(v))?Number(v).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
   const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const valid=rows.filter(x=>x.status==='ok');
@@ -6192,6 +6194,8 @@ html body header.sticky button:not(.primary){background:#f5f9fc!important;color:
   const zero=document.getElementById('rvSignalZero');
   const safe=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   const fmt=function(v){const n=Number(v);return Number.isFinite(n)&&n>0?n.toLocaleString('en-US',{maximumFractionDigits:8}):'—';};
+  // This renderer is in its own IIFE; do not rely on maxStopDistance scoped inside updateOwnerAutoBias.
+  const maxStopDistance=function(symbol){const v=String(symbol||'').toUpperCase();const pip=v.includes('JPY')?0.01:['EURUSD','GBPUSD','AUDUSD','NZDUSD','USDCAD','USDCHF'].includes(v)?0.0001:v==='XAUUSD'?0.1:v==='US30'?1:['BTCUSD','ETHUSD','SOLUSD'].includes(v)?1:null;return pip?50*pip:null;};
   const render=function(){
    const data=window.lastSMCChartData||null;
    const focus=window.lastSMCFocus||(data&&Array.isArray(data.timeframes)?data.timeframes.find(function(x){return x.timeframe===data.selected_timeframe;}):null);
