@@ -3,6 +3,21 @@ const CORS={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"au
 const reply=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:CORS});
 type Bar={openTime:string;open:number;high:number;low:number;close:number;volume?:number;tickVolume?:number;isOpen?:boolean};
 
+// Bound multi-timeframe fan-out so one refresh cannot burst every provider at once.
+async function mapWithConcurrency(jobs,limit=3){
+ const workerCount=Math.min(jobs.length,Math.max(1,Math.floor(Number(limit)||1)));
+ const results=new Array(jobs.length);
+ let cursor=0;
+ await Promise.all(Array.from({length:workerCount},async()=>{
+  while(true){
+   const index=cursor++;
+   if(index>=jobs.length)return;
+   results[index]=await jobs[index]();
+  }
+ }));
+ return results;
+}
+
 async function getBrokerBars(admin:any,userId:string,symbol:string,timeframe:string,interval:string){
  const cutoff=new Date(Date.now()-30000).toISOString();
  const norm=(v:string)=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -371,7 +386,7 @@ Deno.serve(async(req)=>{
    const planCode=String((subscription?.plans as any)?.code||"").toLowerCase();
    const privileged=["owner","admin","super_admin"].includes(role);
    if(!privileged&&!["pro","elite"].includes(planCode))return reply({error:"SMC multi-timeframe hanya tersedia untuk paket Pro dan Elite aktif. Silakan upgrade paket."},403);
-   const tasks=Object.entries(tfMap).map(async([label,interval])=>{
+   const tasks=Object.entries(tfMap).map(([label,interval])=>async()=>{
     try{
     let feedSource="BIQUOTE_WEB";
     const syntheticHours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
@@ -530,7 +545,7 @@ Deno.serve(async(req)=>{
     return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
     }catch(err){return {timeframe:label,status:"feed_unavailable",candle_count:0,error:err instanceof Error?err.message:"Feed timeframe tidak tersedia"};}
    });
-   const settled=await Promise.all(tasks);
+   const settled=await mapWithConcurrency(tasks,3);
    const valid=settled.filter(x=>x.status==="ok");
    // Higher timeframes carry more weight. Alignment shares are not win probabilities.
    const biasWeight:Record<string,number>={M1:1,M5:2,M15:3,M30:4,H1:5,H2:5,H4:6,H8:6,H12:6,D1:8,W1:10};
