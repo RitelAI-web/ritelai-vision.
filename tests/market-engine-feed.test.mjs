@@ -407,7 +407,7 @@ test('SMC timeframe provider fan-out is bounded and preserves timeframe result o
   const match = source.match(/async function mapWithConcurrency\(jobs,limit=3\)\{[\s\S]*?\n\}/);
   assert.ok(match, 'bounded concurrency helper exists');
   assert.match(source, /const tasks=Object\.entries\(tfMap\)\.map\(\(\[label,interval\]\)=>async\(\)=>\{/);
-  assert.match(source, /const settled=await mapWithConcurrency\(tasks,3\)/);
+  assert.match(source, /const \[settled,brokerQuote\]=await Promise\.all\(\[mapWithConcurrency\(tasks,3\),brokerQuotePromise\]\)/);
   const sandbox = {};
   vm.runInNewContext(match[0] + ';globalThis.__mapWithConcurrency=mapWithConcurrency;', sandbox);
   let active = 0, peak = 0;
