@@ -7,6 +7,7 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const quickService = fs.readFileSync(new URL('../supabase/functions/quick-service/index.ts', import.meta.url), 'utf8');
 const newsPush = fs.readFileSync(new URL('../supabase/functions/news-push/index.ts', import.meta.url), 'utf8');
 const supabaseDeploy = fs.readFileSync(new URL('../.github/workflows/supabase-deploy.yml', import.meta.url), 'utf8');
+const backendDeploy = fs.readFileSync(new URL('../.github/workflows/deploy-backend.yml', import.meta.url), 'utf8');
 
 
 test('modal open/close handlers tolerate missing modal targets', () => {
@@ -39,8 +40,7 @@ test('official 2027 macro calendar includes all scheduled FOMC and missing BEA r
 });
 
 test('quick-service has one deployment owner to prevent overlapping Edge Function deploys', () => {
-  const backendDeploy = readFileSync(new URL('../.github/workflows/deploy-backend.yml', import.meta.url), 'utf8');
-  assert.match(backendDeploy, /supabase functions deploy quick-service/);
+    assert.match(backendDeploy, /supabase functions deploy quick-service/);
   assert.doesNotMatch(supabaseDeploy, /supabase functions deploy quick-service/);
   assert.doesNotMatch(supabaseDeploy, /supabase\/functions\/quick-service/);
 });
@@ -351,9 +351,10 @@ test('Owner actual push accepts late feed updates for 48 hours and alternate act
   assert.match(newsPush,/e\.actual_value_formatted/);
   assert.match(newsPush,/ownerSubs/);
 });
-test('Supabase deployment workflow deploys quick-service on calendar changes',()=>{
-  assert.match(supabaseDeploy,/supabase\/functions\/quick-service\/\*\*/);
-  assert.match(supabaseDeploy,/supabase functions deploy quick-service/);
+test('backend deployment workflow deploys quick-service on calendar backend changes',()=>{
+  assert.match(backendDeploy,/supabase\/functions\/\*\*/);
+  assert.match(backendDeploy,/supabase functions deploy quick-service/);
+  assert.doesNotMatch(supabaseDeploy,/supabase functions deploy quick-service/);
 });
 
 test('calendar backend preserves alternate provider actual values in upcoming and historical event normalization',()=>{
@@ -370,9 +371,10 @@ test('Owner actual push accepts delayed official actual updates and provider fie
   assert.match(newsPush,/e\.actual_value_formatted/);
   assert.match(newsPush,/ownerSubs/);
 });
-test('Supabase deployment workflow deploys quick-service when calendar backend changes',()=>{
-  assert.match(supabaseDeploy,/supabase\/functions\/quick-service\/\*\*/);
-  assert.match(supabaseDeploy,/supabase functions deploy quick-service/);
+test('news deployment workflow only deploys news services',()=>{
+  assert.match(supabaseDeploy,/supabase functions deploy news-history/);
+  assert.match(supabaseDeploy,/supabase functions deploy news-push/);
+  assert.doesNotMatch(supabaseDeploy,/quick-service/);
 });
 
 test('Owner macro reminders include one-minute and on-time windows without requiring future-only events',()=>{
