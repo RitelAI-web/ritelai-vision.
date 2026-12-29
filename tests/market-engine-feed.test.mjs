@@ -471,3 +471,13 @@ test('SMC snapshot reuses only a same-symbol, recently received LIVE quote when 
   assert.equal(block.split('window.__ritelaiRenderSignals?.()').length-1, 1, 'Signals renders once per snapshot');
   assert.equal(block.split('window.__ritelaiRenderMethods?.()').length-1, 1, 'Methods renders once per snapshot');
 });
+
+
+test('SMC timeframe feed failures preserve provider diagnostics for Owner UI', () => {
+  assert.match(source, /let feedDiagnostics:any=\{\}/);
+  assert.match(source, /feedDiagnostics=\{primary:"BiQuote",primary_error:biquoteError/);
+  assert.match(source, /status:"feed_unavailable"[\s\S]*?feed_diagnostics:feedDiagnostics/);
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /const diag=row\?\.feed_diagnostics\|\|\{\}/);
+  assert.match(page, /feedReason=\[diag\.primary_error,diag\.fallback_error,diag\.binance_error,diag\.mt5_error,row\?\.error\]/);
+});
