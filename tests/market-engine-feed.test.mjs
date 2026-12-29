@@ -111,7 +111,7 @@ test('watch_context uses fresh owner MT5 candles when public OHLC is missing or 
 
 test('watch_context candle analysis does not wait for the independent live quote provider', () => {
   assert.match(source, /const brokerQuote=\(body\.action==="broker_quote"\|\|body\.action==="smc_multi_timeframe"\)\?await getBrokerQuote\(admin,userId,symbol\):null/);
-  assert.match(source, /if\(body\.action==="broker_quote"\) return reply\(\{symbol,broker_quote:brokerQuote,generated_at:new Date\(\)\.toISOString\(\)\}\)/);
+  assert.match(source, /if\(body\.action==="broker_quote"\)\{\s*const brokerQuote=await brokerQuotePromise;\s*return reply\(\{symbol,broker_quote:brokerQuote,generated_at:new Date\(\)\.toISOString\(\)\}\);\s*\}/);
   assert.match(source, /let liveQuote:any=null;[\s\S]*?getBrokerQuote\(admin,userId,symbol\)/);
   assert.match(source, /quoteIsLive\?Number\(liveQuote\.mid\):null,live_quote:liveQuote/);
   assert.match(source, /"LIVE_QUOTE_VERIFIED"/);
