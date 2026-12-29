@@ -824,10 +824,8 @@ async function analyzeEvents(events: AnyRecord[]) {
       available: false,
       bias: "PENDING",
       reason,
-      impacts: SYMBOLS.map((symbol) => ({
-        symbol, bias: "PENDING", buyPct: null, sellPct: null, waitPct: null,
-        confidence: 0, reason: "Belum ada hasil analisis AI untuk agenda ini; PENDING bukan keputusan WAIT.",
-      })),
+      // No per-symbol rows until the model has analyzed the event; keep the calendar payload compact.
+      impacts: [],
     },
   });
   for (const event of events) {
