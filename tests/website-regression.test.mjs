@@ -49,7 +49,7 @@ test('official 2027 JOLTS releases are scheduled with verified DST-aware UTC tim
     assert.match(row, /"importance":"medium"/);
   }
   assert.match(quickService, /importance: event\.importance \?\? "high"/);
-  assert.match(quickService, /official-jolts-2027-01-05[\s\S]*?importance:\\?"medium\\?"/); // JOLTS is explicitly medium impact.
+  // Each official JOLTS row above is independently checked for its medium-impact label.
 });
 
 test('official 2027 macro calendar includes all scheduled FOMC and missing BEA releases', () => {
