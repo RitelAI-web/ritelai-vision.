@@ -78,3 +78,13 @@ test('Zero Floating never promotes stale, future-dated, or offline quotes to FRE
     'qualified candidates are FRESH; other candidates must remain WATCH or READY, never be promoted'
   );
 });
+
+test('Zero Floating closed history retains WIN, LOSS and VOID records across both scheduled symbols', () => {
+  const tracker = readFileSync(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  assert.match(
+    tracker,
+    /from\(["']owner_virtual_positions["']\)\.select\(["']\*["']\)\.eq\(["']user_id["'],userId\)\.in\(["']symbol["'],PRIORITY_SYMBOLS\)\.in\(["']status["'],\["SL","TP3","CLOSED_INVALID"\]\)/,
+    'closed history must include both scheduled instruments, not only the currently active symbol'
+  );
+  assert.match(tracker, /p\.status==="TP3"\?"WIN":p\.status==="SL"\?"LOSS":"VOID"/);
+});
