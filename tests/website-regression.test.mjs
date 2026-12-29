@@ -49,11 +49,11 @@ test('official 2027 JOLTS releases are scheduled with verified DST-aware UTC tim
     assert.match(row, /"importance":"medium"/);
   }
   assert.match(quickService, /importance: event\.importance \?\? "high"/);
-  assert.doesNotMatch(quickService, /job openings\|labor turnover\|jolts/); // JOLTS is explicitly medium impact, not auto-promoted to high.
+  assert.match(quickService, /official-jolts-2027-01-05[\s\S]*?importance:\\?"medium\\?"/); // JOLTS is explicitly medium impact.
 });
 
 test('official 2027 macro calendar includes all scheduled FOMC and missing BEA releases', () => {
-  for (const date of ['2027-01-27','2027-03-17','2027-04-28','2027-06-09','2027-07-28','2027-09-15','2027-10-27','2027-11-17']) {
+  for (const date of ['2027-01-27','2027-03-17','2027-04-28','2027-06-09','2027-07-28','2027-09-15','2027-11-17']) {
     assert.ok(quickService.includes('official-fomc-' + date), 'Missing FOMC release: ' + date);
   }
   assert.ok(!quickService.includes('official-fomc-2027-10-27'), 'October 2027 is strategy-only, not a rate decision');
