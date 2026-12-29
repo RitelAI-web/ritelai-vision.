@@ -428,24 +428,28 @@ Deno.serve(async(req)=>{
      // A recently-seen, authenticated MT5 device is a first-class OHLC fallback.
      // The helper enforces device ownership, symbol match, >=30 bars and timeframe freshness.
      const mt5=async()=>{const result=await getBrokerBars(admin,userId,symbol,label,interval);if(!result?.bars?.length)throw Error("Tidak ada candle MT5 fresh untuk simbol/timeframe ini.");return {bars:result.bars,source:result.source};};
-     // Try the preferred provider first and contact fallbacks only when needed.
-     // This prevents every refresh from bursting all providers for every timeframe.
-     const providers=[primary,yahoo,...(symbol==="BTCUSD"?[binance]:[]),mt5];
+     // Query independent providers together so a slow primary cannot hold up
+     // a fresh fallback. The timeframe fan-out is already bounded to three workers.
+     const jobs=[primary(),yahoo(),...(symbol==="BTCUSD"?[binance()]:[]),mt5()];
+     const settled=await Promise.allSettled(jobs);
      const providerNames=["BiQuote","Yahoo Finance","Binance BTCUSDT","MT5 broker"];
-     for(let i=0;i<providers.length;i++){
-      try{
-       const value=await providers[i]();
-       const latest=value.bars[value.bars.length-1];
-       const age=latest?Date.now()-Date.parse(latest.openTime):Infinity;
-       const fresh=Number.isFinite(age)&&age>=0&&age<=(timeframeMs[label]||60000)*3;
-       if(value.bars.length>=30&&fresh){bars=value.bars;feedSource=value.source;break;}
-       const reason=providerNames[i]+" candle tidak cukup/terlambat: "+value.bars.length+" candle.";
-       if(i===0)biquoteError=reason;else if(i===1)yahooFallbackError=reason;else if(symbol==="BTCUSD"&&providerNames[i]==="Binance BTCUSDT")binanceFallbackError=reason;else mt5FallbackError=reason;
-      }catch(error){
-       const message=error instanceof Error?error.message:String(error);
-       if(i===0)biquoteError=message;else if(i===1)yahooFallbackError=message;else if(symbol==="BTCUSD"&&providerNames[i]==="Binance BTCUSDT")binanceFallbackError=message;else mt5FallbackError=message;
+     const candidates:{bars:Bar[];source:string;age:number}[]=[];
+     settled.forEach((item,i)=>{
+      if(item.status==="rejected"){
+       const message=item.reason instanceof Error?item.reason.message:String(item.reason);
+       if(i===0)biquoteError=message;else if(i===1)yahooFallbackError=message;else if(symbol==="BTCUSD"&&i===2)binanceFallbackError=message;else mt5FallbackError=message;
+       return;
       }
-     }
+      const value=item.value,latest=value.bars[value.bars.length-1],age=latest?Date.now()-Date.parse(latest.openTime):Infinity;
+      const fresh=Number.isFinite(age)&&age>=0&&age<=(timeframeMs[label]||60000)*3;
+      if(value.bars.length>=30&&fresh)candidates.push({bars:value.bars,source:value.source,age});
+      else{
+       const reason=providerNames[i]+" candle tidak cukup/terlambat: "+value.bars.length+" candle.";
+       if(i===0)biquoteError=reason;else if(i===1)yahooFallbackError=reason;else if(symbol==="BTCUSD"&&i===2)binanceFallbackError=reason;else mt5FallbackError=reason;
+      }
+     });
+     candidates.sort((a,b)=>a.age-b.age);
+     if(candidates.length){bars=candidates[0].bars;feedSource=candidates[0].source;}
     };
     await requestBars();
     const primaryAge=bars.length?Date.now()-Date.parse(bars[bars.length-1].openTime):Infinity;
