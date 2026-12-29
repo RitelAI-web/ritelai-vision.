@@ -38,11 +38,11 @@ test('live quote accepts documented price aliases but requires a fresh timestamp
 });
 
 test('multi-timeframe OHLC providers fall back sequentially and stop at first fresh valid feed', () => {
-  assert.match(source, /const providers=\\[primary,yahoo,\\.\\.\\.\\(symbol===\\"BTCUSD\\"\\?\\[binance\\]:\\[\\]\\),mt5\\]/);
-  assert.match(source, /const value=await providers\\[i\\]\\(\\)/);
-  assert.match(source, /if\\(value\\.bars\\.length>=30&&fresh\\)\\{bars=value\\.bars;feedSource=value\\.source;break;\\}/);
+  assert.match(source, /const providers=\[primary,yahoo,\.\.\.\(symbol===\"BTCUSD\"\?\[binance\]:\[\]\),mt5\]/);
+  assert.match(source, /const value=await providers\[i\]\(\)/);
+  assert.match(source, /if\(value\.bars\.length>=30&&fresh\)\{bars=value\.bars;feedSource=value\.source;break;\}/);
   assert.match(source, /const primaryStale=/);
-  assert.doesNotMatch(source, /const settled=await Promise\\.allSettled\\(jobs\\)/);
+  assert.doesNotMatch(source, /const settled=await Promise\.allSettled\(jobs\)/);
 });
 
 test('live quote cannot be marked LIVE when provider timestamp is missing even if ageSeconds exists', () => {
@@ -82,7 +82,7 @@ test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constitu
 
 
 test('market engine normalizes owner role aliases with spaces and hyphens', () => {
-  assert.ok(source.includes('replace(/[\\s-]+/g,"_")'));
+  assert.ok(source.includes('replace(/[\s-]+/g,"_")'));
 });
 
 test('ADX14 uses Wilder-smoothed directional movement rather than a single-window DX proxy', () => {
@@ -450,7 +450,7 @@ test('SMC provider fallback does not fan out multiple providers for one timefram
   const end = source.indexOf('await requestBars();', start);
   assert.ok(start >= 0 && end > start, 'sequential provider fallback exists');
   const block = source.slice(start, end);
-  assert.match(block, /for\\(let i=0;i<providers\\.length;i\\+\\+\\)/);
-  assert.match(block, /bars=value\\.bars;feedSource=value\\.source;break/);
-  assert.doesNotMatch(block, /Promise\\.all|Promise\\.race/);
+  assert.match(block, /for\(let i=0;i<providers\.length;i\+\+\)/);
+  assert.match(block, /bars=value\.bars;feedSource=value\.source;break/);
+  assert.doesNotMatch(block, /Promise\.all|Promise\.race/);
 });
