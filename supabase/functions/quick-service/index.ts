@@ -38,41 +38,60 @@ async function fetchJson(url: string, timeoutMs = 12000): Promise<any> {
 }
 
 async function getTick(symbol: SymbolKey) {
-  const data = await fetchJson(`https://biquote.io/api/${encodeURIComponent(symbol)}`, 5000);
-  // BiQuote documents mid as the correct single price for FX/CFD; last is often 0.
+  const payload = await fetchJson(`https://biquote.io/api/${encodeURIComponent(symbol)}`, 5000);
+  // BiQuote may wrap quote fields in data/result/quote; normalize one canonical quote object.
+  const data: AnyRecord = (
+    payload?.data && typeof payload.data === "object" && !Array.isArray(payload.data) ? payload.data :
+    payload?.result && typeof payload.result === "object" && !Array.isArray(payload.result) ? payload.result :
+    payload?.quote && typeof payload.quote === "object" && !Array.isArray(payload.quote) ? payload.quote :
+    Array.isArray(payload?.data) ? (payload.data[0] || {}) : payload
+  ) || {};
+  const bid = Number(data.bid ?? data.bestBid ?? data.b);
+  const ask = Number(data.ask ?? data.bestAsk ?? data.a);
   const candidates = [
-    data?.mid,
-    data?.price,
-    data?.lastPrice,
-    data?.last,
-    data?.bid != null && data?.ask != null ? (Number(data.bid) + Number(data.ask)) / 2 : null,
-    data?.bid,
-    data?.ask,
+    data.mid, data.price, data.lastPrice, data.last, data.close, data.value,
+    Number.isFinite(bid) && bid > 0 && Number.isFinite(ask) && ask > 0 ? (bid + ask) / 2 : null,
+    bid, ask,
   ];
   const price = candidates.map((value) => Number(value)).find((value) => Number.isFinite(value) && value > 0);
   if (price === undefined) throw new Error(`${symbol}: feed tidak mengirim harga valid`);
 
-  const quoteTime = data?.timestamp ?? data?.lastQuoteAt ?? null;
-  const ageSeconds = Number(data?.quoteAgeSeconds);
-  const marketClosed = String(data?.marketState ?? "").toLowerCase() === "closed";
-  const stale = Boolean(data?.stale) || (Number.isFinite(ageSeconds) && ageSeconds > 300);
+  const quoteTime = data.timestamp ?? data.lastQuoteAt ?? data.time ?? data.updatedAt ?? data.updated_at ?? data.ts ?? data.datetime ??
+    payload?.timestamp ?? payload?.lastQuoteAt ?? payload?.updatedAt ?? null;
+  const parsedTime = eventTimestamp(quoteTime);
+  const timestampAge = Number.isFinite(parsedTime) ? (Date.now() - parsedTime) / 1000 : Infinity;
+  const rawAge = data.quoteAgeSeconds ?? data.quote_age_seconds ?? data.ageSeconds ?? data.age_seconds;
+  const hasAge = rawAge !== null && rawAge !== undefined && rawAge !== "" && Number.isFinite(Number(rawAge));
+  const providerAge = hasAge ? Number(rawAge) : null;
+  // A provider age must never make an old timestamp look fresh. Missing/invalid
+  // timestamps are unavailable, not LIVE; future timestamps beyond clock skew are rejected.
+  const ageSeconds = hasAge && Number.isFinite(timestampAge)
+    ? Math.max(providerAge, Math.max(0, timestampAge))
+    : Math.max(0, timestampAge);
+  const marketState = String(data.marketState ?? data.market_state ?? payload?.marketState ?? payload?.market_state ?? "").toUpperCase();
+  const stale = Boolean(data.stale ?? payload?.stale) || !Number.isFinite(parsedTime) || parsedTime <= 0 ||
+    !Number.isFinite(timestampAge) || timestampAge < -5 || !Number.isFinite(ageSeconds) ||
+    (hasAge && providerAge < 0) || ageSeconds < 0 || ageSeconds > 300;
+  if (stale) throw new Error(`${symbol}: quote stale atau timestamp tidak valid (umur ${Number.isFinite(ageSeconds) ? Math.round(ageSeconds) + " detik" : "tidak diketahui"}).`);
+  const marketClosed = marketState === "CLOSED";
   return {
     key: symbol,
     symbol,
     label: symbol,
     price,
-    last: price, // backward-compatible with existing frontend
-    mid: Number(data?.mid) > 0 ? Number(data.mid) : price,
-    bid: Number(data?.bid) > 0 ? Number(data.bid) : null,
-    ask: Number(data?.ask) > 0 ? Number(data.ask) : null,
-    changePct: Number.isFinite(Number(data?.dayDiffPercent)) ? Number(data.dayDiffPercent) : null,
-    time: quoteTime,
-    timestamp: quoteTime,
-    ageMinutes: Number.isFinite(ageSeconds) ? Math.round(ageSeconds / 60) : null,
-    source: data?.source ?? "BiQuote MT5",
+    last: price,
+    mid: Number(data.mid) > 0 ? Number(data.mid) : price,
+    bid: Number.isFinite(bid) && bid > 0 ? bid : null,
+    ask: Number.isFinite(ask) && ask > 0 ? ask : null,
+    changePct: Number.isFinite(Number(data.dayDiffPercent ?? data.changePct ?? data.change_percent)) ? Number(data.dayDiffPercent ?? data.changePct ?? data.change_percent) : null,
+    time: new Date(parsedTime).toISOString(),
+    timestamp: new Date(parsedTime).toISOString(),
+    ageMinutes: Math.round(ageSeconds / 60),
+    quoteAgeSeconds: ageSeconds,
+    source: data.source ?? payload?.source ?? "BiQuote MT5",
     marketState: marketClosed ? "closed" : "open",
-    stale,
-    status: marketClosed ? "MARKET_CLOSED" : stale ? "STALE" : "LIVE_TICK",
+    stale: false,
+    status: marketClosed ? "MARKET_CLOSED" : "LIVE_TICK",
   };
 }
 
