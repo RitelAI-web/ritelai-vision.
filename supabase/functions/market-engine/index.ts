@@ -371,8 +371,13 @@ Deno.serve(async(req)=>{
   const symbol=String(body.symbol||"XAUUSD").split(/[—–-]/)[0].trim().toUpperCase();
   if(!["XAUUSD","BTCUSD","EURUSD","GBPUSD","USDJPY","US30","ETHUSD","SOLUSD"].includes(symbol))return reply({error:"Unsupported symbol"},400);
 
-  const brokerQuote=(body.action==="broker_quote"||body.action==="smc_multi_timeframe")?await getBrokerQuote(admin,userId,symbol):null;
-  if(body.action==="broker_quote") return reply({symbol,broker_quote:brokerQuote,generated_at:new Date().toISOString()});
+  // Quote lookup must not block the multi-timeframe candle fan-out.
+  // Start it concurrently; candle analysis can progress while quote providers respond.
+  const brokerQuotePromise=(body.action==="broker_quote"||body.action==="smc_multi_timeframe")?getBrokerQuote(admin,userId,symbol):Promise.resolve(null);
+  if(body.action==="broker_quote"){
+   const brokerQuote=await brokerQuotePromise;
+   return reply({symbol,broker_quote:brokerQuote,generated_at:new Date().toISOString()});
+  }
   if(body.action==="smc_multi_timeframe"){
    const tfMap:Record<string,string>={M1:"1m",M5:"5m",M15:"15m",M30:"30m",H1:"1h",H2:"2h",H4:"4h",H8:"8h",H12:"12h",D1:"1d",W1:"1w"};
    const selected=String(body.timeframe||"M15").toUpperCase();
@@ -545,7 +550,7 @@ Deno.serve(async(req)=>{
     return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
     }catch(err){return {timeframe:label,status:"feed_unavailable",candle_count:0,error:err instanceof Error?err.message:"Feed timeframe tidak tersedia",feed_diagnostics:feedDiagnostics};}
    });
-   const settled=await mapWithConcurrency(tasks,3);
+   const [settled,brokerQuote]=await Promise.all([mapWithConcurrency(tasks,3),brokerQuotePromise]);
    const valid=settled.filter(x=>x.status==="ok");
    // Higher timeframes carry more weight. Alignment shares are not win probabilities.
    const biasWeight:Record<string,number>={M1:1,M5:2,M15:3,M30:4,H1:5,H2:5,H4:6,H8:6,H12:6,D1:8,W1:10};
