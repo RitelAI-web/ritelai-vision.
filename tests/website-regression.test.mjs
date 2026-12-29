@@ -48,7 +48,7 @@ test('official 2027 JOLTS releases are scheduled with verified DST-aware UTC tim
     assert.ok(row.includes(time), 'Incorrect UTC release time for JOLTS ' + date);
     assert.match(row, /"importance":"medium"/);
   }
-  assert.match(quickService, /importance: event\.importance \?\? "high"/);
+  assert.match(quickService, /if \(\["medium", "med", "medium impact", "2", "2\.0", "moderate", "orange", "kuning"\]\.includes\(raw\) \|\| Number\(raw\) === 2\) return "medium";/);
   // Each official JOLTS row above is independently checked for its medium-impact label.
 });
 
