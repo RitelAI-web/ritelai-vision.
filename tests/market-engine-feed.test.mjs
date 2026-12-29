@@ -45,6 +45,16 @@ test('multi-timeframe OHLC providers run concurrently and select the freshest va
   assert.match(source, /const primaryStale=/);
 });
 
+test('SMC timeframe workers await the shared quote promise before building confluence', () => {
+  const workerStart = source.indexOf('const tasks=Object.entries(tfMap)');
+  const quoteAwait = source.indexOf('const quoteForConfluence=await brokerQuotePromise;', workerStart);
+  const confluence = source.indexOf('buildConfluence(look,trend,structure,sweepHighRecent,sweepLowRecent,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown,quoteForConfluence)', quoteAwait);
+  const settle = source.indexOf('const [settled,brokerQuote]=await Promise.all', workerStart);
+  assert.ok(workerStart >= 0 && quoteAwait > workerStart, 'worker awaits the already-started shared quote request');
+  assert.ok(confluence > quoteAwait && settle > confluence, 'quote is initialized before confluence uses it');
+  assert.doesNotMatch(source, /buildConfluence\(look,trend,structure,sweepHighRecent,sweepLowRecent,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown,brokerQuote\)/);
+});
+
 test('live quote cannot be marked LIVE when provider timestamp is missing even if ageSeconds exists', () => {
   assert.match(source, /!Number\.isFinite\(parsedTime\)\|\|parsedTime<=0/);
   assert.match(source, /age<0\|\|age>300/);
