@@ -400,3 +400,23 @@ test('WIB instrument schedule routes real instants across Jakarta midnight and w
   assert.ok(page.includes('const scheduled=ritelScheduledSymbol()'));
   assert.ok(page.includes('if(symbol!==scheduled)symbol=scheduled'));
 });
+
+
+test('SMC timeframe provider fan-out is bounded and preserves timeframe result order', async () => {
+  const match = source.match(/async function mapWithConcurrency\\(jobs,limit=3\\)\\{[\\s\\S]*?\\n\\}/);
+  assert.ok(match, 'bounded concurrency helper exists');
+  assert.match(source, /const tasks=Object\\.entries\\(tfMap\\)\\.map\\(\\(\\[label,interval\\]\\)=>async\\(\\)=>\\{/);
+  assert.match(source, /const settled=await mapWithConcurrency\\(tasks,3\\)/);
+  const sandbox = {};
+  vm.runInNewContext(match[0] + ';globalThis.__mapWithConcurrency=mapWithConcurrency;', sandbox);
+  let active = 0, peak = 0;
+  const jobs = Array.from({length: 11}, (_, index) => async () => {
+    active += 1; peak = Math.max(peak, active);
+    await new Promise(resolve => setTimeout(resolve, 2));
+    active -= 1;
+    return index;
+  });
+  const result = await sandbox.__mapWithConcurrency(jobs, 3);
+  assert.equal(peak, 3);
+  assert.deepEqual(Array.from(result), Array.from({length: 11}, (_, index) => index));
+});
