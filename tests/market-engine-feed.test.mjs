@@ -82,7 +82,7 @@ test('synthetic H2/H4/H8/H12 candles require every contiguous closed H1 constitu
 
 
 test('market engine normalizes owner role aliases with spaces and hyphens', () => {
-  assert.ok(source.includes('replace(/[\s-]+/g,"_")'));
+  assert.ok(source.includes(String.raw\`replace(/[\\s-]+/g,"_")\`));
 });
 
 test('ADX14 uses Wilder-smoothed directional movement rather than a single-window DX proxy', () => {
@@ -353,11 +353,11 @@ test('BTCUSD live quote can fall back to a timestamp-validated Binance aggregate
 });
 
 test('multi-timeframe OHLC providers fall back sequentially and stop at first fresh valid feed', () => {
-  assert.match(source, /const providers=\[primary,yahoo,\.\.\.\(symbol===\"BTCUSD\"\?\[binance\]:\[\]\),mt5\]/);
-  assert.match(source, /const value=await providers\\[i\\]\\(\\)/);
-  assert.match(source, /if\\(value\\.bars\\.length>=30&&fresh\\)\\{bars=value\\.bars;feedSource=value\\.source;break;\\}/);
-  assert.match(source, /const primaryStale=/);
-  assert.doesNotMatch(source, /const settled=await Promise\\.allSettled\\(jobs\\)/);
+  assert.ok(source.includes('const providers=[primary,yahoo,...(symbol==="BTCUSD"?[binance]:[]),mt5]'));
+  assert.ok(source.includes("const value=await providers[i]()"));
+  assert.ok(source.includes("if(value.bars.length>=30&&fresh){bars=value.bars;feedSource=value.source;break;}"));
+  assert.ok(source.includes("const primaryStale="));
+  assert.ok(!source.includes("const settled=await Promise.allSettled(jobs)"));
 });
 
 test('MT5 broker candles reject malformed OHLC rows and require 30 valid unique timestamps', () => {
