@@ -239,9 +239,12 @@ Deno.serve(async(req)=>{
        const hardExpiry=Date.parse(retained.created_at)+setupLifetimeMs(stageTf);
        const nextExpiry=becameFresh?new Date(Date.now()+setupLifetimeMs("FRESH")).toISOString():new Date(Math.min(Date.parse(retained.expires_at),hardExpiry)).toISOString();
        const patch={status:stageTf,entry_low:loTf,entry_high:hiTf,entry_price:entryTf,stop_loss:slTarget,take_profit_1:tp1Target,take_profit_2:tp2Target,take_profit_3:tp3Target,confluence_score:scoreTf,reason:reasonText,expires_at:nextExpiry,fresh_at:becameFresh?nowIso:(retained.fresh_at||null),validated_at:nowIso};
-       const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").single();
+       const {data:updatedSignal,error:updateSignalError}=await db.from("owner_virtual_signals").update(patch).eq("id",retained.id).eq("user_id",userId).select("*").maybeSingle();
        if(updateSignalError)throw updateSignalError;
-       if(updatedSignal)freshCreated.push(updatedSignal);
+       // A concurrent scan may have expired/deleted this candidate after the initial read.
+       // Zero rows is a benign lost race, not a failed JSON single-row conversion.
+       if(!updatedSignal)continue;
+       freshCreated.push(updatedSignal);
        if(updatedSignal&&becameFresh)freshAlertEvents.push(updatedSignal);
        continue;
       }
