@@ -15,6 +15,11 @@ function unzipEntry(entry) {
 const packagedHtml = unzipEntry('assets/public/index.html');
 const icon = unzipEntry('assets/public/assets/ritelai-app-icon.png');
 const packagedSvg = unzipEntry('assets/public/assets/ritelai-app-icon.svg');
+const shellJs = unzipEntry('assets/public/public/ritelai-shell-v2.js').toString('utf8');
+const shellCss = unzipEntry('assets/public/public/ritelai-shell-v2.css').toString('utf8');
+if (!htmlHasShellReference()) throw new Error('Packaged HTML does not reference the mobile shell controller.');
+function htmlHasShellReference(){ return packagedHtml.toString('utf8').includes('./public/ritelai-shell-v2.js') && packagedHtml.toString('utf8').includes('./public/ritelai-shell-v2.css'); }
+if (!shellJs.includes('window.toggleMainNav=toggle') || !shellCss.includes('#mainNavMenu:not(.hidden)')) throw new Error('Packaged APK is missing the functional mobile drawer controller or styles.');
 unzipEntry('AndroidManifest.xml');
 unzipEntry('res/mipmap-xxxhdpi-v4/ic_launcher.png');
 
