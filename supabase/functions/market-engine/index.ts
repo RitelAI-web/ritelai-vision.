@@ -387,6 +387,7 @@ Deno.serve(async(req)=>{
    const privileged=["owner","admin","super_admin"].includes(role);
    if(!privileged&&!["pro","elite"].includes(planCode))return reply({error:"SMC multi-timeframe hanya tersedia untuk paket Pro dan Elite aktif. Silakan upgrade paket."},403);
    const tasks=Object.entries(tfMap).map(([label,interval])=>async()=>{
+    let feedDiagnostics:any={};
     try{
     let feedSource="BIQUOTE_WEB";
     const syntheticHours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
@@ -472,7 +473,8 @@ Deno.serve(async(req)=>{
       }
      }catch(cacheError){console.error("market-engine hourly aggregate fallback failed",{symbol,timeframe:label,error:cacheError instanceof Error?cacheError.message:"hourly cache read failed"});}
     }
-    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance + Binance BTCUSDT + authenticated MT5 + verified OHLC cache",fallback_error:yahooFallbackError,binance_error:binanceFallbackError,mt5_error:mt5FallbackError,reason:"Belum tersedia minimal 30 candle tertutup yang valid dari feed publik, cache, atau perangkat MT5 terhubung."}};
+    feedDiagnostics={primary:"BiQuote",primary_error:biquoteError,fallback:"Yahoo Finance + Binance BTCUSDT + authenticated MT5 + verified OHLC cache",fallback_error:yahooFallbackError,binance_error:binanceFallbackError,mt5_error:mt5FallbackError};
+    if(bars.length<30)return {timeframe:label,status:"insufficient_data",candle_count:bars.length,feed_diagnostics:{...feedDiagnostics,reason:"Belum tersedia minimal 30 candle tertutup yang valid dari feed publik, cache, atau perangkat MT5 terhubung."}};
     let persistence:any=null;
     try{persistence=await persistMarketBars(admin,symbol,interval,bars,feedSource);}catch(e){persistence={stored:0,error:e instanceof Error?e.message:"Database candle write failed"};console.error("market-engine candle persistence failed",{symbol,timeframe:label,error:persistence.error});}
     const last=bars[bars.length-1],closes=bars.map(b=>b.close),e20=ema(closes,20),e50=ema(closes,50);
@@ -541,7 +543,7 @@ Deno.serve(async(req)=>{
     const orderBlock=demandZone||supplyZone;
     const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
     return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
-    }catch(err){return {timeframe:label,status:"feed_unavailable",candle_count:0,error:err instanceof Error?err.message:"Feed timeframe tidak tersedia"};}
+    }catch(err){return {timeframe:label,status:"feed_unavailable",candle_count:0,error:err instanceof Error?err.message:"Feed timeframe tidak tersedia",feed_diagnostics:feedDiagnostics};}
    });
    const settled=await mapWithConcurrency(tasks,3);
    const valid=settled.filter(x=>x.status==="ok");
