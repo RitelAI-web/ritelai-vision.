@@ -823,7 +823,7 @@ async function analyzeEvents(events: AnyRecord[]) {
     ai: {
       available: false,
       bias: "PENDING",
-      reason,
+      reason: reason + " Status PENDING bukan keputusan WAIT.",
       // No per-symbol rows until the model has analyzed the event; keep the calendar payload compact.
       impacts: [],
     },
