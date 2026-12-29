@@ -805,6 +805,31 @@ async function analyzeEvents(events: AnyRecord[]) {
   const now = Date.now();
   const ready: AnyRecord[] = [];
   const output = new Map<string, AnyRecord>();
+  const preWindowMs = 7 * 24 * 60 * 60 * 1000;
+  const postWindowMs = 24 * 60 * 60 * 1000;
+  const isAnalysisEligible = (event: AnyRecord) => {
+    const stamp = eventTimestamp(event.time);
+    if (!Number.isFinite(stamp)) return false;
+    const delta = stamp - now;
+    const importance = String(event.importance || "").toLowerCase();
+    if (delta > preWindowMs || delta < -postWindowMs) return false;
+    if (importance === "high" || importance === "medium") return true;
+    // Low-impact releases are analyzed only close to release; they must not
+    // delay NFP/CPI/PPI/FOMC and other market-moving agenda.
+    return importance === "low" && delta >= -4 * 60 * 60 * 1000 && delta <= 24 * 60 * 60 * 1000;
+  };
+  const pendingEvent = (event: AnyRecord, reason: string) => ({
+    ...event,
+    ai: {
+      available: false,
+      bias: "PENDING",
+      reason,
+      impacts: SYMBOLS.map((symbol) => ({
+        symbol, bias: "PENDING", buyPct: null, sellPct: null, waitPct: null,
+        confidence: 0, reason: "Belum ada hasil analisis AI untuk agenda ini; PENDING bukan keputusan WAIT.",
+      })),
+    },
+  });
   for (const event of events) {
     const key = String(event.id);
     const fingerprint = analysisFingerprint(event);
@@ -812,28 +837,27 @@ async function analyzeEvents(events: AnyRecord[]) {
     const cached = AI_ANALYSIS_CACHE.get(key);
     if (cached && cached.fingerprint === fingerprint && cached.phase === phase && now - cached.at < 5 * 60 * 1000) {
       output.set(key, cached.event);
-    } else ready.push(event);
+    } else if (isAnalysisEligible(event)) {
+      ready.push(event);
+    } else {
+      output.set(key, pendingEvent(event, "Analisis AI dijadwalkan otomatis pada jendela H-7 sampai 24 jam pascarilis. Agenda di luar jendela tetap tersedia di kalender/arsip."));
+    }
   }
 
-  // Prioritaskan agenda HIGH impact terdekat, lalu medium/low.
-  // Sisanya diproses bertahap pada auto-refresh berikutnya.
+  // Prioritize the nearest eligible release first, using impact as a tie-breaker.
   const impactRank = (event: AnyRecord) => event.importance === "high" ? 0 : event.importance === "medium" ? 1 : event.importance === "low" ? 2 : 3;
-  // Dahulukan agenda terdekat; dampak menjadi pemecah seri agar berita penting
-  // tidak tertahan oleh kalender panjang yang masih jauh.
   ready.sort((a, b) => {
-    const da = Math.abs(eventTimestamp(a.time) - now), db = Math.abs(eventTimestamp(b.time) - now);
-    const nearA = da <= 24 * 60 * 60 * 1000, nearB = db <= 24 * 60 * 60 * 1000;
-    if (nearA !== nearB) return nearA ? -1 : 1;
-    if (nearA && nearB) return da - db || impactRank(a) - impactRank(b);
-    return impactRank(a) - impactRank(b) || da - db;
+    const da = Math.abs(eventTimestamp(a.time) - now);
+    const db = Math.abs(eventTimestamp(b.time) - now);
+    return da - db || impactRank(a) - impactRank(b);
   });
-  // Tiga agenda per request menghasilkan payload yang terlalu besar dan berisiko
-  // memotong JSON enam instrumen. Satu agenda per request menjaga hasil lengkap.
-  const batchSize = 1;
+
+  // Two agenda per request doubles queue throughput while keeping each response
+  // safely below the six-instrument JSON output budget.
+  const batchSize = 2;
   const errors: string[] = [];
-  const deferred = ready.slice(batchSize);
-  for (const event of deferred) {
-    output.set(String(event.id), { ...event, ai: { available: false, bias: "NEUTRAL", reason: "Agenda masuk antrean analisis berikutnya agar kalender tetap responsif.", impacts: SYMBOLS.map((symbol) => ({ symbol, bias: "WAIT", buyPct: 0, sellPct: 0, waitPct: 100, confidence: 0, reason: "Agenda belum diproses pada refresh ini; ini status antrean, bukan bias pasar WAIT." })) } });
+  for (const event of ready.slice(batchSize)) {
+    output.set(String(event.id), pendingEvent(event, "Antrean analisis AI; agenda terdekat diproses lebih dahulu pada refresh berikutnya."));
   }
   for (let i = 0; i < Math.min(ready.length, batchSize); i += batchSize) {
     const batch = ready.slice(i, i + batchSize);
@@ -853,12 +877,11 @@ async function analyzeEvents(events: AnyRecord[]) {
     } catch (error) {
       errors.push(messageOf(error));
       for (const event of batch) {
-        const failed = { ...event, ai: { available: false, bias: "NEUTRAL", reason: "Analisis AI gagal. Tidak ada skor BUY/SELL yang direkayasa; tunggu pembaruan.", impacts: SYMBOLS.map((symbol) => ({ symbol, bias: "PENDING", buyPct: null, sellPct: null, waitPct: null, confidence: 0, reason: "Analisis AI gagal dimuat; belum ada bias pasar yang dinilai." })) } };
-        output.set(String(event.id), failed);
+        output.set(String(event.id), pendingEvent(event, "Analisis AI gagal pada refresh ini; sistem akan mencoba kembali. Tidak ada skor BUY/SELL yang direkayasa."));
       }
     }
   }
-  return { events: events.map((event) => output.get(String(event.id)) || event), error: errors.length ? errors.join(" | ") : null };
+  return { events: events.map((event) => output.get(String(event.id)) || pendingEvent(event, "Menunggu jadwal analisis AI.")), error: errors.length ? errors.join(" | ") : null };
 }
 
 
