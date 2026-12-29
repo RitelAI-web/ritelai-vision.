@@ -38,7 +38,10 @@ jobs:
           cp index.html www/index.html
           cp manifest.webmanifest www/manifest.webmanifest
           cp -R assets/. www/assets/
-          if [ -d public ]; then cp -R public/. www/; fi
+          if [ -d public ]; then
+            mkdir -p www/public
+            cp -R public/. www/public/
+          fi
           # index.html imports the canonical market engine from src/.
           if [ -d src ]; then cp -R src www/src/; fi
           cp sw.js www/sw.js
