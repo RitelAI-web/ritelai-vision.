@@ -26,6 +26,13 @@ test('website shell and mobile navigation remain present', () => {
   assert.match(html, /data-tab="news" onclick="showTab\('news',this\)"/);
 });
 
+test('quick-service has one deployment owner to prevent overlapping Edge Function deploys', () => {
+  const backendDeploy = readFileSync(new URL('../.github/workflows/deploy-backend.yml', import.meta.url), 'utf8');
+  assert.match(backendDeploy, /supabase functions deploy quick-service/);
+  assert.doesNotMatch(supabaseDeploy, /supabase functions deploy quick-service/);
+  assert.doesNotMatch(supabaseDeploy, /supabase\/functions\/quick-service/);
+});
+
 test('market quote cards require a fresh provider timestamp and reject stale or future ticks', () => {
   assert.match(quickService, /const quoteTime = data\.timestamp \?\? data\.lastQuoteAt \?\? data\.time \?\? data\.updatedAt/);
   assert.match(quickService, /const parsedTime = eventTimestamp\(quoteTime\)/);
