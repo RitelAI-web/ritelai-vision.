@@ -37,12 +37,12 @@ test('live quote accepts documented price aliases but requires a fresh timestamp
   assert.match(source, /status:marketState==="CLOSED"\?"CLOSED":"LIVE"/);
 });
 
-test('multi-timeframe OHLC sources race concurrently and choose the freshest valid closed-candle feed', () => {
-  assert.match(source, /const settled=await Promise\.allSettled\(jobs\)/);
-  assert.match(source, /const jobs=\[primary\(\),yahoo\(\),\.\.\.\(symbol===\"BTCUSD\"\?\[binance\(\)\]:\[\]\),mt5\(\)\]/);
-  assert.match(source, /candidates\.sort\(\(a,b\)=>a\.age-b\.age\)/);
-  assert.match(source, /value\.bars\.length>=30&&fresh/);
+test('multi-timeframe OHLC providers fall back sequentially and stop at first fresh valid feed', () => {
+  assert.match(source, /const providers=\\[primary,yahoo,\\.\\.\\.\\(symbol===\\"BTCUSD\\"\\?\\[binance\\]:\\[\\]\\),mt5\\]/);
+  assert.match(source, /const value=await providers\\[i\\]\\(\\)/);
+  assert.match(source, /if\\(value\\.bars\\.length>=30&&fresh\\)\\{bars=value\\.bars;feedSource=value\\.source;break;\\}/);
   assert.match(source, /const primaryStale=/);
+  assert.doesNotMatch(source, /const settled=await Promise\\.allSettled\\(jobs\\)/);
 });
 
 test('live quote cannot be marked LIVE when provider timestamp is missing even if ageSeconds exists', () => {
@@ -442,4 +442,15 @@ test('SMC workbench uses the quote returned with the market snapshot and avoids 
   const block = page.slice(start, end);
   assert.match(block, /action:'smc_multi_timeframe'/);
   assert.doesNotMatch(block, /const quoteRefresh=refreshSMCBrokerQuote/);
+});
+
+
+test('SMC provider fallback does not fan out multiple providers for one timeframe', () => {
+  const start = source.indexOf('const providers=[primary,yahoo');
+  const end = source.indexOf('await requestBars();', start);
+  assert.ok(start >= 0 && end > start, 'sequential provider fallback exists');
+  const block = source.slice(start, end);
+  assert.match(block, /for\\(let i=0;i<providers\\.length;i\\+\\+\\)/);
+  assert.match(block, /bars=value\\.bars;feedSource=value\\.source;break/);
+  assert.doesNotMatch(block, /Promise\\.all|Promise\\.race/);
 });
