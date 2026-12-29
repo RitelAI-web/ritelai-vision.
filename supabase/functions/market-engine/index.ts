@@ -397,9 +397,9 @@ Deno.serve(async(req)=>{
     let feedSource="BIQUOTE_WEB";
     const syntheticHours:Record<string,number>={H2:2,H4:4,H8:8,H12:12};
     const aggregateHours=syntheticHours[label]||0;
-    const requestInterval=aggregateHours?"1h":interval;
+    const requestInterval=aggregateHours?"1h":label==="W1"?"1d":interval;
     const u=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");
-    u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1200":"300");
+    u.searchParams.set("interval",requestInterval);u.searchParams.set("limit",aggregateHours?"1000":"300");
     let bars:Bar[]=[];
     let biquoteError:string|null=null;
     let yahooFallbackError:string|null=null;
@@ -414,13 +414,11 @@ Deno.serve(async(req)=>{
       if(!res.ok)throw Error("BiQuote OHLC HTTP "+res.status);
       let result=normalizeProviderBars(await res.json(),requestInterval);
       if(aggregateHours&&result.length)result=aggregateClosedHourlyBars(result,aggregateHours);
-      if(label==="W1"&&result.length<30){
-       const du=new URL("https://biquote.io/api/"+encodeURIComponent(symbol)+"/ohlc");du.searchParams.set("interval","1d");du.searchParams.set("limit","1200");
-       const dr=await fetch(du,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
-       if(!dr.ok)throw Error("Weekly daily fallback HTTP "+dr.status);
-       const daily=normalizeProviderBars(await dr.json(),"1d");
+      if(label==="W1"){
+       // BiQuote documents OHLC intervals only through 1d. Build W1 from
+       // completed daily candles rather than requesting the unsupported 1w interval.
        const weeks=new Map<string,Bar>();
-       for(const d of daily){const dt=new Date(d.openTime),day=(dt.getUTCDay()+6)%7,key=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()-day)).toISOString(),prev=weeks.get(key);if(!prev)weeks.set(key,{openTime:key,open:d.open,high:d.high,low:d.low,close:d.close});else{prev.high=Math.max(prev.high,d.high);prev.low=Math.min(prev.low,d.low);prev.close=d.close;}}
+       for(const d of result){const dt=new Date(d.openTime),day=(dt.getUTCDay()+6)%7,key=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()-day)).toISOString(),prev=weeks.get(key);if(!prev)weeks.set(key,{openTime:key,open:d.open,high:d.high,low:d.low,close:d.close});else{prev.high=Math.max(prev.high,d.high);prev.low=Math.min(prev.low,d.low);prev.close=d.close;}}
        result=Array.from(weeks.values()).filter(w=>Date.parse(w.openTime)+604800000<=Date.now()).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
       }
       return {bars:result,source:"BIQUOTE_WEB"};
