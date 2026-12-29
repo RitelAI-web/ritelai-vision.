@@ -4623,9 +4623,33 @@ function syncSMCSymbol(){const v=typeof ritelScheduledSymbol==='function'?ritelS
 window.uploadSMCLiveTimer=null;
 async function loadUploadSMCShadow(instrument,timeframe){
  if(window.uploadSMCLiveTimer)clearInterval(window.uploadSMCLiveTimer);
- const refresh=async()=>{const host=document.getElementById('analysisSMCChart'),badge=document.getElementById('analysisSMCBadge'),desc=document.getElementById('analysisSMCText');if(!host)return;
- try{const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol:instrument,timeframe}});if(error||data?.error)throw new Error(data?.error||error?.message||'Data pasar tidak tersedia.');if(!Array.isArray(data.chart_candles)||data.chart_candles.length<10)throw new Error('Candle pasar belum cukup untuk membuat proyeksi.');if(window.RitelAIMarketEngine){const engineCandles=data.chart_candles.map(b=>({time:Date.parse(b.openTime||b.time),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter(b=>Number.isFinite(b.time));const analysis=window.RitelAIMarketEngine.analyzeMarket({candles:engineCandles,symbol:instrument,timeframe,source:data.source||'BiQuote',receivedAt:Date.parse(data.generated_at)||Date.now(),marketState:data.broker_quote?.status||'OPEN'});window.lastSMCTechnicalAnalysis=analysis;window.dispatchEvent(new CustomEvent('ritelai:market-analysis',{detail:analysis}));}renderSMCShadowChart(data,{host:'analysisSMCChart',badge:'analysisSMCBadge',text:'analysisSMCText'});if(window.lastSMCTechnicalAnalysis&&badge)badge.textContent=window.lastSMCTechnicalAnalysis.liveSignalsAllowed?'ENGINE · FEED VALID':'REFERENCE ONLY · '+window.lastSMCTechnicalAnalysis.freshness.reason;}
- catch(e){if(badge)badge.textContent='FEED TERPUTUS';if(desc)desc.textContent='Feed candle belum tersedia. Bayangan akan diperbarui kembali saat data pasar masuk. Catatan: jangan jadikan ilustrasi sebagai acuan trading.';}};
+ let refreshBusy=false;
+ const refresh=async()=>{
+  const host=document.getElementById('analysisSMCChart'),badge=document.getElementById('analysisSMCBadge'),desc=document.getElementById('analysisSMCText');if(!host||refreshBusy)return;
+  refreshBusy=true;
+  try{
+   const symbol=String(instrument||ritelScheduledSymbol()).toUpperCase();
+   let data=window.lastSMCChartData;
+   const stamp=Date.parse(data?.generated_at||''),age=Date.now()-stamp;
+   const sharedFresh=!!data&&String(data.symbol||'').toUpperCase()===symbol&&Number.isFinite(stamp)&&age>=-60000&&age<=300000;
+   if(!sharedFresh&&typeof window.runSMCWorkbench==='function'){
+    await window.runSMCWorkbench({auto:true});
+    data=window.lastSMCChartData;
+   }
+   if(!data||String(data.symbol||'').toUpperCase()!==symbol)throw new Error('Menunggu snapshot market bersama untuk '+symbol+'.');
+   const row=(Array.isArray(data.timeframes)?data.timeframes:[]).find(x=>String(x.timeframe||'').toUpperCase()===String(timeframe||'M15').toUpperCase());
+   if(!row||row.status!=='ok'||!Array.isArray(row.chart_candles)||row.chart_candles.length<10)throw new Error('Candle '+String(timeframe||'M15')+' belum valid; menunggu feed terbaru.');
+   const chartData={...data,selected_timeframe:row.timeframe,chart_candles:row.chart_candles,source:row.source||data.source};
+   if(window.RitelAIMarketEngine){
+    const engineCandles=chartData.chart_candles.map(b=>({time:Date.parse(b.openTime||b.time),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter(b=>Number.isFinite(b.time));
+    const analysis=window.RitelAIMarketEngine.analyzeMarket({candles:engineCandles,symbol,timeframe:row.timeframe,source:chartData.source||'BiQuote',receivedAt:Date.parse(chartData.generated_at)||Date.now(),marketState:chartData.broker_quote?.status||'OPEN'});
+    window.lastSMCTechnicalAnalysis=analysis;window.dispatchEvent(new CustomEvent('ritelai:market-analysis',{detail:analysis}));
+   }
+   renderSMCShadowChart(chartData,{host:'analysisSMCChart',badge:'analysisSMCBadge',text:'analysisSMCText'});
+   if(window.lastSMCTechnicalAnalysis&&badge)badge.textContent=window.lastSMCTechnicalAnalysis.liveSignalsAllowed?'ENGINE · FEED VALID':'REFERENCE ONLY · '+window.lastSMCTechnicalAnalysis.freshness.reason;
+  }catch(e){if(badge)badge.textContent='FEED MENUNGGU';if(desc)desc.textContent=e.message||'Feed candle belum tersedia. Menunggu snapshot market bersama.';}
+  finally{refreshBusy=false;}
+ };
  await refresh();window.uploadSMCLiveTimer=setInterval(()=>{if(!document.hidden)refresh();},15000);
 }
 function renderSMCShadowChart(data,targetIds){
@@ -4829,7 +4853,7 @@ async function runSMCWorkbench(options={}){
  if(btn){btn.disabled=true;btn.textContent='Membaca 11 timeframe...';}
  if(status)status.textContent=options.auto?'Memperbarui bias market dan SMC otomatis dari candle terbaru...':'Mengambil candle tertutup dan menghitung struktur pasar...';
  try{
-  const quoteRefresh=refreshSMCBrokerQuote();const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});await quoteRefresh.catch(()=>{});if(data&&window.lastSMCBrokerQuote&&Number.isFinite(Number(window.lastSMCBrokerQuote.mid))&&Date.now()-Number(window.lastSMCBrokerQuoteReceivedAt||0)<=10000)data.broker_quote=window.lastSMCBrokerQuote;
+  const {data,error}=await supabaseClient.functions.invoke('market-engine',{body:{action:'smc_multi_timeframe',symbol,timeframe}});if(data&&(!data.broker_quote||data.broker_quote.status==='UNAVAILABLE')&&window.lastSMCBrokerQuote&&Number.isFinite(Number(window.lastSMCBrokerQuote.mid))&&Date.now()-Number(window.lastSMCBrokerQuoteReceivedAt||0)<=10000)data.broker_quote=window.lastSMCBrokerQuote;
   if(error)throw new Error(data?.error||error.message||'Market engine tidak merespons.');
   if(data?.error)throw new Error(data.error);
   // Publish the validated market snapshot before touching optional dashboard widgets.
