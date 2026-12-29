@@ -1,4 +1,4 @@
-import { analyzeMarket, detectZones, marketFreshness, isSymbolEnabled } from './technical-engine.mjs?v=20261221-38';
+import { analyzeMarket, detectZones, marketFreshness, isSymbolEnabled } from './technical-engine.mjs?v=20261230-40';
 /** Public bridge for the existing MT5/market adapters. No network or synthetic candles. */
 const api = Object.freeze({ analyzeMarket, detectZones, marketFreshness, isSymbolEnabled, version:'1.0.1' });
 Object.defineProperty(window,'RitelAIMarketEngine',{value:api,configurable:false,writable:false});
