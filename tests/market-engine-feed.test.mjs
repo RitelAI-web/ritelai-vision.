@@ -455,3 +455,19 @@ test('SMC provider fallback does not fan out multiple providers for one timefram
   assert.match(block, /bars=value\.bars;feedSource=value\.source;break/);
   assert.doesNotMatch(block, /Promise\.all|Promise\.race/);
 });
+
+
+test('SMC snapshot reuses only a same-symbol, recently received LIVE quote when its own quote is unusable', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const start = page.indexOf('async function runSMCWorkbench(options={}){');
+  const end = page.indexOf('\\nfunction ', start);
+  assert.ok(start >= 0 && end > start, 'SMC workbench exists');
+  const block = page.slice(start, end);
+  assert.ok(block.includes("returnedQuote?.status==='LIVE'&&returnedQuote?.stale===false"));
+  assert.ok(block.includes("cachedQuote?.status==='LIVE'&&cachedQuote?.stale===false"));
+  assert.ok(block.includes("String(cachedQuote.symbol||'').toUpperCase()===String(symbol).toUpperCase()"));
+  assert.ok(block.includes("cachedQuoteReceivedAge>=0&&cachedQuoteReceivedAge<=10000"));
+  assert.ok(block.includes("returnedQuote?.status!=='CLOSED'&&cachedQuoteLive"));
+  assert.equal((block.match(/window\\.__ritelaiRenderSignals\\?\\.\\(\\)/g)||[]).length, 1, 'Signals renders once per snapshot');
+  assert.equal((block.match(/window\\.__ritelaiRenderMethods\\?\\.\\(\\)/g)||[]).length, 1, 'Methods renders once per snapshot');
+});
