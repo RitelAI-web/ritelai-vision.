@@ -5162,7 +5162,9 @@ function updateOwnerAutoBias(data,symbol,timeframe,formatPrice){
  direction==='SELL'?'BIAS SELL: keselarasan bearish berbobot '+sellPct+'%; dominasi arah '+directionalPct+'% dari '+valid.length+' TF valid. Cari retest supply dan konfirmasi struktur.':
  referenceRows.length<3?'WAIT: hanya '+referenceRows.length+'/'+denom+' timeframe memiliki candle referensi; minimal 3 diperlukan.':
  'WAIT: belum ada dominasi yang memenuhi validasi. BUY '+buyPct+'%, SELL '+sellPct+'%, sideways '+waitPct+'%, dominasi arah '+directionalPct+'%. Tunggu struktur lebih jelas.';
- set('ownerAutoBiasReason',reason+(referenceRows.some(x=>x.status!=='ok')?' Sebagian arah memakai candle referensi tertunda; bukan konfirmasi entry live.':''));
+ const feedIssues=rows.filter(x=>x.status!=='ok').map(x=>{const d=x.feed_diagnostics||{};const detail=[d.primary_error,d.fallback_error,d.binance_error,d.mt5_error,x.error,d.reason].filter(Boolean).join(' / ');return x.timeframe+': '+(detail||x.status||'data tidak valid');}).slice(0,6);
+ const feedNote=feedIssues.length?' Diagnostik feed: '+feedIssues.join(' | ').slice(0,900):'';
+ set('ownerAutoBiasReason',reason+(referenceRows.some(x=>x.status!=='ok')?' Sebagian arah memakai candle referensi tertunda; bukan konfirmasi entry live.':'')+feedNote);
  set('ownerAutoBiasUpdated',selected?'Sumber: candle BiQuote · candle terakhir '+new Date(selected.last_closed_bar_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' · analisis '+new Date(data.generated_at||Date.now()).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+'. '+(selected.status==='ok'?'Candle valid.':'REFERENSI TERTUNDA — arah saja, bukan entry live.')+' Harga tick live diperbarui terpisah.':'Data timeframe utama belum tersedia; rencana entry ditahan.');
  window.ownerBiasNextRefreshAt=Date.now()+60000;
  set('ownerEntryTime','Analisis terakhir: '+new Date(data.generated_at||Date.now()).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false})+' WIB · pemindaian otomatis setiap 60 detik.');
