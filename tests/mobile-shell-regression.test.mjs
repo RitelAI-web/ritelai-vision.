@@ -95,3 +95,13 @@ test('market engine uses authenticated fresh MT5 OHLC alongside concurrent publi
   assert.match(engine, /mt5_error:mt5FallbackError/);
   assert.match(engine, /\.eq\("user_id",userId\).*\.eq\("enabled",true\)/s);
 });
+
+
+test('Android package preserves the public path required by mobile drawer assets', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/android-apk.yml', import.meta.url), 'utf8');
+  const verifier = readFileSync(new URL('../scripts/verify-web-bundle.mjs', import.meta.url), 'utf8');
+  assert.match(html, /href="\.\/public\/ritelai-shell-v2\.css/);
+  assert.match(html, /src="\.\/public\/ritelai-shell-v2\.js/);
+  assert.match(workflow, /mkdir -p www\/public[\\s\\S]*cp -R public\\/. www\/public\\//);
+  assert.match(verifier, /www\/public\/ritelai-shell-v2\\.js/);
+});
