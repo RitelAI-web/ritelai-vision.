@@ -546,7 +546,10 @@ Deno.serve(async(req)=>{
     const equilibrium=(recentHigh+recentLow)/2;
     const ranges=look.slice(1).map((b,i)=>Math.max(b.high-b.low,Math.abs(b.high-look[i].close),Math.abs(b.low-look[i].close)));
     const atr=ranges.length>=14?ranges.slice(-14).reduce((a,b)=>a+b,0)/14:null;
-    const confluence=buildConfluence(look,trend,structure,sweepHighRecent,sweepLowRecent,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown,brokerQuote);
+    // The shared quote promise runs in parallel with candle loading. Await it inside each
+    // worker before building quote-dependent plans; do not close over the later TDZ binding.
+    const quoteForConfluence=await brokerQuotePromise;
+    const confluence=buildConfluence(look,trend,structure,sweepHighRecent,sweepLowRecent,activeFvg,demandZone,supplyZone,atr,chochUp,chochDown,quoteForConfluence);
     const orderBlock=demandZone||supplyZone;
     const premiumDiscount={range_high:recentHigh,range_low:recentLow,equilibrium,position:last.close>=equilibrium?"PREMIUM":"DISCOUNT"};
     return {timeframe:label,status:stale?"stale":"ok",source:feedSource,candle_count:bars.length,last_closed_bar_at:last.openTime,last_price:last.close,trend,candle_age_seconds:Math.max(0,Math.round(age/1000)),persistence,confluence:stale?null:confluence,chart_candles:bars.slice(-70).map(b=>({time:b.openTime,open:b.open,high:b.high,low:b.low,close:b.close})),structure,sweep_high:sweepHigh,sweep_low:sweepLow,events,fvg:activeFvg,demand:demandZone,supply:supplyZone,order_block:orderBlock,premium_discount:premiumDiscount,nearest_swing_high:lastHigh?.price??null,nearest_swing_low:lastLow?.price??null,buy_zone:buyZone,sell_zone:sellZone,ema20:e20,ema50:e50};
