@@ -382,7 +382,7 @@ test('watch_context diagnostics distinguish candle source from the separate brok
 test('WIB instrument schedule routes real instants across Jakarta midnight and weekends', () => {
   const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const start = page.indexOf('function ritelScheduledSymbol(at=new Date())');
-  const end = page.indexOf('\\n}', start);
+  const end = page.indexOf('\n}', start);
   assert.ok(start >= 0 && end > start, 'single WIB schedule function exists');
   const scheduleSource = page.slice(start, end + 2);
   const schedule = vm.runInNewContext(`${scheduleSource}; ritelScheduledSymbol`, { Intl, Date });
