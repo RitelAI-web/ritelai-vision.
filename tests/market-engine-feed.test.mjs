@@ -481,3 +481,11 @@ test('SMC timeframe feed failures preserve provider diagnostics for Owner UI', (
   assert.match(page, /const diag=row\?\.feed_diagnostics\|\|\{\}/);
   assert.match(page, /feedReason=\[diag\.primary_error,diag\.fallback_error,diag\.binance_error,diag\.mt5_error,row\?\.error\]/);
 });
+
+test('W1 uses supported daily BiQuote candles and aggregates closed weeks; synthetic hourly requests stay within provider limit', () => {
+  assert.match(source, /const requestInterval=aggregateHours\?"1h":label==="W1"\?"1d":interval/);
+  assert.match(source, /u\.searchParams\.set\("limit",aggregateHours\?"1000":"300"\)/);
+  assert.match(source, /if\(label==="W1"\)\{[\s\S]*?for\(const d of result\)/);
+  assert.match(source, /Date\.parse\(w\.openTime\)\+604800000<=Date\.now\(\)/);
+  assert.doesNotMatch(source, /searchParams\.set\("interval","1w"\)/);
+});
