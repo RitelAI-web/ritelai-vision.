@@ -498,3 +498,26 @@ test('W1 uses supported daily BiQuote candles and aggregates closed weeks; synth
   assert.match(source, /Date\.parse\(w\.openTime\)\+604800000<=Date\.now\(\)/);
   assert.doesNotMatch(source, /searchParams\.set\("interval","1w"\)/);
 });
+
+test('hourly aggregation executes against fixtures and rejects gaps and the still-forming bucket', () => {
+  const match = source.match(/function aggregateClosedHourlyBars\(input:Bar\[\],hours:number,now=Date\.now\(\)\):Bar\[\]\{[\s\S]*?\n\}\n\nasync function getYahooOhlc/);
+  assert.ok(match, 'the production aggregation function can be isolated for deterministic testing');
+  const fnSource = match[0].replace(/\n\nasync function getYahooOhlc$/, '');
+  const aggregate = vm.runInNewContext('(' + fnSource.replace(/^function /, 'function ') + '; aggregateClosedHourlyBars');
+  const start = Date.parse('2026-12-30T00:00:00.000Z');
+  const bar = (hour, open, high, low, close) => ({
+    openTime: new Date(start + hour * 3600000).toISOString(),
+    open, high, low, close
+  });
+  const complete = [bar(0, 10, 12, 9, 11), bar(1, 11, 14, 10, 13)];
+  const result = aggregate(complete, 2, start + 3 * 3600000);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].open, 10);
+  assert.equal(result[0].high, 14);
+  assert.equal(result[0].low, 9);
+  assert.equal(result[0].close, 13);
+  assert.equal(aggregate([complete[0], bar(2, 11, 14, 10, 13)], 2, start + 4 * 3600000).length, 0,
+    'a missing hourly constituent must not create a synthetic candle');
+  assert.equal(aggregate([...complete, bar(2, 13, 15, 12, 14)], 2, start + 3 * 3600000).length, 1,
+    'the currently forming bucket must be excluded');
+});
