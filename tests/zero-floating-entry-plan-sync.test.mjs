@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('Signals entry plan consumes the same Zero Floating snapshot', () => {
+  assert.match(html, /window\.__ozfActiveSignals=activeSignals/);
+  assert.match(html, /ritelai:zero-floating-signals-updated/);
+  assert.match(html, /SEMUA SETUP ZERO FLOATING/);
+  assert.match(html, /FRESH · QUOTE LIVE/);
+  assert.match(html, /READY · TUNGGU RETEST/);
+  assert.match(html, /WATCH · PEMETAAN/);
+  assert.match(html, /stop_loss/);
+  assert.match(html, /take_profit_1/);
+  assert.match(html, /take_profit_2/);
+  assert.match(html, /take_profit_3/);
+});
+
+test('Signals never invents a setup when Zero Floating has no valid candidate', () => {
+  assert.match(html, /Belum ada setup BUY\/SELL aktif dari Zero Floating/);
+  assert.match(html, /Entry tidak dibuat-buat/);
+});
