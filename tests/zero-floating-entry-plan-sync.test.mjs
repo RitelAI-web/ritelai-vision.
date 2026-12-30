@@ -21,3 +21,13 @@ test('Signals never invents a setup when Zero Floating has no valid candidate', 
   assert.match(html, /Belum ada setup BUY\/SELL aktif dari Zero Floating/);
   assert.match(html, /Entry tidak dibuat-buat/);
 });
+
+test('Entry Plan sync is event-driven and does not poll the DOM', () => {
+  const start = html.indexOf('<script id="ritelai-entry-plan-zero-floating-sync-v1">');
+  const end = html.indexOf('</script>', start);
+  assert.ok(start >= 0 && end > start, 'entry plan sync script exists');
+  const script = html.slice(start, end);
+  assert.doesNotMatch(script, /setInterval|setTimeout/);
+  assert.match(script, /ritelai:zero-floating-signals-updated/);
+  assert.match(script, /ritelai:role-change/);
+});
