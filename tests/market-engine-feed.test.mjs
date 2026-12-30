@@ -503,7 +503,7 @@ test('hourly aggregation executes against fixtures and rejects gaps and the stil
   const match = source.match(/function aggregateClosedHourlyBars\(input:Bar\[\],hours:number,now=Date\.now\(\)\):Bar\[\]\{[\s\S]*?\n\}\n\nasync function getYahooOhlc/);
   assert.ok(match, 'the production aggregation function can be isolated for deterministic testing');
   const fnSource = match[0].replace(/\n\nasync function getYahooOhlc$/, '');
-  const aggregate = vm.runInNewContext('(' + fnSource.replace(/^function /, 'function ') + '; aggregateClosedHourlyBars');
+  const aggregate = vm.runInNewContext(fnSource + '; aggregateClosedHourlyBars');
   const start = Date.parse('2026-12-30T00:00:00.000Z');
   const bar = (hour, open, high, low, close) => ({
     openTime: new Date(start + hour * 3600000).toISOString(),
