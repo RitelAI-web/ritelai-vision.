@@ -41,3 +41,11 @@ test('Entry Plan owner-only output requires an authenticated owner session', () 
   assert.match(script, /authenticated&&typeof isOwnerRole==='function'&&isOwnerRole\(role\)/);
   assert.doesNotMatch(script, /\[['"]owner['"],['"]super_admin['"]\]\.includes\(role\)/);
 });
+
+test('Entry Plan falls back to active Zero Floating candidates without promoting them to live entries', () => {
+  assert.match(html, /function zeroPlan\(\)/);
+  assert.match(html, /window\.__ozfActiveSignals\?window\.__ozfActiveSignals:\[\]/);
+  assert.match(html, /const p=plan\(window\.lastSMCChartData\)\|\|zeroPlan\(\)/);
+  assert.match(html, /kandidat, tunggu konfirmasi live/);
+  assert.match(html, /FRESH · '\+p\.side/);
+});
