@@ -502,7 +502,7 @@ test('W1 uses supported daily BiQuote candles and aggregates closed weeks; synth
 test('hourly aggregation executes against fixtures and rejects gaps and the still-forming bucket', () => {
   const match = source.match(/function aggregateClosedHourlyBars\(input:Bar\[\],hours:number,now=Date\.now\(\)\):Bar\[\]\{[\s\S]*?\n\}\n\nasync function getYahooOhlc/);
   assert.ok(match, 'the production aggregation function can be isolated for deterministic testing');
-  const fnSource = match[0].replace(/^function aggregateClosedHourlyBars\(input:Bar\[\],hours:number,now=Date\.now\(\)\):Bar\[\]/, 'function aggregateClosedHourlyBars(input,hours,now=Date.now())').replace(/\n\nasync function getYahooOhlc$/, '');
+  const fnSource = match[0].replace(/^function aggregateClosedHourlyBars\(input:Bar\[\],hours:number,now=Date\.now\(\)\):Bar\[\]/, 'function aggregateClosedHourlyBars(input,hours,now=Date.now())').replace(/new Map<number,Bar>\(\)/g, 'new Map()').replace(/\n\nasync function getYahooOhlc$/, '');
   const aggregate = vm.runInNewContext(fnSource + '; aggregateClosedHourlyBars');
   const start = Date.parse('2026-12-30T00:00:00.000Z');
   const bar = (hour, open, high, low, close) => ({
