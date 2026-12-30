@@ -7788,8 +7788,9 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
  const fmt=function(value){const n=Number(value);return Number.isFinite(n)&&n>0?n.toLocaleString('en-US',{maximumFractionDigits:8}):'—';};
  const esc=function(value){return String(value??'').replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);});};
  function render(){
-  const role=String(window.currentRole||(typeof currentRole!=='undefined'?currentRole:'')).toLowerCase();
-  const owner=['owner','super_admin'].includes(role);
+  const role=String(typeof currentRole!=='undefined'?currentRole:(window.currentRole||'')).toLowerCase().trim().replace(/[\\s-]+/g,'_');
+  const authenticated=typeof currentUser!=='undefined'&&!!currentUser;
+  const owner=authenticated&&(typeof isOwnerRole==='function'?isOwnerRole(role):['owner','super_admin'].includes(role));
   document.querySelectorAll('.rv-confidence-entry').forEach(function(card){
    if(!owner){const old=card.querySelector('[data-ozf-entry-plan-list]');if(old)old.remove();return;}
    const rows=Array.isArray(window.__ozfActiveSignals)?window.__ozfActiveSignals:[];
