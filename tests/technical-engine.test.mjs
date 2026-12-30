@@ -76,3 +76,13 @@ test('ATR uses Wilder smoothing and seeds from the first full true-range window'
  assert.equal(result[4],((tr1+tr2+tr3)/3*2+tr4)/3);
  assert.throws(()=>atr(c,0));
 });
+
+test('fresh market data is not actionable outside the symbol schedule or while market is unavailable',()=>{
+ const friday=Date.parse('2026-12-18T12:00:00Z'),saturday=Date.parse('2026-12-19T12:00:00Z');
+ const weekendGold=marketFreshness({symbol:'XAUUSD',timeframe:'M5',lastCandleAt:saturday-60000,receivedAt:saturday,now:saturday});
+ const weekdayBitcoin=marketFreshness({symbol:'BTCUSD',timeframe:'M5',lastCandleAt:friday-60000,receivedAt:friday,now:friday});
+ const closedGold=marketFreshness({symbol:'XAUUSD',timeframe:'M5',lastCandleAt:friday-60000,receivedAt:friday,marketState:'CLOSED',now:friday});
+ assert.equal(weekendGold.fresh,true); assert.equal(weekendGold.enabledDay,false); assert.equal(weekendGold.actionable,false);
+ assert.equal(weekdayBitcoin.fresh,true); assert.equal(weekdayBitcoin.enabledDay,false); assert.equal(weekdayBitcoin.actionable,false);
+ assert.equal(closedGold.fresh,true); assert.equal(closedGold.marketOpen,false); assert.equal(closedGold.actionable,false);
+});
