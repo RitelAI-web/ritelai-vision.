@@ -29,7 +29,9 @@ export function marketFreshness({symbol,timeframe,lastCandleAt,receivedAt,market
   const limit = maxLagMs ?? Math.max(TF_MS[timeframe]*2.5, 120000);
   const fresh = finite(candleAge) && finite(receiveAge) && candleAge >= 0 && receiveAge >= 0 && candleAge <= limit && receiveAge <= limit;
   const marketOpen=!['CLOSED','UNAVAILABLE','HALTED'].includes(String(marketState).toUpperCase());
-  return {fresh, marketOpen, enabledDay:isSymbolEnabled(symbol,new Date(now)), candleAgeMs:candleAge, receiveAgeMs:receiveAge, maxLagMs:limit, reason:!fresh?'Feed stale atau timestamp tidak valid':!marketOpen?'Market provider menandai market closed/unavailable':!isSymbolEnabled(symbol,new Date(now))?'Di luar jadwal simbol pilihan':'Feed fresh'};
+  const enabledDay=isSymbolEnabled(symbol,new Date(now));
+  const actionable=fresh&&marketOpen&&enabledDay;
+  return {fresh, marketOpen, enabledDay, actionable, candleAgeMs:candleAge, receiveAgeMs:receiveAge, maxLagMs:limit, reason:!fresh?'Feed stale atau timestamp tidak valid':!marketOpen?'Market provider menandai market closed/unavailable':!enabledDay?'Di luar jadwal simbol pilihan':'Feed fresh dan jadwal aktif'};
 }
 export function ema(values, period) {
   if (!Array.isArray(values) || period < 1 || values.length < period) return [];
