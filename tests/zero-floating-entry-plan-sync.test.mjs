@@ -32,4 +32,12 @@ test('Entry Plan sync is event-driven and does not poll the DOM', () => {
   assert.match(script, /ritelai:role-change/);
 });
 
-test('Entry Plan owner-only output requires an authenticated owner session', () => { const start=html.indexOf('<script id="ritelai-entry-plan-zero-floating-sync-v1">'); const end=html.indexOf('</script>',start); const script=html.slice(start,end); assert.match(script,/authenticated=typeof currentUser!=='undefined'&&!!currentUser/); assert.match(script,/isOwnerRole\(role\)/); assert.match(script,/authenticated&&typeof isOwnerRole==='function'&&isOwnerRole\\(role\\)/); assert.doesNotMatch(script,/\\['owner','super_admin'\\]\\.includes\\(role\\)/); });
+test('Entry Plan owner-only output requires an authenticated owner session', () => {
+  const start = html.indexOf('<script id="ritelai-entry-plan-zero-floating-sync-v1">');
+  const end = html.indexOf('</script>', start);
+  const script = html.slice(start, end);
+  assert.match(script, /authenticated=typeof currentUser!=='undefined'&&!!currentUser/);
+  assert.match(script, /isOwnerRole\(role\)/);
+  assert.match(script, /authenticated&&typeof isOwnerRole==='function'&&isOwnerRole\(role\)/);
+  assert.doesNotMatch(script, /\[['"]owner['"],['"]super_admin['"]\]\.includes\(role\)/);
+});
