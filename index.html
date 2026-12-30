@@ -7790,7 +7790,7 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
  function render(){
   const role=String(typeof currentRole!=='undefined'?currentRole:(window.currentRole||'')).toLowerCase().trim().replace(/[\\s-]+/g,'_');
   const authenticated=typeof currentUser!=='undefined'&&!!currentUser;
-  const owner=authenticated&&(typeof isOwnerRole==='function'?isOwnerRole(role):['owner','super_admin'].includes(role));
+  const owner=authenticated&&typeof isOwnerRole==='function'&&isOwnerRole(role);
   document.querySelectorAll('.rv-confidence-entry').forEach(function(card){
    if(!owner){const old=card.querySelector('[data-ozf-entry-plan-list]');if(old)old.remove();return;}
    const rows=Array.isArray(window.__ozfActiveSignals)?window.__ozfActiveSignals:[];
