@@ -31,3 +31,9 @@
 2. If test fails, correct the fixture/test harness before deployment.
 3. Validate real structured market-engine responses and Zero Floating lifecycle before claiming feed or trading-state correctness.
 4. Keep the existing symbol schedule unchanged.
+
+## CI follow-up
+- Initial Pages run `52644416904` for `9bea286...` failed at the new fixture test because the TypeScript function signature was passed directly to JavaScript VM evaluation.
+- The test harness was corrected in commit `6bae66d63e56395567c07be96fcc39b57cb79abb` to evaluate the function declaration without wrapping it as an expression.
+- Retry workflows for `6bae66d...`: Pages `52644434157` and Android `52644434200`; both were still in progress at the last status lookup.
+- The failed Pages run did not deploy. The previously successful Pages deployment remains the live published version until the retry succeeds.
