@@ -49,3 +49,11 @@ test('Entry Plan falls back to active Zero Floating candidates without promoting
   assert.match(html, /kandidat, tunggu konfirmasi live/);
   assert.match(html, /FRESH · QUOTE LIVE/);
 });
+
+test('Method workbench refreshes when Zero Floating candidates change and groups them by timeframe', () => {
+  assert.match(html, /zeroFingerprint=zeroActive\.map/);
+  assert.match(html, /host\.innerHTML=summary\+sections\+zeroGroups/);
+  assert.match(html, /kandidat Zero Floating/);
+  assert.match(html, /FRESH · LIVE/);
+  assert.match(html, /Expiry /);
+});
