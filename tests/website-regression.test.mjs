@@ -10,6 +10,12 @@ const supabaseDeploy = fs.readFileSync(new URL('../.github/workflows/supabase-de
 const backendDeploy = fs.readFileSync(new URL('../.github/workflows/deploy-backend.yml', import.meta.url), 'utf8');
 
 
+test('quick-service browser calls pass the active Supabase bearer token', () => {
+  assert.match(html, /functions\.invoke\('quick-service',\{headers:\{Authorization:'Bearer '\+session\.access_token\},body:\{action:'market_calendar'\}\}\)/);
+  assert.match(html, /functions\.invoke\('quick-service',\{headers:\{Authorization:'Bearer '\+session\.access_token\},body:\{action:'check_news_access'\}\}\)/);
+  assert.match(html, /functions\.invoke\('quick-service',\{headers:\{Authorization:'Bearer '\+session\.access_token\},body:\{action:'check_smc_access'\}\}\)/);
+});
+
 test('modal open/close handlers tolerate missing modal targets', () => {
   assert.match(html, /function openModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
   assert.match(html, /function closeModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
