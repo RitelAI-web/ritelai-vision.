@@ -3246,7 +3246,7 @@ async function loadEconomicCalendar(force=false){
  try{
   const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;
   if(!session){host.innerHTML='<p class="text-xs text-amber-200">Login diperlukan untuk membuka kalender News.</p>';return;}
-  const {data,error}=await supabaseClient.functions.invoke('quick-service',{body:{action:'market_calendar'}});
+  const {data,error}=await supabaseClient.functions.invoke('quick-service',{headers:{Authorization:'Bearer '+session.access_token},body:{action:'market_calendar'}});
   if(error)throw new Error(error.message||'Layanan kalender gagal dihubungi.');
   if(data?.error)throw new Error(data.error);
   if(!Array.isArray(data?.events))throw new Error(data?.calendarError||'Format jadwal ekonomi tidak valid.');
@@ -3315,7 +3315,7 @@ function showTab(name,btn){
     const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
     if(sessionError)throw sessionError;
     if(!session){toast('Silakan login untuk membuka News & Kalender.');openModal('accountModal');return;}
-    const {data:access,error}=await supabaseClient.functions.invoke('quick-service',{body:{action:'check_news_access'}});
+    const {data:access,error}=await supabaseClient.functions.invoke('quick-service',{headers:{Authorization:'Bearer '+session.access_token},body:{action:'check_news_access'}});
     if(error||!access?.allowed){toast('News & Kalender tersedia untuk paket Pro atau Elite aktif.');openModal('plansModal');return;}
     loadEconomicCalendar(true);
     if(ritelNewsCountdownTimer)clearInterval(ritelNewsCountdownTimer);
@@ -4824,7 +4824,7 @@ async function refreshSMCAccess(force=false){
    if(sessionError)throw sessionError;
    if(!session){message='Login diperlukan. Silakan masuk untuk memeriksa paket Anda.';}
    else{
-    const {data,error}=await supabaseClient.functions.invoke('quick-service',{body:{action:'check_smc_access'}});
+    const {data,error}=await supabaseClient.functions.invoke('quick-service',{headers:{Authorization:'Bearer '+session.access_token},body:{action:'check_smc_access'}});
     if(error||!data)throw new Error(data?.error||error?.message||'Akses paket tidak dapat diperiksa.');
     allowed=data.allowed===true||isOwnerRole(currentRole);
     message=allowed?(isOwnerRole(currentRole)?'Akses Owner aktif untuk seluruh metode SMC.':'Akses SMC aktif untuk paket Anda.'):'SMC hanya tersedia untuk paket Pro dan Elite aktif.';
