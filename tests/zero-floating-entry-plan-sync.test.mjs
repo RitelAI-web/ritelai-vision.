@@ -76,6 +76,6 @@ test('Method workbench keeps Zero Floating candidates visible when no SMC timefr
   const groups = block.indexOf('const zeroFmt=');
   const emptyBranch = block.indexOf('if(!ready.length)');
   assert.ok(groups >= 0 && emptyBranch > groups, 'Zero Floating groups are built before the empty SMC branch');
-  assert.match(block, /host\.innerHTML=zeroGroups\|\|/);
+  assert.match(block, /host\.innerHTML=\(zeroGroups\|\|'\'\)\+missingTf\|\|/);
   assert.match(block, /kandidat Zero Floating aktif/);
 });
