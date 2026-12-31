@@ -22,7 +22,7 @@ export function validateCandles(candles) {
   }
   return true;
 }
-export function marketFreshness({symbol,timeframe,lastCandleAt,receivedAt,marketState='OPEN',now=Date.now(),maxLagMs}) {
+export function marketFreshness({symbol,timeframe,lastCandleAt,receivedAt,marketState,now=Date.now(),maxLagMs}) {
   if (!TF_MS[timeframe]) throw new TypeError('Timeframe tidak didukung');
   const candleAge = now - lastCandleAt;
   const receiveAge = now - receivedAt;
