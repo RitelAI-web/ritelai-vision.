@@ -88,3 +88,12 @@ test('Zero Floating closed history retains WIN, LOSS and VOID records across bot
   );
   assert.match(tracker, /p\.status==="TP3"\?"WIN":p\.status==="SL"\?"LOSS":"VOID"/);
 });
+
+test('Zero Floating outcome tiles track native accordion toggles for accessibility', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /document\.addEventListener\('toggle',function\(event\)/);
+  assert.match(html, /target===validHost\.closest\('details'\)/);
+  assert.match(html, /const group=target\.closest\?\.\('\.ozf-outcome-group'\)/);
+  assert.match(html, /button\.setAttribute\('aria-expanded',String\(target\.open\)\)/);
+  assert.match(html, /dash\.dataset\.ariaToggleBound='1'/);
+});
