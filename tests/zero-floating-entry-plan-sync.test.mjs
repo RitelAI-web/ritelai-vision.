@@ -57,3 +57,13 @@ test('Method workbench refreshes when Zero Floating candidates change and groups
   assert.match(html, /FRESH · LIVE/);
   assert.match(html, /Expiry /);
 });
+test('Method workbench Zero Floating detail uses its local formatter and cannot throw on candidate expansion', () => {
+  const start = html.indexOf('const zeroFmt=');
+  const end = html.indexOf('const openPlans=', start);
+  assert.ok(start >= 0 && end > start, 'Zero Floating method group exists');
+  const block = html.slice(start, end);
+  assert.match(block, /zeroFmt\(x\.entry_price\)/);
+  assert.match(block, /zeroFmt\(x\.stop_loss\)/);
+  assert.match(block, /zeroFmt\(x\.take_profit_3\)/);
+  assert.doesNotMatch(block, /priceFmt\(x\./);
+});
