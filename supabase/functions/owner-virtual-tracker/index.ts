@@ -523,14 +523,17 @@ Deno.serve(async(req)=>{
       displayStatus="INVALID";validationReason="Harga live telah menyentuh/melewati Stop Loss; setup digugurkan.";
       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
      }else if(!quoteLive){
-      // Owner request: remove every setup that cannot be freshly revalidated; the next scan may publish a replacement.
-      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+      // Keep analytical WATCH/READY candidates visible during quote outages, but never
+      // certify them as FRESH. Only a previously-FRESH setup is invalidated without a live tick.
+      if(displayStatus==="WATCH"||displayStatus==="READY"){
+       validationReason="Feed live belum tersedia; kandidat tetap ditampilkan sebagai referensi dan tidak dipromosikan ke FRESH."+(quote.reason?" · "+quote.reason:"");
+       freshWithQuotes.push({...signal,display_status:displayStatus,validation_reason:validationReason,fresh_is_valid:false,fresh_live_price:null,fresh_current_pips:null,fresh_feed_status:quote.status||"UNAVAILABLE"});
+       continue;
+      }
+      await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
       continue;
      }else if(displayStatus==="WATCH"||displayStatus==="READY"){
       validationReason=(displayStatus==="WATCH"?"Harga mendekati zona; pantau konfirmasi.":"Setup mendekati valid; tunggu harga masuk area entry untuk FRESH.")+(signal.reason?" · "+signal.reason:"");
-     }else if(displayStatus==="FRESH"&&!quoteLive){
-      displayStatus="INVALID";validationReason="Feed ERROR/STALE; sinyal entry tidak lagi valid.";
-      await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
      }else if(displayStatus==="FRESH"){
       const lo=Math.min(Number(signal.entry_low),Number(signal.entry_high)),hi=Math.max(Number(signal.entry_low),Number(signal.entry_high));
       const zoneWidth=hi-lo;
@@ -549,9 +552,15 @@ Deno.serve(async(req)=>{
       }else validationReason="Harga live berada di area entry dan belum menyentuh Stop Loss."+(signal.reason?" · "+signal.reason:"");
      }
      freshWithQuotes.push({...signal,display_status:displayStatus,validation_reason:validationReason,fresh_is_valid:displayStatus==="FRESH",fresh_live_price:quoteLive?live:null,fresh_current_pips:currentPips,fresh_feed_status:quoteLive?quote.status:"STALE"});
-    }catch{
-     // An unavailable quote cannot certify a current setup; remove it so the next valid scan can replace it.
-     await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+    }catch(error){
+     // Provider exceptions follow the same rule as an unavailable quote: retain WATCH/READY
+     // for visibility, but invalidate FRESH because its live entry can no longer be certified.
+     const state=String(signal.status||"").toUpperCase();
+     if(state==="WATCH"||state==="READY"){
+      freshWithQuotes.push({...signal,display_status:state,validation_reason:"Feed live gagal diambil; kandidat tetap terlihat sebagai referensi, bukan entry aktif. "+String(error).slice(0,180),fresh_is_valid:false,fresh_live_price:null,fresh_current_pips:null,fresh_feed_status:"UNAVAILABLE"});
+     }else{
+      await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
+     }
     }
    }
    const {data:closedPositions,error:closedError}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["SL","TP3","CLOSED_INVALID"]).order("closed_at",{ascending:false}).limit(50);if(closedError)throw closedError;
