@@ -38,3 +38,12 @@ test('concurrent owner snapshots use a compare-and-set status transition before 
   assert.ok(transition.indexOf('if(transitioned)') < transition.indexOf('targetAlerts.push'),
     'target notifications must only be queued after a successful status transition');
 });
+
+
+test('Zero Floating removes expired WATCH, READY and FRESH signals during scan and snapshot', async () => {
+  const source = await readFile(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /async function purgeExpiredSignals\(userId:string\)/);
+  assert.match(source, /\.in\("status",\["WATCH","READY","FRESH"\]\)\.lte\("expires_at",nowIso\)/);
+  assert.match(source, /if\(action==="scan"\)[\s\S]*?await purgeExpiredSignals\(userId\)/);
+  assert.match(source, /if\(action==="snapshot"\)[\s\S]*?await purgeExpiredSignals\(userId\)/);
+});
