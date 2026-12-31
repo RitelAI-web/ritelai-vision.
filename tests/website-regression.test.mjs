@@ -484,3 +484,10 @@ test('appended workspace styles and scripts remain inside the single HTML docume
   assert.equal(html.slice(htmlEnd+'</html>'.length).trim(),'','No markup may appear after the document closes');
   assert.match(html.slice(0,bodyEnd),/ritelai-owner-exclusive-access-v23/,'Owner-only access guard remains inside the document');
 });
+
+test('Live Method Engine renders every timeframe as WAIT when its candle data is not validated',()=>{
+  assert.match(html,/const missingTf=order\.filter\(tf=>!rows\.some\(row=>String\(row\.timeframe\)\.toUpperCase\(\)===tf&&row\.status==='ok'&&Array\.isArray\(row\.confluence\?\.methods\)\)/);
+  assert.match(html,/WAIT · data timeframe belum tervalidasi/);
+  assert.match(html,/seluruh timeframe ditampilkan WAIT sampai candle tervalidasi/);
+  assert.match(html,/\}\)\.join\(''\)\+missingTf/);
+});
