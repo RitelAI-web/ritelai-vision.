@@ -116,3 +116,12 @@ test('Jakarta symbol schedule changes exactly at local midnight, not UTC midnigh
  assert.equal(isSymbolEnabled('XAUUSD',new Date(mondayStart)),true);
  assert.equal(isSymbolEnabled('BTCUSD',new Date(mondayStart)),false);
 });
+
+test('analyzeMarket fails closed when provider market state is omitted',()=>{
+ const c=candles(),now=c.at(-1).time+60000;
+ const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now,now});
+ assert.equal(a.freshness.fresh,true);
+ assert.equal(a.freshness.marketOpen,false);
+ assert.equal(a.liveSignalsAllowed,false);
+ assert.match(a.liveBlockReason,/market provider/i);
+});
