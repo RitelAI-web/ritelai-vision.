@@ -12,6 +12,21 @@ test('zones retain source candle, timeframe, rationale and invalidation',()=>{co
 test('market analysis never allows signals from stale feed',()=>{const c=candles();const now=c.at(-1).time+7200000;const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'fixture-only',receivedAt:now-7200000,now});assert.equal(a.liveSignalsAllowed,false);assert.equal(a.freshness.fresh,false);assert.ok(a.indicators.ema20);});
 
 test('provider CLOSED or UNAVAILABLE state blocks actionable analysis',()=>{const c=candles();const now=c.at(-1).time+60000;const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'fixture-only',receivedAt:now,marketState:'CLOSED',now});assert.equal(a.freshness.marketOpen,false);assert.equal(a.liveSignalsAllowed,false);});
+test('unknown or missing provider market state fails closed; explicit active states pass',()=>{
+ const now=Date.parse('2026-12-18T12:00:00Z');
+ for(const marketState of [undefined,'UNKNOWN','PAUSED','']){
+  const f=marketFreshness({symbol:'XAUUSD',timeframe:'M5',lastCandleAt:now-60000,receivedAt:now,marketState,now});
+  assert.equal(f.fresh,true);
+  assert.equal(f.marketOpen,false,String(marketState));
+  assert.equal(f.actionable,false,String(marketState));
+ }
+ for(const marketState of ['OPEN','TRADING','ACTIVE','open']){
+  const f=marketFreshness({symbol:'XAUUSD',timeframe:'M5',lastCandleAt:now-60000,receivedAt:now,marketState,now});
+  assert.equal(f.marketOpen,true,String(marketState));
+  assert.equal(f.actionable,true,String(marketState));
+ }
+});
+
 test('source-less or unknown feed never enables live signals',()=>{const c=candles();const now=c.at(-1).time+60000;for(const source of [undefined,'unknown','']){const a=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source,receivedAt:now,now});assert.equal(a.sourceAvailable,false);assert.equal(a.liveSignalsAllowed,false);assert.match(a.liveBlockReason,/Sumber feed/i);}});
 
 test('Bollinger Bands, Stochastic and ADX return aligned measured series',()=>{
