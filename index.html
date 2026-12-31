@@ -7450,6 +7450,24 @@ body [class*="border-gray-7"],body [class*="border-slate-7"],body [class*="borde
     const details=group&&group.querySelector('details');
     if(details){details.open=!details.open;btn.setAttribute('aria-expanded',String(details.open));group.scrollIntoView({behavior:'smooth',block:'start'});}
    });
+   // Keep the outcome tiles' accessibility state in sync when users toggle native accordions directly.
+   if(!dash.dataset.ariaToggleBound){
+    document.addEventListener('toggle',function(event){
+     const target=event.target;
+     if(!(target instanceof HTMLDetailsElement))return;
+     if(target===validHost.closest('details')){
+      const button=dash.querySelector('[data-open-outcome="VALID"]');
+      if(button)button.setAttribute('aria-expanded',String(target.open));
+      return;
+     }
+     const group=target.closest?.('.ozf-outcome-group');
+     if(group&&host.contains(group)){
+      const button=dash.querySelector('[data-open-outcome="'+group.dataset.outcome+'"]');
+      if(button)button.setAttribute('aria-expanded',String(target.open));
+     }
+    },true);
+    dash.dataset.ariaToggleBound='1';
+   }
    const historyDetails=host.closest('details');
    const dashboardParent=historyDetails?.parentElement||host.parentNode;
    if(historyDetails&&dashboardParent)dashboardParent.insertBefore(dash,historyDetails);
