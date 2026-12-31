@@ -17,10 +17,10 @@ test('quick-service browser calls pass the active Supabase bearer token', () => 
 });
 
 test('SMC analysis step controls use one delegated click handler', () => {
-  const handlers = html.match(/document\\.addEventListener\\('click',e=>\\{const b=e\\.target\\.closest\\('#smcSteps \\[data-step\\]'\\)/g) || [];
+  const handlers = html.match(/document\.addEventListener\('click',e=>\{const b=e\.target\.closest\('#smcSteps \[data-step\]'\)/g) || [];
   assert.equal(handlers.length, 1, 'SMC step click handler must not be registered twice');
-  assert.match(html, /function selectSMCAnalysisStep\\(n\\)/);
-  assert.match(html, /if\\(b\\)selectSMCAnalysisStep\\(b\\.dataset\\.step\\)/);
+  assert.match(html, /function selectSMCAnalysisStep\(n\)/);
+  assert.match(html, /if\(b\)selectSMCAnalysisStep\(b\.dataset\.step\)/);
 });
 
 test('modal open/close handlers tolerate missing modal targets', () => {
