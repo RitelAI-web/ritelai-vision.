@@ -47,3 +47,16 @@ test('Zero Floating removes expired WATCH, READY and FRESH signals during scan a
   assert.match(source, /if\(action==="scan"\)[\s\S]*?await purgeExpiredSignals\(userId\)/);
   assert.match(source, /if\(action==="snapshot"\)[\s\S]*?await purgeExpiredSignals\(userId\)/);
 });
+
+
+test('snapshot preserves WATCH and READY candidates when live quote is unavailable, but invalidates FRESH', async () => {
+  const source = await readFile(new URL('../supabase/functions/owner-virtual-tracker/index.ts', import.meta.url), 'utf8');
+  const start = source.indexOf('const freshWithQuotes=[]');
+  const end = source.indexOf('const {data:closedPositions', start);
+  assert.ok(start >= 0 && end > start, 'snapshot signal validation block exists');
+  const block = source.slice(start, end);
+  assert.match(block, /if\(!quoteLive\)\{[\s\S]*?if\(displayStatus==="WATCH"\|\|displayStatus==="READY"\)/);
+  assert.match(block, /freshWithQuotes\.push\(\{\.\.\.signal,display_status:displayStatus,validation_reason:validationReason,fresh_is_valid:false,fresh_live_price:null,fresh_current_pips:null,fresh_feed_status:quote\.status\|\|"UNAVAILABLE"\}\)/);
+  assert.match(block, /update\(\{status:"INVALID",validated_at:new Date\(\)\.toISOString\(\)\}\)[\s\S]*?eq\("status","FRESH"\)/);
+  assert.match(block, /catch\(error\)[\s\S]*?state==="WATCH"\|\|state==="READY"[\s\S]*?freshWithQuotes\.push/);
+});
