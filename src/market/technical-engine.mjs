@@ -199,7 +199,7 @@ export function ichimoku(candles) {
   const tenkan=midpoint(9),kijun=midpoint(26),spanA=(tenkan+kijun)/2,spanB=midpoint(52),cloudTop=Math.max(spanA,spanB),cloudBottom=Math.min(spanA,spanB),close=candles.at(-1).close;
   return {tenkan,kijun,spanA,spanB,cloudTop,cloudBottom,bias:close>cloudTop&&tenkan>kijun?'BULLISH':close<cloudBottom&&tenkan<kijun?'BEARISH':'NEUTRAL'};
 }
-export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,marketState='OPEN',now=Date.now()}) {
+export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,marketState,now=Date.now()}) {
   validateCandles(candles);
   const freshness=marketFreshness({symbol,timeframe,lastCandleAt:candles.at(-1).time,receivedAt,marketState,now});
   const closes=candles.map(c=>c.close), structure=detectStructure(candles);
