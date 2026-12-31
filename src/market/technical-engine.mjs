@@ -28,7 +28,9 @@ export function marketFreshness({symbol,timeframe,lastCandleAt,receivedAt,market
   const receiveAge = now - receivedAt;
   const limit = maxLagMs ?? Math.max(TF_MS[timeframe]*2.5, 120000);
   const fresh = finite(candleAge) && finite(receiveAge) && candleAge >= 0 && receiveAge >= 0 && candleAge <= limit && receiveAge <= limit;
-  const marketOpen=!['CLOSED','UNAVAILABLE','HALTED'].includes(String(marketState).toUpperCase());
+  // Fail closed: only explicit provider states may authorize actionable signals.
+  // Unknown/missing states must not be interpreted as an open market.
+  const marketOpen=['OPEN','TRADING','ACTIVE'].includes(String(marketState??'').trim().toUpperCase());
   const enabledDay=isSymbolEnabled(symbol,new Date(now));
   const actionable=fresh&&marketOpen&&enabledDay;
   return {fresh, marketOpen, enabledDay, actionable, candleAgeMs:candleAge, receiveAgeMs:receiveAge, maxLagMs:limit, reason:!fresh?'Feed stale atau timestamp tidak valid':!marketOpen?'Market provider menandai market closed/unavailable':!enabledDay?'Di luar jadwal simbol pilihan':'Feed fresh dan jadwal aktif'};
