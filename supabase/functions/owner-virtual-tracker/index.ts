@@ -198,6 +198,8 @@ Deno.serve(async(req)=>{
         const tp2Target=rawTp2;
         const rawTp3=targetLevels.find((v:number)=>direction*(v-tp2Target)>Math.max(pip(symbol)*0.5,riskTf*0.05))??(tp2Target+direction*Math.max(riskTf,Math.abs(tp2Target-entryTf)*0.35));
         const tp3Target=rawTp3;
+        const targetOrigin=(v:number)=>{const swing=mtfSwingTargets.some((x:number)=>Math.abs(x-v)<=Math.max(pip(symbol)*0.1,Math.abs(v)*1e-7));const candle=projectionLevels.some((x:number)=>Math.abs(x-v)<=Math.max(pip(symbol)*0.1,Math.abs(v)*1e-7));return swing&&candle?"swing MTF + swing candle":swing?"swing liquidity MTF":candle?"swing candle":"proyeksi risiko (fallback)";};
+        const tpBasisText=" · Basis target: TP1 "+targetOrigin(tp1Target)+"; TP2 "+targetOrigin(tp2Target)+"; TP3 "+targetOrigin(tp3Target)+". Target fallback adalah proyeksi, bukan liquidity terpetakan.";
         const slTarget=sideTf==="BUY"?loTf-atrTf*.25:hiTf+atrTf*.25;
         const geometryValid=entryTf>0&&slTarget>0&&tp1Target>0&&tp2Target>0&&tp3Target>0&&
          (sideTf==="BUY"?slTarget<entryTf&&tp1Target>entryTf&&tp2Target>tp1Target&&tp3Target>tp2Target:
@@ -236,7 +238,7 @@ Deno.serve(async(req)=>{
      for(const candidate of candidates){
       const {tf,sideTf,loTf,hiTf,entryTf,atrTf,riskTf,slTarget,tp1Target,tp2Target,tp3Target,scoreTf,buyPct,sellPct,reasonsTf,stageTf,fvgZone}=candidate;
       const sameTf=(activeSignals||[]).filter((x:any)=>x.timeframe===tf&&["WATCH","READY","FRESH"].includes(x.status));
-      const reasonText="ZERO FLOATING · "+(stageTf==="FRESH"?"FRESH LIVE":"READY / MENUNGGU VALIDASI HARGA")+" · "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · "+(fvgZone?"Zona "+String(fvgZone.type||fvgZone.kind||(sideTf==="BUY"?"DEMAND":"SUPPLY"))+" "+loTf+"–"+hiTf+" · terbentuk "+String(fvgZone.formed_at||""):"Zona teknikal berdasarkan candle tertutup")+" · "+(quoteLive?(stageTf==="FRESH"?"Harga live berada di zona entry.":"Harga live belum masuk zona entry; tunggu retest."):"Feed quote OFFLINE; kandidat dari candle tertutup, bukan entry live.")+" · "+reasonsTf.join(" + ");
+      const reasonText="ZERO FLOATING · "+(stageTf==="FRESH"?"FRESH LIVE":"READY / MENUNGGU VALIDASI HARGA")+" · "+tf+" · "+sideTf+" "+symbol+" · Arah naik BUY "+buyPct+"% / SELL "+sellPct+"% · Kekuatan konfluensi "+scoreTf+"% (bukan win rate) · "+(fvgZone?"Zona "+String(fvgZone.type||fvgZone.kind||(sideTf==="BUY"?"DEMAND":"SUPPLY"))+" "+loTf+"–"+hiTf+" · terbentuk "+String(fvgZone.formed_at||""):"Zona teknikal berdasarkan candle tertutup")+" · "+(quoteLive?(stageTf==="FRESH"?"Harga live berada di zona entry.":"Harga live belum masuk zona entry; tunggu retest."):"Feed quote OFFLINE; kandidat dari candle tertutup, bukan entry live.")+" · "+reasonsTf.join(" + ")+tpBasisText;
       const retained=sameTf.find((x:any)=>{
        if(x.side!==sideTf||!["WATCH","READY","FRESH"].includes(x.status)||!x.expires_at||Date.parse(x.expires_at)<=Date.now())return false;
        if(x.status==="FRESH"&&stageTf!=="FRESH")return false;
