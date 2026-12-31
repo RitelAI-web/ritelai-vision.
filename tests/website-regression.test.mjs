@@ -16,6 +16,13 @@ test('quick-service browser calls pass the active Supabase bearer token', () => 
   assert.match(html, /functions\.invoke\('quick-service',\{headers:\{Authorization:'Bearer '\+session\.access_token\},body:\{action:'check_smc_access'\}\}\)/);
 });
 
+test('SMC analysis step controls use one delegated click handler', () => {
+  const handlers = html.match(/document\\.addEventListener\\('click',e=>\\{const b=e\\.target\\.closest\\('#smcSteps \\[data-step\\]'\\)/g) || [];
+  assert.equal(handlers.length, 1, 'SMC step click handler must not be registered twice');
+  assert.match(html, /function selectSMCAnalysisStep\\(n\\)/);
+  assert.match(html, /if\\(b\\)selectSMCAnalysisStep\\(b\\.dataset\\.step\\)/);
+});
+
 test('modal open/close handlers tolerate missing modal targets', () => {
   assert.match(html, /function openModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
   assert.match(html, /function closeModal\(id\)\{const m=document\.getElementById\(id\);if\(!m\)\{console\.warn\('Modal tidak ditemukan:',id\);return false;\}/);
