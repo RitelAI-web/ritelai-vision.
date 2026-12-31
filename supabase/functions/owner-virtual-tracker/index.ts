@@ -6,6 +6,17 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"au
 const reply=(x:unknown,s=200)=>new Response(JSON.stringify(x),{status:s,headers:cors});
 const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
 const PRIORITY_SYMBOLS=["XAUUSD","BTCUSD"];
+async function purgeExpiredSignals(userId:string){
+ const nowIso=new Date().toISOString();
+ const {error:expiredError}=await db.from("owner_virtual_signals").delete()
+  .eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS)
+  .in("status",["WATCH","READY","FRESH"]).lte("expires_at",nowIso);
+ if(expiredError)throw expiredError;
+ const {error:invalidError}=await db.from("owner_virtual_signals").delete()
+  .eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS)
+  .in("status",["EXPIRED","INVALID"]);
+ if(invalidError)throw invalidError;
+}
 function scheduledPrioritySymbol(at=new Date()){
  const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(at);
  return weekday==="Sat"||weekday==="Sun"?"BTCUSD":"XAUUSD";
@@ -61,7 +72,7 @@ Deno.serve(async(req)=>{
    const tfMinutes:Record<string,number>={M1:1,M5:5,M15:15,M30:30,H1:60,H2:120,H4:240,H8:480,H12:720,D1:1440,W1:10080};
    const setupLifetimeMs=(_status:string)=>10*60*1000;
    const nowIso=new Date().toISOString();
-   await db.from("owner_virtual_signals").delete().eq("user_id",userId).in("status",["EXPIRED","INVALID"]);
+   await purgeExpiredSignals(userId);
    const freshCreated:any[]=[];
    const freshAlertEvents:any[]=[];
    const results=await Promise.all(scanSymbols.map(async(symbol:string)=>{
@@ -370,6 +381,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="snapshot"){
    const activeSymbol=scheduledPrioritySymbol();
+   await purgeExpiredSignals(userId);
    const {data:positions,error}=await db.from("owner_virtual_positions").select("*").eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS).in("status",["OPEN","TP1","TP2"]).or("reason.like.ZERO FLOATING · ENTRY VALID LIVE%,reason.like.ZERO FLOATING · SETUP TRACKED%,source.like.BiQuote live · Zero Floating%").order("opened_at",{ascending:false}).limit(40);
    if(error)throw error;
    const {data:settings}=await db.from("owner_zero_floating_settings").select("*").eq("user_id",userId).maybeSingle();
