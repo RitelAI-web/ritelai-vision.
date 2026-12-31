@@ -74,3 +74,11 @@ test('RTL displays structural reference levels but requires five gates including
   assert.match(page, /Referensi \(bukan entry aktif\): Entry/);
   assert.match(page, /risk\/reward '\+\(riskReward\?'minimal 1:2':'belum valid'\)/);
 });
+
+test('Signals exposes directional method WATCH/READY reference plans separately from validated entries', () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /const methodWatchPlans=list\.filter/);
+  assert.match(page, /REFERENSI SETUP PER METODE/);
+  assert.match(page, /Belum menjadi entry aktif/);
+  assert.match(page, /methodWatchMarkup/);
+});
