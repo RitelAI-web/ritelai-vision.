@@ -67,3 +67,15 @@ test('Method workbench Zero Floating detail uses its local formatter and cannot 
   assert.match(block, /zeroFmt\(x\.take_profit_3\)/);
   assert.doesNotMatch(block, /priceFmt\(x\./);
 });
+
+test('Method workbench keeps Zero Floating candidates visible when no SMC timeframe rows are ready', () => {
+  const start = html.indexOf('function renderMethods()');
+  const end = html.indexOf('window.__ritelaiRenderSignals=render', start);
+  assert.ok(start >= 0 && end > start, 'method renderer exists');
+  const block = html.slice(start, end);
+  const groups = block.indexOf('const zeroFmt=');
+  const emptyBranch = block.indexOf('if(!ready.length)');
+  assert.ok(groups >= 0 && emptyBranch > groups, 'Zero Floating groups are built before the empty SMC branch');
+  assert.match(block, /host\.innerHTML=zeroGroups\|\|/);
+  assert.match(block, /kandidat Zero Floating aktif/);
+});
