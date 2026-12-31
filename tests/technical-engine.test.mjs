@@ -86,3 +86,18 @@ test('fresh market data is not actionable outside the symbol schedule or while m
  assert.equal(weekdayBitcoin.fresh,true); assert.equal(weekdayBitcoin.enabledDay,false); assert.equal(weekdayBitcoin.actionable,false);
  assert.equal(closedGold.fresh,true); assert.equal(closedGold.marketOpen,false); assert.equal(closedGold.actionable,false);
 });
+
+test('Jakarta symbol schedule changes exactly at local midnight, not UTC midnight',()=>{
+ const beforeSaturday=Date.parse('2026-12-18T16:59:59Z'); // Fri 23:59:59 WIB
+ const saturdayStart=Date.parse('2026-12-18T17:00:00Z'); // Sat 00:00:00 WIB
+ const beforeMonday=Date.parse('2026-12-20T16:59:59Z'); // Sun 23:59:59 WIB
+ const mondayStart=Date.parse('2026-12-20T17:00:00Z'); // Mon 00:00:00 WIB
+ assert.equal(isSymbolEnabled('XAUUSD',new Date(beforeSaturday)),true);
+ assert.equal(isSymbolEnabled('BTCUSD',new Date(beforeSaturday)),false);
+ assert.equal(isSymbolEnabled('XAUUSD',new Date(saturdayStart)),false);
+ assert.equal(isSymbolEnabled('BTCUSD',new Date(saturdayStart)),true);
+ assert.equal(isSymbolEnabled('XAUUSD',new Date(beforeMonday)),false);
+ assert.equal(isSymbolEnabled('BTCUSD',new Date(beforeMonday)),true);
+ assert.equal(isSymbolEnabled('XAUUSD',new Date(mondayStart)),true);
+ assert.equal(isSymbolEnabled('BTCUSD',new Date(mondayStart)),false);
+});
