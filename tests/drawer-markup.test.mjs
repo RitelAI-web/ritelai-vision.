@@ -44,3 +44,12 @@ test('market intelligence tools fail closed without fresh validated OHLC candles
   assert.match(html, /QUOTE BROKER DIPERLUKAN/);
   assert.match(html, /EKSEKUSI TIDAK TERHUBUNG/);
 });
+
+test('precision entry panel only surfaces the top two fully validated setups', () => {
+  assert.match(html, /REKOMENDASI SETUP TERPILIH/);
+  assert.match(html, /alignedStructure&&alignedFvg&&score>=75/);
+  assert.match(html, /riskPips>50\|\|targetR<1\.5/);
+  assert.match(html, /slice\(0,2\)/);
+  assert.match(html, /KONFLUENSI '\+score\+'\/100/);
+  assert.match(html, /Fundamental belum terverifikasi|fundamental belum terverifikasi/i);
+});
