@@ -7843,5 +7843,55 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
  window.addEventListener('ritelai:role-change',render);
 })();
 </script>
+
+<style id="rv-method-accordion-groups-v1">
+.rv-method-group{border:1px solid #d9e3e8;border-radius:12px;background:#f8fbfc;margin:8px 0;overflow:hidden}
+.rv-method-group>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 13px;cursor:pointer;color:#334155;font-size:12px;font-weight:800;touch-action:manipulation}
+.rv-method-group>summary::-webkit-details-marker{display:none}
+.rv-method-group>summary:after{content:"+";font-size:21px;line-height:1;color:#0f8790;font-weight:600}
+.rv-method-group[open]>summary:after{content:"−"}
+.rv-method-group-count{font-size:10px;font-weight:600;color:#64748b;margin-left:auto}
+.rv-method-group-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 9px 10px}
+.rv-method-group-body>.rv-method-card{min-width:0;margin:0}
+@media(max-width:640px){.rv-method-group-body{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script id="rv-method-accordion-groups-v1-script">
+(()=>{'use strict';
+ const classify=name=>{
+  const n=String(name||'').toLowerCase();
+  if(/liquid|sweep|order.?block|\bfvg\b|bos|choch|supply|demand|structure/.test(n))return 'STRUKTUR & LIKUIDITAS';
+  if(/bollinger|\batr\b|keltner|donchian|volatil/.test(n))return 'VOLATILITAS';
+  if(/rsi|macd|stoch|cci|roc|momentum|williams/.test(n))return 'MOMENTUM';
+  if(/ema|sma|ma\b|vwap|ichimoku|supertrend|parabolic|adx|trend/.test(n))return 'TREND & MOVING AVERAGE';
+  return 'METODE LAINNYA';
+ };
+ const init=()=>{
+  const host=document.getElementById('rvMethodResults');if(!host||host.dataset.rvGroupObserver==='1')return;
+  host.dataset.rvGroupObserver='1';
+  const openGroups=new Set();
+  const group=()=>{
+   host.querySelectorAll('.rv-method-tf-content .rv-method-tf-grid').forEach(grid=>{
+    if(grid.dataset.rvGrouped==='1')return;
+    const cards=[...grid.querySelectorAll(':scope > .rv-method-card')];if(cards.length<2)return;
+    const buckets=new Map();
+    for(const card of cards){const key=classify(card.querySelector('b')?.textContent);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(card);}
+    const fragment=document.createDocumentFragment();
+    for(const [name,items] of buckets){
+     const details=document.createElement('details');details.className='rv-method-group';details.dataset.rvMethodGroup=name;
+     details.open=openGroups.has(name);
+     const summary=document.createElement('summary');summary.append(document.createTextNode(name));
+     const count=document.createElement('span');count.className='rv-method-group-count';count.textContent=items.length+' metode';summary.append(count);
+     const body=document.createElement('div');body.className='rv-method-group-body';items.forEach(card=>body.append(card));
+     details.append(summary,body);fragment.append(details);
+    }
+    grid.replaceChildren(fragment);grid.dataset.rvGrouped='1';
+   });
+  };
+  host.addEventListener('toggle',e=>{const d=e.target;if(d instanceof HTMLDetailsElement&&d.classList.contains('rv-method-group')){if(d.open)openGroups.add(d.dataset.rvMethodGroup);else openGroups.delete(d.dataset.rvMethodGroup);}},true);
+  const observer=new MutationObserver(group);observer.observe(host,{childList:true,subtree:true});group();
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 </body>
 </html>
