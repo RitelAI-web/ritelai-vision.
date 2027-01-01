@@ -10,9 +10,10 @@ const scheduledPrioritySymbol = new Function(`${scheduleSource}; return schedule
 
 test('XAUUSD remains the only priority symbol on Jakarta weekdays', () => {
   for (const date of [
-    '2027-01-01T00:00:00.000Z', // Friday WIB
-    '2027-01-04T00:00:00.000Z', // Monday WIB
-    '2027-01-05T00:00:00.000Z'  // Tuesday WIB
+    '2026-12-31T17:00:00.000Z', // Friday 00:00 WIB
+    '2027-01-01T16:59:59.999Z', // Friday 23:59:59 WIB
+    '2027-01-04T00:00:00.000Z', // Monday 07:00 WIB
+    '2027-01-05T00:00:00.000Z'  // Tuesday 07:00 WIB
   ]) {
     assert.equal(scheduledPrioritySymbol(new Date(date)), 'XAUUSD', date);
   }
@@ -20,11 +21,19 @@ test('XAUUSD remains the only priority symbol on Jakarta weekdays', () => {
 
 test('BTCUSD is the only priority symbol on Jakarta weekends', () => {
   for (const date of [
-    '2027-01-02T00:00:00.000Z', // Saturday WIB
-    '2027-01-03T00:00:00.000Z'  // Sunday WIB
+    '2027-01-01T17:00:00.000Z', // Saturday 00:00 WIB
+    '2027-01-02T00:00:00.000Z', // Saturday 07:00 WIB
+    '2027-01-03T16:59:59.999Z'  // Sunday 23:59:59 WIB
   ]) {
     assert.equal(scheduledPrioritySymbol(new Date(date)), 'BTCUSD', date);
   }
+});
+
+test('the schedule switches at Jakarta midnight, not UTC midnight', () => {
+  assert.equal(scheduledPrioritySymbol(new Date('2027-01-01T16:59:59.999Z')), 'XAUUSD');
+  assert.equal(scheduledPrioritySymbol(new Date('2027-01-01T17:00:00.000Z')), 'BTCUSD');
+  assert.equal(scheduledPrioritySymbol(new Date('2027-01-03T16:59:59.999Z')), 'BTCUSD');
+  assert.equal(scheduledPrioritySymbol(new Date('2027-01-03T17:00:00.000Z')), 'XAUUSD');
 });
 
 test('the scan action uses the calendar-selected symbol rather than scanning both', () => {
