@@ -18,3 +18,13 @@ test('head closes on a real line boundary after the owner navigation assets', ()
   assert.ok(html.includes('</script>\n</head>'));
   assert.ok(!html.includes('</script>\\n</head>'), 'literal backslash-n must not remain in the head');
 });
+
+test('long method lists are grouped into nested plus/minus accordions', async () => {
+  assert.match(html, /rv-method-accordion-groups-v1/);
+  assert.match(html, /rv-method-group-body/);
+  assert.match(html, /rv-method-group-count/);
+  assert.match(html, /STRUKTUR & LIKUIDITAS/);
+  assert.match(html, /VOLATILITAS/);
+  assert.match(html, /MOMENTUM/);
+  assert.match(html, /TREND & MOVING AVERAGE/);
+});
