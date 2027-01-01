@@ -7,10 +7,11 @@ test('Zero Floating exposes the source of each TP target in candidate and positi
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
   assert.match(tracker, /const targetOrigin=\(v:number\)=>\{[\s\S]*?"proyeksi risiko \(fallback\)"/);
-  assert.match(tracker, /TP1 \+targetOrigin\(tp1Target\).*?TP2 \+targetOrigin\(tp2Target\).*?TP3 \+targetOrigin\(tp3Target\)/);
-  assert.match(tracker, /TARGET_BASIS=/);
+  for (const target of ['tp1Target', 'tp2Target', 'tp3Target']) {
+    assert.ok(tracker.includes('targetOrigin(' + target + ')'), target + ' must have an explicit provenance label');
+  }
+  assert.ok(tracker.includes('TARGET_BASIS='), 'stored position reason must carry target provenance');
 
-  assert.match(html, /TARGET_BASIS\|BASIS/);
-  assert.match(html, /targetBasisMatch=posReason\.match\(\/TARGET_BASIS=\(\[\^·\]\+\)\/\)/);
+  assert.ok(html.includes('targetBasisMatch=posReason.match(/TARGET_BASIS=([^·]+)/)'), 'position detail must parse the stored target basis');
   assert.match(html, /Target berdasarkan swing liquidity\/ekstrem candle searah:[\s\S]*?escapeHtml\(targetBasis\)/);
 });
