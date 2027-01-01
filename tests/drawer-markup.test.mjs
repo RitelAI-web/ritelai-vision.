@@ -63,6 +63,6 @@ test('market price bias weights higher timeframes and blocks conflicting higher-
 });
 
 test('all statically declared HTML element IDs are unique', () => {
-  const ids = [...html.matchAll(/<([a-zA-Z][\\w:-]*)\\b[^>]*\\bid=["']([^"']+)["'][^>]*>/g)].map(match => match[2]);
+  const ids = [...html.matchAll(/<([a-zA-Z][\w:-]*)\b[^>]*\bid=["']([^"']+)["'][^>]*>/g)].map(match => match[2]);
   assert.equal(ids.length, new Set(ids).size, 'duplicate static element IDs can cause cross-workspace selectors and event handlers to target the wrong panel');
 });
