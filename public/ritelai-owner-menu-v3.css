@@ -1,0 +1,15 @@
+/* Owner workspace navigation refresh — bright, compact, touch-safe. */
+#mainNavMenu.rv-owner-menu-v3{display:flex!important;flex-direction:column!important;grid-template-columns:none!important;gap:8px!important;max-height:calc(100dvh - 92px);overflow-y:auto!important;overscroll-behavior:contain;padding:14px!important;background:#fff!important;color:#172b24!important;border:1px solid #dbe7df!important;box-shadow:0 22px 60px rgba(15,35,25,.18)!important}
+#mainNavMenu.rv-owner-menu-v3 .rv-drawer-head,#mainNavMenu.rv-owner-menu-v3 .rv-drawer-account{background:#f5f8f6!important;border:1px solid #e2ebe5!important;border-radius:14px!important;padding:12px!important;color:#183329!important}
+#mainNavMenu.rv-owner-menu-v3 .rv-drawer-head small,#mainNavMenu.rv-owner-menu-v3 .rv-drawer-account small{color:#64776d!important}
+#mainNavMenu.rv-owner-menu-v3 .rv-nav-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:3px 0}
+#mainNavMenu.rv-owner-menu-v3 .rv-nav-section-title{grid-column:1/-1;padding:7px 3px 2px;color:#718278;font-size:9px;font-weight:800;letter-spacing:.13em}
+#mainNavMenu.rv-owner-menu-v3 .rv-nav-section.owner-only{border:1px solid #cde9d8;background:#f2fbf5;border-radius:14px;padding:8px}
+#mainNavMenu.rv-owner-menu-v3 .rv-nav-section.owner-only .rv-nav-section-title{color:#087747}
+#mainNavMenu.rv-owner-menu-v3 .navbtn{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:9px!important;min-height:48px!important;padding:10px!important;border:1px solid #e5ece7!important;border-radius:11px!important;background:#fff!important;color:#34483d!important;font-size:11px!important;text-align:left!important;white-space:normal!important}
+#mainNavMenu.rv-owner-menu-v3 .navbtn i{width:18px;text-align:center;color:#18845b;font-size:14px!important}
+#mainNavMenu.rv-owner-menu-v3 .navbtn.active{background:#eaf7ef!important;border-color:#a9d9ba!important;color:#08643f!important}
+#mainNavMenu.rv-owner-menu-v3 .rv-drawer-foot{display:flex;justify-content:space-between;gap:8px;padding:8px 3px 2px;color:#819087;font-size:9px}
+#mainNavMenu.rv-owner-menu-v3 .rv-nav-section[hidden]{display:none!important}
+@media(max-width:767px){#mainNavMenu.rv-owner-menu-v3{position:fixed!important;z-index:120!important;top:72px!important;left:10px!important;right:10px!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 92px)!important;border-radius:18px!important}#mainNavMenu.rv-owner-menu-v3 .rv-nav-section{grid-template-columns:1fr 1fr!important}}
+@media(min-width:768px){#mainNavMenu.rv-owner-menu-v3{width:min(760px,calc(100vw - 48px))!important;grid-template-columns:none!important}}
