@@ -53,3 +53,11 @@ test('precision entry panel only surfaces the top two fully validated setups', (
   assert.match(html, /KONFLUENSI '\+score\+'\/100/);
   assert.match(html, /Fundamental belum terverifikasi|fundamental belum terverifikasi/i);
 });
+
+test('market price bias weights higher timeframes and blocks conflicting higher-timeframe trends', () => {
+  assert.match(html, /const tfWeight=\{W1:5,D1:4,H4:3,H1:2/);
+  assert.match(html, /const higher=tfScores\.filter/);
+  assert.match(html, /higherConflict/);
+  assert.match(html, /higherDirection===dominant/);
+  assert.match(html, /directionalPct>=55/);
+});
