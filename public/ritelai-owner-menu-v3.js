@@ -34,3 +34,22 @@
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+/* Turn long method catalogues into compact plus/minus accordions without changing method content. */
+(()=>{'use strict';
+ const init=()=>{
+  ['xauMethodLibrary','btcMethodLibrary'].forEach(id=>{
+   const root=document.getElementById(id);if(!root||root.dataset.rvAccordions==='1')return;
+   root.dataset.rvAccordions='1';
+   root.querySelectorAll(':scope .grid article').forEach(article=>{
+    if(article.closest('details')||article.dataset.rvAccordionWrapped==='1')return;
+    const title=article.querySelector('b,h3,h4');if(!title)return;
+    const details=document.createElement('details');details.className='rv-expand-card';
+    const summary=document.createElement('summary');summary.textContent=(title.textContent||'Metode').trim();
+    article.dataset.rvAccordionWrapped='1';
+    article.parentNode.insertBefore(details,article);details.append(summary,article);
+   });
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
