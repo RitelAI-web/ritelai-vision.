@@ -7893,5 +7893,27 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<style id="rv-owner-live-workbench-scope-v1">
+/* Market Bias live engine belongs only to the Market Bias workspace, never below another tab. */
+#tab-bias:not(.active) #ownerLiveWorkbench{display:none!important}
+</style>
+<script id="rv-owner-live-workbench-scope-v1-script">
+(()=>{'use strict';
+ const mount=()=>{
+  const live=document.getElementById('ownerLiveWorkbench');
+  const bias=document.getElementById('tab-bias');
+  if(!live||!bias)return false;
+  if(live.parentElement!==bias)bias.appendChild(live);
+  return true;
+ };
+ const start=()=>{
+  if(mount())return;
+  const observer=new MutationObserver(()=>{if(mount())observer.disconnect();});
+  observer.observe(document.body,{childList:true,subtree:true});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 </body>
 </html>
