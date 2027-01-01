@@ -35,3 +35,12 @@ test('owner live market-bias workbench is scoped inside the Market Bias tab', ()
   assert.match(html, /#tab-bias:not\(\.active\) #ownerLiveWorkbench\{display:none!important\}/);
   assert.match(html, /if\(live\.parentElement!==bias\)bias\.appendChild\(live\)/);
 });
+
+test('market intelligence tools fail closed without fresh validated OHLC candles', () => {
+  assert.match(html, /rv-intelligence-lab-v1-script/);
+  assert.match(html, /FAIL-CLOSED · NO DATA/);
+  assert.match(html, /ATR14\/ATR50/);
+  assert.match(html, /FEED BELUM TERHUBUNG/);
+  assert.match(html, /QUOTE BROKER DIPERLUKAN/);
+  assert.match(html, /EKSEKUSI TIDAK TERHUBUNG/);
+});
