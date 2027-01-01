@@ -79,3 +79,9 @@ test('Method workbench keeps Zero Floating candidates visible when no SMC timefr
   assert.match(block, /host\.innerHTML=\(zeroGroups\|\|'\'\)\+missingTf\|\|/);
   assert.match(block, /kandidat Zero Floating aktif/);
 });
+
+test('Zero Floating cards keep secondary price levels collapsed until requested', () => {
+  assert.match(html, /<details style=\\"margin-top:8px;border-top:1px solid #e2e8f0;padding-top:7px\\"><summary/);
+  assert.match(html, /Detail Entry · SL · TP · Zona/);
+  assert.match(html, /<span>TP3 /);
+});
