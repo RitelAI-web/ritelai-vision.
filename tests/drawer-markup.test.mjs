@@ -28,3 +28,10 @@ test('long method lists are grouped into nested plus/minus accordions', async ()
   assert.match(html, /MOMENTUM/);
   assert.match(html, /TREND & MOVING AVERAGE/);
 });
+
+test('owner live market-bias workbench is scoped inside the Market Bias tab', () => {
+  const mount = html.indexOf('rv-owner-live-workbench-scope-v1-script');
+  assert.ok(mount >= 0, 'workspace scoping script exists');
+  assert.match(html, /#tab-bias:not\(\.active\) #ownerLiveWorkbench\{display:none!important\}/);
+  assert.match(html, /if\(live\.parentElement!==bias\)bias\.appendChild\(live\)/);
+});
