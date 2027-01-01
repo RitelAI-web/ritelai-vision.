@@ -9,7 +9,7 @@ assert.ok(start >= 0 && end > start, 'Zero Floating owner sync renderer must exi
 const renderer = html.slice(start, end);
 
 test('Zero Floating renderer rejects FRESH without a recent live quote', () => {
-  assert.match(renderer, /fresh_feed_status\|\|''\)\)\.toUpperCase\(\)==='LIVE'/);
+  assert.match(renderer, /fresh_feed_status\|\|''\)\.toUpperCase\(\)==='LIVE'/);
   assert.match(renderer, /Number\(s\.fresh_live_price\)>0/);
   assert.match(renderer, /freshAge>=0&&freshAge<600000/);
   assert.match(renderer, /&&liveFresh/);
