@@ -7817,7 +7817,10 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
     const st=String(s.display_status||s.status||'').toUpperCase();
     const side=String(s.side||'').toUpperCase();
     const expiry=Date.parse(s.expires_at||'');
-    return ['FRESH','READY','WATCH'].includes(st)&&['BUY','SELL'].includes(side)&&Number.isFinite(expiry)&&expiry>Date.now();
+    const freshAt=Date.parse(s.validated_at||s.fresh_at||'');
+    const freshAge=Date.now()-freshAt;
+    const liveFresh=st!=='FRESH'||(String(s.fresh_feed_status||'').toUpperCase()==='LIVE'&&Number(s.fresh_live_price)>0&&Number.isFinite(freshAt)&&freshAge>=0&&freshAge<600000);
+    return ['FRESH','READY','WATCH'].includes(st)&&['BUY','SELL'].includes(side)&&Number.isFinite(expiry)&&expiry>Date.now()&&liveFresh;
    });
    let host=card.querySelector('[data-ozf-entry-plan-list]');
    if(!host){host=document.createElement('section');host.setAttribute('data-ozf-entry-plan-list','');host.style.cssText='margin-top:12px;padding-top:11px;border-top:1px solid #dce6ef';card.appendChild(host);}
@@ -7825,11 +7828,12 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
    const rank={FRESH:0,READY:1,WATCH:2};
    valid.sort(function(a,b){return (rank[String(a.display_status||a.status).toUpperCase()]??3)-(rank[String(b.display_status||b.status).toUpperCase()]??3)||Number(b.confluence_score||0)-Number(a.confluence_score||0);});
    host.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:11px">SEMUA SETUP ZERO FLOATING</b><span style="font-size:10px;color:#52677d">'+valid.length+' setup · tersinkron</span></div><div style="display:grid;gap:8px;margin-top:8px">'+valid.map(function(s){
-    const st=String(s.display_status||s.status).toUpperCase(),fresh=st==='FRESH',side=String(s.side).toUpperCase(),tone=side==='BUY'?'#08764e':'#b4233b';
+    const st=String(s.display_status||s.status).toUpperCase(),fresh=st==='FRESH'&&String(s.fresh_feed_status||'').toUpperCase()==='LIVE'&&Number(s.fresh_live_price)>0,side=String(s.side).toUpperCase(),tone=side==='BUY'?'#08764e':'#b4233b';
     const entry=Number(s.entry_price),lo=Number(s.entry_low),hi=Number(s.entry_high),sl=Number(s.stop_loss),tp1=Number(s.take_profit_1),tp2=Number(s.take_profit_2),tp3=Number(s.take_profit_3);
+    const feed=fresh?'LIVE · '+fmt(Number(s.fresh_live_price)):String(s.fresh_feed_status||'FEED BELUM TERVALIDASI');
     const levels='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px;font-size:10px;color:#52677d"><span>Entry '+fmt(entry)+'</span><span>SL '+fmt(sl)+'</span><span>TP1 '+fmt(tp1)+'</span><span>TP2 '+fmt(tp2)+'</span><span>TP3 '+fmt(tp3)+'</span><span>Zona '+fmt(lo)+' – '+fmt(hi)+'</span></div>';
-    const label=fresh?'FRESH · QUOTE LIVE':st==='READY'?'READY · TUNGGU RETEST':'WATCH · PEMETAAN';
-    return '<article style="padding:9px;border:1px solid '+(fresh?'#9bd9bd':'#dce6ef')+';border-radius:10px;background:#fff"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:11px;color:'+tone+'">'+esc(s.symbol)+' · '+side+' · '+esc(s.timeframe||'TF')+'</b><b style="font-size:10px;color:'+(fresh?'#08764e':'#946200')+'">'+label+'</b></div>'+levels+'<p style="font-size:10px;color:#64748b;margin-top:6px">'+esc(s.validation_reason||s.reason||'Menunggu konfirmasi harga.')+'</p></article>';
+    const label=fresh?'FRESH · LIVE TERVERIFIKASI':st==='READY'?'READY · TUNGGU RETEST':'WATCH · PEMETAAN';
+    return '<article style="padding:9px;border:1px solid '+(fresh?'#9bd9bd':'#dce6ef')+';border-radius:10px;background:#fff"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:11px;color:'+tone+'">'+esc(s.symbol)+' · '+side+' · '+esc(s.timeframe||'TF')+'</b><b style="font-size:10px;color:'+(fresh?'#08764e':'#946200')+'">'+label+'</b></div><p style="font-size:10px;color:#52677d;margin-top:6px"><b>Harga/feed:</b> '+esc(feed)+'</p>'+levels+'<p style="font-size:10px;color:#64748b;margin-top:6px">'+esc(s.validation_reason||s.reason||'Menunggu konfirmasi harga.')+'</p></article>';
    }).join('')+'</div>';
   });
  }
