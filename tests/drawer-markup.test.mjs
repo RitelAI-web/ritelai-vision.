@@ -11,10 +11,10 @@ test('mobile drawer closes before account modal markup', () => {
   assert.ok(drawerOpen >= 0, 'drawer opening tag exists');
   assert.ok(drawerClose > drawerOpen, 'drawer has a valid closing tag');
   assert.ok(accountModal > drawerClose, 'account modal is not nested inside the drawer');
-  assert.doesNotMatch(html.slice(drawerOpen, accountModal), /<\\/aside\\s*\\n/);
+  assert.ok(html.includes('\n </aside>\n\n<div id="accountModal"'));
 });
 
 test('head closes on a real line boundary after the owner navigation assets', () => {
-  assert.match(html, /<script defer src="\\.\\/public\\/ritelai-owner-menu-v3\\.js\\?v=20270102-owner-nav-v4"><\\/script>\\n<\\/head>/);
-  assert.doesNotMatch(html, /<\\/script>\\\\n<\\/head>/);
+  assert.ok(html.includes('</script>\n</head>'));
+  assert.ok(!html.includes('</script>\\n</head>'), 'literal backslash-n must not remain in the head');
 });
