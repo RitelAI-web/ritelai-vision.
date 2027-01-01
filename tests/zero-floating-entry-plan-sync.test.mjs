@@ -8,7 +8,7 @@ test('Signals entry plan consumes the same Zero Floating snapshot', () => {
   assert.match(html, /window\.__ozfActiveSignals=activeSignals/);
   assert.match(html, /ritelai:zero-floating-signals-updated/);
   assert.match(html, /SEMUA SETUP ZERO FLOATING/);
-  assert.match(html, /FRESH · QUOTE LIVE/);
+  assert.match(html, /FRESH · LIVE/);
   assert.match(html, /READY · TUNGGU RETEST/);
   assert.match(html, /WATCH · PEMETAAN/);
   assert.match(html, /stop_loss/);
@@ -47,7 +47,7 @@ test('Entry Plan falls back to active Zero Floating candidates without promoting
   assert.match(html, /Array\.isArray\(window\.__ozfActiveSignals\)\?window\.__ozfActiveSignals:\[\]/);
   assert.match(html, /const p=plan\(window\.lastSMCChartData\)\|\|zeroPlan\(\)/);
   assert.match(html, /kandidat, tunggu konfirmasi live/);
-  assert.match(html, /FRESH · QUOTE LIVE/);
+  assert.match(html, /FRESH · LIVE/);
 });
 
 test('Method workbench refreshes when Zero Floating candidates change and groups them by timeframe', () => {
