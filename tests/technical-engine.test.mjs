@@ -151,7 +151,7 @@ test('no-trade detector fails closed for stale feed and missing regime inputs', 
  assert.ok(result.reasons.length>=4);
 });
 test('market analysis includes regime, volatility and no-trade gate in its source-grounded snapshot',()=>{
- const c=candles(100),now=c.at(-1).time+1000;
+ const c=candles(40),now=c.at(-1).time+1000;
  const result=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now-1000,marketState:'OPEN',now});
  assert.ok(result.regime);
  assert.ok(result.volatility);
