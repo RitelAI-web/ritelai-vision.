@@ -4643,7 +4643,7 @@ async function loadUploadSMCShadow(instrument,timeframe){
    const chartData={...data,selected_timeframe:row.timeframe,chart_candles:row.chart_candles,source:row.source||data.source};
    if(window.RitelAIMarketEngine){
     const engineCandles=chartData.chart_candles.map(b=>({time:Date.parse(b.openTime||b.time),open:Number(b.open),high:Number(b.high),low:Number(b.low),close:Number(b.close)})).filter(b=>Number.isFinite(b.time));
-    const analysis=window.RitelAIMarketEngine.analyzeMarket({candles:engineCandles,symbol,timeframe:row.timeframe,source:chartData.source||'BiQuote',receivedAt:Date.parse(chartData.generated_at)||Date.now(),marketState:chartData.broker_quote?.status||'OPEN'});
+    const analysis=window.RitelAIMarketEngine.analyzeMarket({candles:engineCandles,symbol,timeframe:row.timeframe,source:chartData.source,receivedAt:Date.parse(chartData.generated_at),marketState:chartData.broker_quote?.status});
     window.lastSMCTechnicalAnalysis=analysis;window.dispatchEvent(new CustomEvent('ritelai:market-analysis',{detail:analysis}));
    }
    renderSMCShadowChart(chartData,{host:'analysisSMCChart',badge:'analysisSMCBadge',text:'analysisSMCText'});
