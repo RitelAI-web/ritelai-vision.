@@ -491,3 +491,16 @@ test('Live Method Engine renders every timeframe as WAIT when its candle data is
   assert.match(html,/seluruh timeframe ditampilkan WAIT sampai candle tervalidasi/);
   assert.match(html,/\}\)\.join\(''\)\+missingTf/);
 });
+
+
+test('SMC technical snapshot fails closed when provider source, receive timestamp or market state is missing',()=>{
+  const start=html.indexOf("const analysis=window.RitelAIMarketEngine.analyzeMarket({candles:engineCandles");
+  assert.ok(start>=0,'SMC chart must use the shared market engine');
+  const call=html.slice(start,html.indexOf(');',start)+2);
+  assert.match(call,/source:chartData\.source/);
+  assert.match(call,/receivedAt:Date\.parse\(chartData\.generated_at\)/);
+  assert.match(call,/marketState:chartData\.broker_quote\?\.status/);
+  assert.doesNotMatch(call,/\|\|'BiQuote'/);
+  assert.doesNotMatch(call,/\|\|'OPEN'/);
+  assert.doesNotMatch(call,/\|\|Date\.now\(\)/);
+});
