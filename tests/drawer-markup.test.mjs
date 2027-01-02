@@ -75,8 +75,8 @@ test('owner live market-engine method list is grouped into persistent plus/minus
 });
 
 test('signal reference and Zero Floating detail lists expose consistent plus/minus disclosures', () => {
-  assert.match(html, /rv-clean-method-watch>summary:after\\{content:\\"\\+\\"/);
-  assert.match(html, /rv-clean-method-watch\\[open\\]>summary:after\\{content:\\"−\\"/);
-  assert.match(html, /\\[data-ozf-entry-plan-list\\] details>summary:after\\{content:\\"\\+\\"/);
-  assert.match(html, /\\[data-ozf-entry-plan-list\\] details\\[open\\]>summary:after\\{content:\\"−\\"/);
+  assert.ok(html.includes('.rv-clean-method-watch>summary:after{content:"+"'));
+  assert.ok(html.includes('.rv-clean-method-watch[open]>summary:after{content:"−"'));
+  assert.ok(html.includes('[data-ozf-entry-plan-list] details>summary:after{content:"+"'));
+  assert.ok(html.includes('[data-ozf-entry-plan-list] details[open]>summary:after{content:"−"'));
 });
