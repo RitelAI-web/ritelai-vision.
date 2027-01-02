@@ -13,7 +13,7 @@ test('owner navigation enhancement is loaded as a versioned external asset', () 
 test('drawer groups preserve existing navigation controls instead of cloning them', () => {
   assert.match(navigation, /const buttons=\[\.\.\.menu\.querySelectorAll\(':scope > button\.navbtn'\)\]/);
   assert.match(navigation, /const sections=new Map\(\),assigned=new Set\(\)/);
-  assert.match(navigation, /if\(!assigned\.has\(b\)\)/);
+  assert.match(navigation, /buttons\.filter\(b=>!assigned\.has\(b\)/);
   assert.match(navigation, /section\.append\(b\);assigned\.add\(b\)/);
   assert.match(navigation, /const extra=buttons\.filter\(b=>!assigned\.has\(b\)\)/);
 });
