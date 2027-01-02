@@ -203,7 +203,7 @@ export function ichimoku(candles) {
 /** Candle-derived regime classification; descriptive only, never a forecast. */
 export function classifyMarketRegime(candles) {
   validateCandles(candles);
-  if (candles.length < 40) return {status:'insufficient_data',regime:'UNKNOWN',reason:'Minimal 40 candle untuk klasifikasi regime'};
+  if (candles.length < 50) return {status:'insufficient_data',regime:'UNKNOWN',reason:'Minimal 50 candle agar EMA50 tersedia untuk klasifikasi regime'};
   const closes=candles.map(c=>c.close), atrNow=atr(candles,14).at(-1), adxNow=adx(candles,14).adx.at(-1);
   const ranges=candles.slice(-20).map(c=>c.high-c.low);
   const meanRange=ranges.reduce((a,b)=>a+b,0)/ranges.length;
