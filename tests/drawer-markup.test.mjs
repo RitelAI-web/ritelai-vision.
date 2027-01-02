@@ -65,3 +65,11 @@ test('all statically declared HTML element IDs are unique', () => {
   const ids = [...html.matchAll(/<([a-zA-Z][\w:-]*)\b[^>]*\bid=["']([^"']+)["'][^>]*>/g)].map(match => match[2]);
   assert.equal(ids.length, new Set(ids).size, 'duplicate static element IDs can cause cross-workspace selectors and event handlers to target the wrong panel');
 });
+
+test('owner live market-engine method list is grouped into persistent plus/minus accordions', () => {
+  assert.match(html, /rvLiveMethodSignature/);
+  assert.match(html, /data-rv-method-group/);
+  assert.match(html, /rv-method-group-body/);
+  assert.match(html, /const opened=new Set/);
+  assert.match(html, /host\.dataset\.rvLiveMethodSignature!==signature/);
+});
