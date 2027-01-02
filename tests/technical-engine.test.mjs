@@ -125,3 +125,36 @@ test('analyzeMarket fails closed when provider market state is omitted',()=>{
  assert.equal(a.liveSignalsAllowed,false);
  assert.match(a.liveBlockReason,/market provider/i);
 });
+
+test('classifies market regime from validated candle trend and ADX without forecasting', async()=>{
+ const {classifyMarketRegime}=await import('../src/market/technical-engine.mjs');
+ const result=classifyMarketRegime(candles(80));
+ assert.equal(result.status,'ok');
+ assert.ok(['TRENDING','RANGING','TRANSITIONAL'].includes(result.regime));
+ assert.ok(Number.isFinite(result.adx));
+ assert.ok(['BULLISH','BEARISH','NEUTRAL'].includes(result.direction));
+});
+test('adaptive volatility compares current ATR with a completed historical sample', async()=>{
+ const {adaptiveVolatility}=await import('../src/market/technical-engine.mjs');
+ const result=adaptiveVolatility(candles(100));
+ assert.equal(result.status,'ok');
+ assert.ok(['HIGH','NORMAL','LOW'].includes(result.band));
+ assert.ok(Number.isFinite(result.atr));
+ assert.equal(result.sampleSize,50);
+});
+test('no-trade detector fails closed for stale feed and missing regime inputs', async()=>{
+ const {detectNoTrade}=await import('../src/market/technical-engine.mjs');
+ const result=detectNoTrade({freshness:{actionable:false,reason:'feed stale'},regime:null,volatility:null,indicators:null,candles:[]});
+ assert.equal(result.status,'BLOCKED');
+ assert.equal(result.noTrade,true);
+ assert.ok(result.reasons.some(x=>/stale/i.test(x)));
+ assert.ok(result.reasons.length>=4);
+});
+test('market analysis includes regime, volatility and no-trade gate in its source-grounded snapshot',()=>{
+ const c=candles(100),now=c.at(-1).time+1000;
+ const result=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now-1000,marketState:'OPEN',now});
+ assert.ok(result.regime);
+ assert.ok(result.volatility);
+ assert.ok(result.noTrade);
+ assert.equal(result.liveSignalsAllowed,true);
+});
