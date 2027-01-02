@@ -7859,6 +7859,15 @@ html body.rv-v32-intro #ritelai-startup-splash { pointer-events:none!important; 
 </script>
 
 <style id="rv-method-accordion-groups-v1">
+/* Every long setup disclosure uses the same visible plus/minus affordance. */
+.rv-clean-method-watch>summary{position:relative;padding-right:28px;min-height:42px;display:flex;align-items:center;gap:8px;cursor:pointer;touch-action:manipulation}
+.rv-clean-method-watch>summary>span{display:none!important}
+.rv-clean-method-watch>summary:after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:21px;line-height:1;color:#0f8790;font-weight:600}
+.rv-clean-method-watch[open]>summary:after{content:"−"}
+[data-ozf-entry-plan-list] details>summary{position:relative;padding-right:26px;touch-action:manipulation}
+[data-ozf-entry-plan-list] details>summary:after{content:"+";margin-left:auto;font-size:19px;line-height:1;color:#0f8790;font-weight:600}
+[data-ozf-entry-plan-list] details[open]>summary:after{content:"−"}
+
 .rv-method-group{border:1px solid #d9e3e8;border-radius:12px;background:#f8fbfc;margin:8px 0;overflow:hidden}
 .rv-method-group>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 13px;cursor:pointer;color:#334155;font-size:12px;font-weight:800;touch-action:manipulation}
 .rv-method-group>summary::-webkit-details-marker{display:none}
