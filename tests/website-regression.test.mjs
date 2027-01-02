@@ -126,7 +126,7 @@ test('every declared workspace tab has a corresponding panel', () => {
 });
 
 test('market technical engine modules are cache-busted together after indicator fixes', () => {
-  assert.match(html, /src="\\.\\/src\\/market\\/boot\\.mjs\\?v=20270102-42"/);
+  assert.ok(html.includes('src="./src/market/boot.mjs?v=20270102-42"'));
   const boot = fs.readFileSync(new URL('../src/market/boot.mjs', import.meta.url), 'utf8');
   assert.match(boot, /technical-engine\\.mjs\\?v=20270102-41/);
   assert.match(boot, /version:'1\\.1\\.0'/);
