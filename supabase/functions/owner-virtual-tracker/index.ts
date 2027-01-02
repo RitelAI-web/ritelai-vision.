@@ -8,14 +8,12 @@ const ALL_SYMBOLS=["XAUUSD","BTCUSD"];
 const PRIORITY_SYMBOLS=["XAUUSD","BTCUSD"];
 async function purgeExpiredSignals(userId:string){
  const nowIso=new Date().toISOString();
- const {error:expiredError}=await db.from("owner_virtual_signals").delete()
+ const {error:expiredError}=await db.from("owner_virtual_signals").update({status:"EXPIRED",validated_at:nowIso})
   .eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS)
   .in("status",["WATCH","READY","FRESH"]).lte("expires_at",nowIso);
  if(expiredError)throw expiredError;
- const {error:invalidError}=await db.from("owner_virtual_signals").delete()
-  .eq("user_id",userId).in("symbol",PRIORITY_SYMBOLS)
-  .in("status",["EXPIRED","INVALID"]);
- if(invalidError)throw invalidError;
+ // Keep terminal signal rows for audit/history. Only active WATCH/READY/FRESH rows
+ // participate in future scans; deleting EXPIRED/INVALID rows erased the lifecycle trail.
 }
 function scheduledPrioritySymbol(at=new Date()){
  const weekday=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(at);
@@ -231,7 +229,8 @@ Deno.serve(async(req)=>{
       const targetReached=quoteLive&&oldTarget!==null&&Number.isFinite(oldTarget)&&((old.side==="BUY"&&live>=oldTarget)||(old.side==="SELL"&&live<=oldTarget));
       const expired=!old.expires_at||Date.parse(old.expires_at)<=Date.now();
       if(targetReached||expired||!replacement||!Number.isFinite(oldMid)||Math.abs(oldMid-((replacement.loTf+replacement.hiTf)/2))>driftLimit){
-       await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);
+       const terminalStatus=targetReached?"COMPLETED":expired?"EXPIRED":"INVALID";
+       await db.from("owner_virtual_signals").update({status:terminalStatus,validated_at:new Date().toISOString()}).eq("id",old.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
       }
      }
      // Replace stale setups promptly; only nearby, currently qualified candidates survive.
@@ -262,7 +261,7 @@ Deno.serve(async(req)=>{
        continue;
       }
       // Replace stale same-timeframe candidates when direction or technical zone has materially moved.
-      for(const old of sameTf){await db.from("owner_virtual_signals").delete().eq("id",old.id).eq("user_id",userId);}
+      for(const old of sameTf){await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:nowIso}).eq("id",old.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);}
       const slTf=slTarget;
       // All candidates are short-lived: READY/WATCH must be revalidated within 10 minutes; FRESH has the same hard expiry.
       const exp=new Date(Date.now()+setupLifetimeMs(stageTf)).toISOString();
@@ -514,16 +513,16 @@ Deno.serve(async(req)=>{
      let validationReason="";
      // Every setup state is short-lived and revalidated against a fresh live quote.
      if(["WATCH","READY","FRESH"].includes(displayStatus)&&(!Number.isFinite(expiry)||expiry<=Date.now())){
-      displayStatus="EXPIRED";validationReason="Masa berlaku setup 10 menit habis; setup lama dihapus agar diganti hasil scan terbaru.";
-      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+      displayStatus="EXPIRED";validationReason="Masa berlaku setup 10 menit habis; setup ditutup dan disimpan untuk riwayat audit.";
+      await db.from("owner_virtual_signals").update({status:"EXPIRED",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
       continue;
      }else if(quoteLive&&((Number(signal.take_profit_1)>0&&(signal.side==="BUY"?live>=Number(signal.take_profit_1):live<=Number(signal.take_profit_1)))||(Number(signal.take_profit_2)>0&&(signal.side==="BUY"?live>=Number(signal.take_profit_2):live<=Number(signal.take_profit_2)))||(Number(signal.take_profit_3)>0&&(signal.side==="BUY"?live>=Number(signal.take_profit_3):live<=Number(signal.take_profit_3))))){
-      displayStatus="COMPLETED";validationReason="Target TP setup sudah tercapai/terlewati; setup ditutup dan tidak boleh ditawarkan lagi.";
-      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+      displayStatus="COMPLETED";validationReason="Target TP setup sudah tercapai/terlewati; setup ditutup dan disimpan untuk riwayat audit.";
+      await db.from("owner_virtual_signals").update({status:"COMPLETED",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
       continue;
      }else if(quoteLive&&Number(signal.stop_loss)>0&&((signal.side==="BUY"&&live<=Number(signal.stop_loss))||(signal.side==="SELL"&&live>=Number(signal.stop_loss)))){
-      displayStatus="INVALID";validationReason="Harga live telah menyentuh/melewati Stop Loss; setup digugurkan.";
-      await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+      displayStatus="INVALID";validationReason="Harga live telah menyentuh/melewati Stop Loss; setup digugurkan dan disimpan untuk riwayat audit.";
+      await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
      }else if(!quoteLive){
       // Keep analytical WATCH/READY candidates visible during quote outages, but never
       // certify them as FRESH. Only a previously-FRESH setup is invalidated without a live tick.
@@ -540,16 +539,16 @@ Deno.serve(async(req)=>{
       const lo=Math.min(Number(signal.entry_low),Number(signal.entry_high)),hi=Math.max(Number(signal.entry_low),Number(signal.entry_high));
       const zoneWidth=hi-lo;
       if(!(zoneWidth>0)||zoneWidth/Math.max(live,1)>0.005){
-       displayStatus="INVALID";validationReason="Zona entry terlalu lebar untuk entry presisi (lebih dari 0,5% harga); sinyal digugurkan dan menunggu zona pengganti.";
-       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId);
+       displayStatus="INVALID";validationReason="Zona entry terlalu lebar untuk entry presisi (lebih dari 0,5% harga); sinyal digugurkan dan disimpan untuk riwayat audit.";
+       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).in("status",["WATCH","READY","FRESH"]);
        continue;
       }
       const pad=Math.max(Math.min(zoneWidth*0.1,Math.abs(live)*0.00005),Math.abs(live)*0.00002);
       const inEntry=live>=lo-pad&&live<=hi+pad;
       if(!inEntry){
        // A FRESH entry that moved away is no longer actionable; remove it and let the next scan validate a replacement.
-       displayStatus="INVALID";validationReason="Momentum FRESH sudah lewat dari zona entry; sinyal lama digugurkan dan menunggu pengganti tervalidasi.";
-       await db.from("owner_virtual_signals").delete().eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
+       displayStatus="INVALID";validationReason="Momentum FRESH sudah lewat dari zona entry; sinyal lama digugurkan dan disimpan untuk riwayat audit.";
+       await db.from("owner_virtual_signals").update({status:"INVALID",validated_at:new Date().toISOString()}).eq("id",signal.id).eq("user_id",userId).eq("status","FRESH");
        continue;
       }else validationReason="Harga live berada di area entry dan belum menyentuh Stop Loss."+(signal.reason?" · "+signal.reason:"");
      }
