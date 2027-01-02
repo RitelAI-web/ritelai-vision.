@@ -128,6 +128,9 @@ test('analyzeMarket fails closed when provider market state is omitted',()=>{
 
 test('classifies market regime from validated candle trend and ADX without forecasting', async()=>{
  const {classifyMarketRegime}=await import('../src/market/technical-engine.mjs');
+ const short=classifyMarketRegime(candles(40));
+ assert.equal(short.status,'insufficient_data');
+ assert.match(short.reason,/EMA50/);
  const result=classifyMarketRegime(candles(80));
  assert.equal(result.status,'ok');
  assert.ok(['TRENDING','RANGING','TRANSITIONAL'].includes(result.regime));
@@ -151,7 +154,7 @@ test('no-trade detector fails closed for stale feed and missing regime inputs', 
  assert.ok(result.reasons.length>=4);
 });
 test('market analysis includes regime, volatility and no-trade gate in its source-grounded snapshot',()=>{
- const c=candles(40),now=c.at(-1).time+1000;
+ const c=candles(80),now=c.at(-1).time+1000;
  const result=analyzeMarket({candles:c,symbol:'XAUUSD',timeframe:'M5',source:'test-feed',receivedAt:now-1000,marketState:'OPEN',now});
  assert.ok(result.regime);
  assert.ok(result.volatility);
