@@ -199,6 +199,45 @@ export function ichimoku(candles) {
   const tenkan=midpoint(9),kijun=midpoint(26),spanA=(tenkan+kijun)/2,spanB=midpoint(52),cloudTop=Math.max(spanA,spanB),cloudBottom=Math.min(spanA,spanB),close=candles.at(-1).close;
   return {tenkan,kijun,spanA,spanB,cloudTop,cloudBottom,bias:close>cloudTop&&tenkan>kijun?'BULLISH':close<cloudBottom&&tenkan<kijun?'BEARISH':'NEUTRAL'};
 }
+
+/** Candle-derived regime classification; descriptive only, never a forecast. */
+export function classifyMarketRegime(candles) {
+  validateCandles(candles);
+  if (candles.length < 40) return {status:'insufficient_data',regime:'UNKNOWN',reason:'Minimal 40 candle untuk klasifikasi regime'};
+  const closes=candles.map(c=>c.close), atrNow=atr(candles,14).at(-1), adxNow=adx(candles,14).adx.at(-1);
+  const ranges=candles.slice(-20).map(c=>c.high-c.low);
+  const meanRange=ranges.reduce((a,b)=>a+b,0)/ranges.length;
+  const meanClose=closes.slice(-20).reduce((a,b)=>a+b,0)/20;
+  const normalizedRange=meanClose>0?meanRange/meanClose:null;
+  const e20=ema(closes,20).at(-1), e50=ema(closes,50).at(-1);
+  const direction=e20>e50?'BULLISH':e20<e50?'BEARISH':'NEUTRAL';
+  const regime=finite(adxNow)&&adxNow>=25&&direction!=='NEUTRAL'?'TRENDING':finite(adxNow)&&adxNow<18?'RANGING':'TRANSITIONAL';
+  return {status:'ok',regime,direction,adx:round(adxNow,4),atr14:round(atrNow,8),normalizedRange:round(normalizedRange,8),reason:regime==='TRENDING'?'ADX dan EMA menunjukkan kondisi trending':regime==='RANGING'?'ADX rendah menunjukkan kondisi ranging':'Sinyal tren belum cukup selaras'};
+}
+/** ATR percentile versus the preceding sample, with no extrapolation. */
+export function adaptiveVolatility(candles,{period=14,lookback=50}={}) {
+  validateCandles(candles);
+  if(!Number.isInteger(period)||period<2||!Number.isInteger(lookback)||lookback<10)throw new TypeError('Parameter volatilitas tidak valid');
+  const series=atr(candles,period).filter(finite);
+  if(series.length<lookback+1)return {status:'insufficient_data',atr:null,baseline:null,ratio:null,band:'UNKNOWN',sampleSize:series.length};
+  const current=series.at(-1),sample=series.slice(-(lookback+1),-1).sort((a,b)=>a-b);
+  const baseline=sample.reduce((a,b)=>a+b,0)/sample.length,rank=sample.filter(v=>v<=current).length/sample.length;
+  const ratio=baseline>0?current/baseline:null;
+  const band=rank>=.8?'HIGH':rank<=.2?'LOW':'NORMAL';
+  return {status:'ok',atr:round(current,8),baseline:round(baseline,8),ratio:ratio==null?null:round(ratio,4),percentile:round(rank*100,1),band,sampleSize:sample.length};
+}
+/** A conservative gate: it reports reasons to stand aside, never creates a trade. */
+export function detectNoTrade({freshness,regime,volatility,indicators,candles}) {
+  const reasons=[];
+  if(!freshness?.actionable)reasons.push(freshness?.reason||'Feed atau status market belum actionable');
+  if(!regime||regime.status!=='ok')reasons.push('Market regime belum cukup data');
+  if(!volatility||volatility.status!=='ok')reasons.push('Volatilitas belum cukup data');
+  if(volatility?.band==='HIGH')reasons.push('Volatilitas berada pada band tinggi; tunggu kondisi stabil');
+  if(!indicators||!finite(indicators.adx?.value)||!finite(indicators.atr14))reasons.push('Indikator inti belum lengkap');
+  if(Array.isArray(candles)&&candles.length){const last=candles.at(-1);const body=Math.abs(last.close-last.open),range=last.high-last.low;if(range>0&&body/range<.08)reasons.push('Candle terakhir memiliki body sangat kecil dibanding range');}
+  return {status:reasons.length?'BLOCKED':'CLEAR',noTrade:reasons.length>0,reasons};
+}
+
 export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,marketState,now=Date.now()}) {
   validateCandles(candles);
   const freshness=marketFreshness({symbol,timeframe,lastCandleAt:candles.at(-1).time,receivedAt,marketState,now});
@@ -208,5 +247,6 @@ export function analyzeMarket({candles,symbol,timeframe,source,receivedAt,market
   const sourceAvailable=typeof source==='string'&&source.trim().length>0&&source.trim().toLowerCase()!=='unknown';
   const liveSignalsAllowed=sourceAvailable&&freshness.fresh&&freshness.enabledDay&&freshness.marketOpen;
   const liveBlockReason=!sourceAvailable?'Sumber feed tidak tersedia':!freshness.fresh?freshness.reason:!freshness.marketOpen?freshness.reason:!freshness.enabledDay?freshness.reason:null;
-  return {symbol,timeframe,source:sourceAvailable?source.trim():null,asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:finite(receivedAt)?new Date(receivedAt).toISOString():null,freshness,structure,indicators,zones,sourceAvailable,liveSignalsAllowed,liveBlockReason};
+  const regime=classifyMarketRegime(candles),volatility=adaptiveVolatility(candles),noTrade=detectNoTrade({freshness,regime,volatility,indicators,candles});
+  return {symbol,timeframe,source:sourceAvailable?source.trim():null,asOf:new Date(candles.at(-1).time).toISOString(),receivedAt:finite(receivedAt)?new Date(receivedAt).toISOString():null,freshness,structure,indicators,zones,regime,volatility,noTrade,sourceAvailable,liveSignalsAllowed,liveBlockReason};
 }
