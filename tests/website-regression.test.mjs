@@ -129,7 +129,7 @@ test('market technical engine modules are cache-busted together after indicator 
   assert.match(html, /src="\.\/src\/market\/boot\.mjs\?v=20261230-40"/);
   const boot = fs.readFileSync(new URL('../src/market/boot.mjs', import.meta.url), 'utf8');
   assert.match(boot, /technical-engine\.mjs\?v=20261230-40/);
-  assert.match(boot, /version:'1\.0\.1'/);
+  assert.match(boot, /version:'1\\.1\\.0'/);
 });
 
 test('all non-empty inline JavaScript blocks parse', () => {
